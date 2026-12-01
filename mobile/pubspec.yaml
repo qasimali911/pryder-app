@@ -1,0 +1,43 @@
+name: ride_app
+description: Ride booking app for riders and bike, car and rickshaw drivers.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  shared_preferences: ^2.2.0
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  geolocator: ^13.0.2
+  geolocator_android: ^4.6.0
+  geolocator_apple: ^2.3.8
+  image_picker: ^1.1.2
+  url_launcher: ^6.3.1
+  web_socket_channel: ^3.0.1
+  firebase_core: ^3.8.0
+  firebase_messaging: ^15.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/pryder_splash.gif
+
+# Generate the Android and iOS launcher icons from the supplied PRYDER artwork.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/pryder_app_icon.png"
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/pryder_app_icon.png"
+  remove_alpha_ios: true

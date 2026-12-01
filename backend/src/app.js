@@ -1,0 +1,1471 @@
+'use strict';
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const cfg = require('./config');
+const { HttpError } = require('./errors');
+const { hashPassword, verifyPassword, signToken, verifyToken } = require('./auth');
+const { RATES, quote, haversineKm, round1, ROAD_FACTOR } = require('./fare');
+const { PLACES } = require('./places');
+const { createGeo } = require('./geo');
+const { createRealtime } = require('./realtime');
+const { createPush } = require('./push');
+const { createSupportAI } = require('./support-ai');
+const v = require('./validate');
+
+const PKT_OFFSET_MS = 5 * 60 * 60 * 1000; // Pakistan Standard Time, UTC+5, no DST
+const MAX_BODY_BYTES = 9 * 1024 * 1024; // allow compressed-size-limited driver document uploads
+
+function createApp(store, opts = {}) {
+  const secret = opts.secret || cfg.SECRET;
+  const requestTtlMs = opts.requestTtlMs ?? cfg.REQUEST_TTL_MS;
+  const db = store.data;
+  db.sosAlerts ||= [];
+  db.supportChats ||= [];
+  const supportRepository = opts.supportRepository || null;
+const coreRepository = opts.coreRepository || null;
+async function persistRide(ride) {
+  if (coreRepository) {
+    await coreRepository.saveRide(ride);
+  }
+
+  store.save();
+}
+  const supportAI = opts.supportAI || createSupportAI();
+  // Payment state is stored on each ride until the PostgreSQL migration is completed.
+  for (const ride of db.rides) {
+    ride.paymentMethod ||= 'cash';
+    ride.paymentStatus ||= ride.status === 'completed' ? 'due' : 'unpaid';
+    ride.paymentReference ??= null;
+    ride.paymentConfirmedAt ??= null;
+  }
+  const otpTickets = new Map();
+  const otpStarts = new Map();
+  const otpConfigured = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_VERIFY_SERVICE_SID && (process.env.TWILIO_AUTH_TOKEN || (process.env.TWILIO_API_KEY_SID && process.env.TWILIO_API_KEY_SECRET)));
+  const privateDocsDir = path.join(__dirname, '..', 'private-documents');
+  const routes = [];
+  const adminUsername = opts.adminUsername || process.env.ADMIN_USERNAME || '';
+  const adminPassword = opts.adminPassword || process.env.ADMIN_PASSWORD || '';
+  const adminUser = adminUsername && adminPassword.length >= 12
+    ? { id: '__admin__', role: 'admin', name: 'Platform Administrator', username: adminUsername, passwordHash: hashPassword(adminPassword), createdAt: new Date().toISOString() }
+    : null;
+  const loginAttempts = new Map(); // phone -> { count, resetAt }
+  const adminLoginAttempts = new Map();
+  const geo = opts.geo || createGeo();
+  const geoHits = new Map(); // userId -> recent map-request timestamps
+
+  function geoLimit(user) {
+    const now = Date.now();
+    const hits = (geoHits.get(user.id) || []).filter((t) => now - t < 60 * 1000);
+    if (hits.length >= cfg.GEO_REQUESTS_PER_MIN) {
+      throw new HttpError(429, 'Too many map requests. Please slow down.');
+    }
+    hits.push(now);
+    geoHits.set(user.id, hits);
+  }
+
+  // ---------- instant updates: WebSocket nudges + push notifications ----------
+
+  const hub = createRealtime({
+    idleMs: opts.wsIdleMs,
+    authenticate: (token) => {
+      const payload = verifyToken(token, secret);
+      const u = payload ? findUser(payload.uid) : null;
+      return u ? u.id : null;
+    },
+  });
+  const push = opts.push || createPush();
+
+  // Admin dashboard receives a lightweight invalidation event after any persisted change.
+  // The event contains no personal data; the authenticated admin fetches a fresh snapshot.
+  const originalStoreSave = store.save.bind(store);
+  store.save = (...args) => {
+    const result = originalStoreSave(...args);
+    hub.sendToUser('__admin__', { type: 'ops_update', at: nowIso() });
+    return result;
+  };
+  const lastRequestPush = new Map(); // driverId -> time of the last "new request" push
+  const lastMoveNudge = new Map(); // rideId -> time of the last "driver moved" nudge
+
+  /** Tells the app to re-fetch. Messages never carry ride data, only "something changed". */
+  function ping(userId, type, rideId) {
+    if (userId) hub.sendToUser(userId, rideId ? { type, rideId } : { type });
+  }
+
+  /** Sends a push notification to every device a user registered, dropping dead tokens. */
+  function notify(userId, { title, body, data = {} }) {
+    const user = userId && findUser(userId);
+    if (!push.enabled || !user || !user.pushTokens || !user.pushTokens.length) return;
+    for (const device of [...user.pushTokens]) {
+      push
+        .send(device.token, { title, body, data })
+
+.then(async (result) => {
+  if (result === 'invalid') {
+    user.pushTokens = user.pushTokens.filter((d) => d.token !== device.token);
+
+    if (coreRepository) {
+      await coreRepository.saveUser(user);
+    }
+
+    store.save();
+  }
+})
+
+        .catch(() => {});
+    }
+  }
+
+  function eligibleDrivers(ride) {
+    return db.users
+      .filter(
+        (u) =>
+          u.role === 'driver' &&
+          u.online &&
+          u.vehicleType === ride.vehicleType &&
+          (ride.preferredDriverGender !== 'female' || u.gender === 'female') &&
+          !ride.excludedDrivers.includes(u.id) &&
+          !driverActiveRide(u.id) &&
+          (!u.location || haversineKm(u.location, ride.pickup) <= cfg.DRIVER_RADIUS_KM)
+      )
+      .sort((a, b) => (a.location ? haversineKm(a.location, ride.pickup) : 1e9) - (b.location ? haversineKm(b.location, ride.pickup) : 1e9));
+  }
+
+  /** A ride is waiting for a driver: tell every matching driver right away. */
+  function announceRequest(ride) {
+    const drivers = eligibleDrivers(ride);
+    const label = RATES[ride.vehicleType].label.toLowerCase();
+    drivers.forEach((d, i) => {
+      ping(d.id, 'requests_changed');
+      // Push only the 20 closest drivers, and never the same driver more than once per 15 seconds.
+      if (i >= 20 || Date.now() - (lastRequestPush.get(d.id) || 0) < 15 * 1000) return;
+      lastRequestPush.set(d.id, Date.now());
+      notify(d.id, {
+        title: `New ${label} ride request`,
+        body: `${ride.pickup.name} to ${ride.dropoff.name}. You earn PKR ${earningOf(ride.fare)}.`,
+        data: { type: 'new_request', rideId: ride.id },
+      });
+    });
+  }
+
+  /** The list of open requests shrank (taken, cancelled, expired): refresh the other drivers. */
+  function refreshDriverQueues(vehicleType, exceptDriverId) {
+    for (const u of db.users) {
+      if (u.role === 'driver' && u.online && u.vehicleType === vehicleType && u.id !== exceptDriverId) {
+        ping(u.id, 'requests_changed');
+      }
+    }
+  }
+
+  function onAccepted(ride, driver) {
+    ping(ride.riderId, 'ride_update', ride.id);
+    notify(ride.riderId, {
+      title: 'Driver found',
+      body: `${driver.name} is on the way in a ${RATES[ride.vehicleType].label.toLowerCase()} (${driver.vehicleNumber}).`,
+      data: { type: 'ride_update', rideId: ride.id },
+    });
+    refreshDriverQueues(ride.vehicleType, driver.id);
+  }
+
+  function onArrived(ride) {
+    ping(ride.riderId, 'ride_update', ride.id);
+    notify(ride.riderId, {
+      title: 'Your driver has arrived',
+      body: 'Open the app to share your trip PIN.', // the PIN itself is never put in a notification
+      data: { type: 'ride_update', rideId: ride.id },
+    });
+  }
+
+  function onStarted(ride) {
+    ping(ride.riderId, 'ride_update', ride.id);
+  }
+
+  function onCompleted(ride) {
+    ping(ride.riderId, 'ride_update', ride.id);
+    notify(ride.riderId, {
+      title: 'Trip complete',
+      body: ride.paymentMethod === 'cash' ? `Please pay PKR ${ride.fare} in cash to your driver.` : `Submit your ${ride.paymentMethod} transaction reference for PKR ${ride.fare}.`,
+      data: { type: 'ride_update', rideId: ride.id },
+    });
+    lastMoveNudge.delete(ride.id);
+  }
+
+  function onCancelled(ride, by) {
+    if (by === 'rider') {
+      if (ride.driverId) {
+        ping(ride.driverId, 'ride_update', ride.id);
+        notify(ride.driverId, {
+          title: 'Ride cancelled',
+          body: 'The rider cancelled this ride.',
+          data: { type: 'ride_update', rideId: ride.id },
+        });
+      } else {
+        refreshDriverQueues(ride.vehicleType);
+      }
+    } else {
+      ping(ride.riderId, 'ride_update', ride.id);
+      notify(ride.riderId, {
+        title: 'Your driver cancelled',
+        body: 'We are finding you another driver.',
+        data: { type: 'ride_update', rideId: ride.id },
+      });
+      announceRequest(ride);
+    }
+    lastMoveNudge.delete(ride.id);
+  }
+
+  function onExpired(ride) {
+    ping(ride.riderId, 'ride_update', ride.id);
+    notify(ride.riderId, {
+      title: 'No driver found',
+      body: 'No driver accepted in time. Please try again.',
+      data: { type: 'ride_update', rideId: ride.id },
+    });
+    refreshDriverQueues(ride.vehicleType);
+  }
+
+  /** While a ride is live, let the rider's app know the driver moved (at most every 3 seconds). */
+  function onDriverMoved(driver) {
+    const ride = driverActiveRide(driver.id);
+    if (!ride || ride.status === 'requested') return;
+    if (Date.now() - (lastMoveNudge.get(ride.id) || 0) < 3000) return;
+    lastMoveNudge.set(ride.id, Date.now());
+    ping(ride.riderId, 'ride_update', ride.id);
+  }
+
+  function checkTripDistance(km) {
+    if (km < cfg.MIN_TRIP_KM) throw new HttpError(400, 'Pickup and drop-off are too close');
+    if (km > cfg.MAX_TRIP_KM) throw new HttpError(400, `Trips over ${cfg.MAX_TRIP_KM} km are not supported`);
+  }
+
+  /** Validates both places, fetches the road route and prices every vehicle type. */
+  async function planTrip(body) {
+    const pickup = v.place(body.pickup, 'Pickup');
+    const dropoff = v.place(body.dropoff, 'Drop-off');
+    // Cheap straight-line check first, so absurd trips never reach the routing service.
+    checkTripDistance(round1(haversineKm(pickup, dropoff) * ROAD_FACTOR));
+    const plan = await geo.route(pickup, dropoff);
+    checkTripDistance(plan.distanceKm);
+    return { pickup, dropoff, plan, q: quote(pickup, dropoff, plan) };
+  }
+
+  const nowIso = () => new Date().toISOString();
+  const isActive = (r) => cfg.ACTIVE_STATUSES.includes(r.status);
+  const findUser = (id) => id === '__admin__' ? adminUser : db.users.find((u) => u.id === id);
+  const riderActiveRide = (uid) => db.rides.find((r) => r.riderId === uid && isActive(r));
+  const driverActiveRide = (uid) => db.rides.find((r) => r.driverId === uid && isActive(r));
+  const earningOf = (fare) => Math.round(fare * (1 - cfg.COMMISSION_RATE));
+  const pktDay = (iso) => new Date(Date.parse(iso) + PKT_OFFSET_MS).toISOString().slice(0, 10);
+
+  // Driver KYC is mandatory: all four documents must be present before admin approval.
+  const REQUIRED_DRIVER_DOCUMENTS = ['cnicFront', 'cnicBack', 'license', 'vehicleRegistration'];
+  const hasAllDriverDocuments = (driver) => REQUIRED_DRIVER_DOCUMENTS.every((key) => !!driver.documents?.[key]?.file);
+
+  // ---------- response shapes ----------
+
+  function ownProfile(u) {
+    const out = { id: u.id, name: u.name, phone: u.phone, role: u.role, gender: u.gender || null, profilePhotoData: u.profilePhotoData || null, createdAt: u.createdAt, phoneVerified: !!u.phoneVerified };
+    if (u.role === 'driver') {
+      Object.assign(out, {
+        vehicleType: u.vehicleType,
+        vehicleNumber: u.vehicleNumber,
+        vehicleModel: u.vehicleModel,
+        licenseNumber: u.licenseNumber,
+        online: u.online,
+        location: u.location,
+        rating: u.rating,
+        ratingCount: u.ratingCount,
+        verificationStatus: u.verificationStatus || 'pending',
+        documentsSubmitted: hasAllDriverDocuments(u),
+      });
+    }
+    return out;
+  }
+
+  const driverCard = (u, live = false) => ({
+    name: u.name,
+    phone: u.phone,
+    vehicleType: u.vehicleType,
+    vehicleNumber: u.vehicleNumber,
+    vehicleModel: u.vehicleModel,
+    rating: u.rating,
+    ratingCount: u.ratingCount,
+    location: live ? u.location : null,
+  });
+
+  function etaMinutes(ride, driver) {
+    if (!driver || !driver.location) return null;
+    let target = null;
+    if (ride.status === 'accepted') target = ride.pickup;
+    else if (ride.status === 'started') target = ride.dropoff;
+    if (!target) return null;
+    const km = haversineKm(driver.location, target) * ROAD_FACTOR;
+    return Math.max(1, Math.round((km / RATES[ride.vehicleType].speedKmh) * 60));
+  }
+
+  function rideView(ride, viewer, { withRoute = true } = {}) {
+    // eslint-disable-next-line no-unused-vars
+    const { riderId, driverId, pin, excludedDrivers, route: routePoints, ...rest } = ride;
+    const out = { ...rest };
+    if (withRoute) out.route = routePoints || [];
+    if (viewer.role === 'rider') {
+      out.locationShareActive = !!(ride.locationShare?.active && ride.status === 'started' && Date.parse(ride.locationShare.expiresAt) > Date.now());
+      if (ride.status === 'accepted' || ride.status === 'arrived') out.pin = pin;
+      if (driverId) {
+        const driver = findUser(driverId);
+        out.driver = driverCard(driver, isActive(ride));
+        out.etaMin = etaMinutes(ride, driver);
+      }
+    } else {
+      out.earning = earningOf(ride.fare);
+      const rider = findUser(riderId);
+      if (driverId === viewer.id && rider) out.rider = { name: rider.name, phone: rider.phone };
+    }
+    return out;
+  }
+
+  // ---------- plumbing ----------
+
+  function route(method, pattern, optsOrHandler, maybeHandler) {
+    const handler = typeof optsOrHandler === 'function' ? optsOrHandler : maybeHandler;
+    const options = typeof optsOrHandler === 'function' ? {} : optsOrHandler;
+    const keys = [];
+    const re = new RegExp(
+      '^' + pattern.replace(/:([a-zA-Z]+)/g, (_, k) => (keys.push(k), '([^/]+)')) + '$'
+    );
+    routes.push({ method, re, keys, handler, auth: !!(options.auth || options.role), role: options.role });
+  }
+
+  function readBody(req) {
+    return new Promise((resolve, reject) => {
+      let size = 0;
+      const chunks = [];
+      req.on('data', (c) => {
+        size += c.length;
+        if (size > MAX_BODY_BYTES) {
+          reject(new HttpError(413, 'Request body too large'));
+          req.destroy();
+          return;
+        }
+        chunks.push(c);
+      });
+      req.on('end', () => {
+        if (!chunks.length) return resolve({});
+        try {
+          const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          resolve(parsed && typeof parsed === 'object' ? parsed : {});
+        } catch {
+          reject(new HttpError(400, 'Body must be valid JSON'));
+        }
+      });
+      req.on('error', reject);
+    });
+  }
+
+
+async function expireStaleRequests() {
+  const cutoff = Date.now() - requestTtlMs;
+  const expired = [];
+
+  for (const r of db.rides) {
+    if (r.status === 'requested' && Date.parse(r.createdAt) < cutoff) {
+      r.status = 'cancelled';
+      r.cancelledBy = 'system';
+      r.cancelledAt = nowIso();
+      expired.push(r);
+    }
+  }
+
+  if (expired.length) {
+    try {
+      if (coreRepository) {
+        await Promise.all(expired.map(r => coreRepository.saveRide(r)));
+      }
+
+      store.save();
+      expired.forEach(onExpired);
+    } catch (error) {
+      for (const r of expired) {
+        r.status = 'requested';
+        delete r.cancelledBy;
+        delete r.cancelledAt;
+      }
+
+      throw error;
+    }
+  }
+}
+
+  function getParticipantRide(id, user) {
+    const ride = db.rides.find((r) => r.id === id);
+    if (!ride || (ride.riderId !== user.id && ride.driverId !== user.id)) {
+      throw new HttpError(404, 'Ride not found');
+    }
+    return ride;
+  }
+
+  function getDriverRide(id, user, expectedStatus, message) {
+    const ride = db.rides.find((r) => r.id === id && r.driverId === user.id);
+    if (!ride) throw new HttpError(404, 'Ride not found');
+    if (ride.status !== expectedStatus) throw new HttpError(409, message);
+    return ride;
+  }
+
+  function twilioAuthHeader() {
+    const user = process.env.TWILIO_API_KEY_SID || process.env.TWILIO_ACCOUNT_SID;
+    const pass = process.env.TWILIO_API_KEY_SECRET || process.env.TWILIO_AUTH_TOKEN;
+    return `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}`;
+  }
+
+  async function twilioVerify(pathname, fields) {
+    const url = `https://verify.twilio.com/v2/Services/${process.env.TWILIO_VERIFY_SERVICE_SID}/${pathname}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: twilioAuthHeader(), 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(fields),
+      signal: AbortSignal.timeout(12000),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message = response.status === 429 ? 'Too many verification requests. Please wait before trying again.' : 'Phone verification service could not complete the request. Check the number and try again.';
+      throw new HttpError(response.status === 429 ? 429 : 502, message);
+    }
+    return data;
+  }
+
+  function phoneE164(localPhone) { return `+92${localPhone.slice(1)}`; }
+
+  function decodeDocument(dataUrl, label) {
+    if (typeof dataUrl !== 'string') throw new HttpError(400, `${label} image is required`);
+    const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!match) throw new HttpError(400, `${label} must be a JPEG, PNG or WebP image`);
+    const bytes = Buffer.from(match[2], 'base64');
+    if (!bytes.length || bytes.length > 2 * 1024 * 1024) throw new HttpError(400, `${label} must be smaller than 2 MB`);
+    return { bytes, mimeType: `image/${match[1]}`, extension: match[1] === 'jpeg' ? 'jpg' : match[1] };
+  }
+
+  // ---------- public routes ----------
+
+  route('GET', '/api/health', () => ({ ok: true, time: nowIso() }));
+
+  route('GET', '/api/meta', () => ({
+    currency: 'PKR',
+    commissionRate: cfg.COMMISSION_RATE,
+    vehicleTypes: Object.entries(RATES).map(([id, r]) => ({ id, label: r.label, seats: r.seats })),
+    places: PLACES,
+  }));
+
+  route('POST', '/api/fare/estimate', { auth: true }, async ({ user, body }) => {
+    geoLimit(user);
+    const { plan, q } = await planTrip(body);
+    return { distanceKm: q.distanceKm, options: q.options, route: plan.points, approximate: plan.approximate };
+  });
+
+  // ---------- auth ----------
+
+  route('GET', '/api/auth/otp/config', () => ({ enabled: otpConfigured || process.env.REQUIRE_PHONE_OTP === 'true' }));
+
+  route('POST', '/api/auth/otp/start', async ({ body }) => {
+    if (!otpConfigured) throw new HttpError(503, 'Phone OTP is not configured. The administrator must add Twilio Verify credentials.');
+    const phone = v.normalizePhone(body.phone);
+    if (db.users.some((u) => u.phone === phone)) throw new HttpError(409, 'An account with this phone number already exists');
+    const recent = otpStarts.get(phone) || [];
+    const valid = recent.filter((time) => Date.now() - time < 10 * 60 * 1000);
+    if (valid.length >= 3) throw new HttpError(429, 'Too many codes requested. Try again in 10 minutes.');
+    valid.push(Date.now()); otpStarts.set(phone, valid);
+    await twilioVerify('Verifications', { To: phoneE164(phone), Channel: 'sms' });
+    return { ok: true, message: 'Verification code sent by SMS.' };
+  });
+
+  route('POST', '/api/auth/otp/check', async ({ body }) => {
+    if (!otpConfigured) throw new HttpError(503, 'Phone OTP is not configured.');
+    const phone = v.normalizePhone(body.phone);
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
+    if (!/^\d{4,10}$/.test(code)) throw new HttpError(400, 'Enter the verification code from your SMS.');
+    const result = await twilioVerify('VerificationCheck', { To: phoneE164(phone), Code: code });
+    if (result.status !== 'approved') throw new HttpError(400, 'That verification code is incorrect or expired.');
+    const ticket = crypto.randomBytes(32).toString('base64url');
+    otpTickets.set(ticket, { phone, expiresAt: Date.now() + 10 * 60 * 1000 });
+    return { verified: true, ticket };
+  });
+
+  route('POST', '/api/auth/register', async (ctx) => {
+    const { body } = ctx;
+    if (body.role !== 'rider' && body.role !== 'driver') {
+      throw new HttpError(400, 'Role must be rider or driver');
+    }
+    const gender = typeof body.gender === 'string' ? body.gender.toLowerCase() : '';
+    if (!['male', 'female'].includes(gender)) throw new HttpError(400, 'Choose male or female for your gender.');
+    const user = {
+      id: crypto.randomUUID(),
+      role: body.role,
+      name: v.cleanString(body.name, 'Name', 2, 60),
+      gender,
+      cnicNumber: v.cnic(body.cnicNumber),
+      profilePhotoData: null,
+      phone: v.normalizePhone(body.phone),
+      passwordHash: null,
+      createdAt: nowIso(),
+    };
+    if (otpConfigured || process.env.REQUIRE_PHONE_OTP === 'true') {
+      const ticket = typeof body.otpTicket === 'string' ? body.otpTicket : '';
+      const verified = otpTickets.get(ticket);
+      if (!verified || verified.phone !== user.phone || verified.expiresAt < Date.now()) {
+        throw new HttpError(403, 'Verify your mobile number by SMS before creating your account.');
+      }
+      otpTickets.delete(ticket);
+      user.phoneVerified = true;
+    } else {
+      user.phoneVerified = false;
+    }
+    const pw = v.password(body.password);
+    if (db.users.some((u) => u.phone === user.phone)) {
+      throw new HttpError(409, 'An account with this phone number already exists');
+    }
+    if (db.users.some((u) => u.cnicNumber && u.cnicNumber === user.cnicNumber)) {
+      throw new HttpError(409, 'An account with this CNIC number already exists');
+    }
+    if (user.role === 'driver') {
+      if (!cfg.VEHICLE_TYPES.includes(body.vehicleType)) {
+        throw new HttpError(400, 'Choose a vehicle type: bike, rickshaw or car');
+      }
+      user.vehicleType = body.vehicleType;
+      user.vehicleNumber = v.cleanString(body.vehicleNumber, 'Vehicle number', 3, 15).toUpperCase();
+      user.vehicleModel = body.vehicleModel ? v.cleanString(body.vehicleModel, 'Vehicle model', 1, 40) : '';
+      user.licenseNumber = v.cleanString(body.licenseNumber, 'License number', 5, 25);
+      user.online = false;
+      user.verificationStatus = 'pending';
+      user.location = null;
+      user.rating = 0;
+      user.ratingCount = 0;
+    }
+      user.passwordHash = hashPassword(pw);
+
+    // Save to Supabase before confirming registration.
+    if (coreRepository) {
+      try {
+        await coreRepository.saveUser(user);
+      } catch (error) {
+        // PostgreSQL unique indexes backstop the in-memory duplicate checks under concurrent signups.
+        if (error?.code === '23505' || /duplicate key|unique constraint/i.test(error?.message || '')) {
+          throw new HttpError(409, 'An account with this phone number or CNIC already exists.');
+        }
+        throw error;
+      }
+    }
+
+    db.users.push(user);
+    store.save();
+
+    ctx.status = 201;
+    return { token: signToken({ uid: user.id, exp: Date.now() + cfg.TOKEN_TTL_MS }, secret), user: ownProfile(user) };
+  });
+
+  route('POST', '/api/auth/login', ({ body }) => {
+    const phone = v.normalizePhone(body.phone);
+    const attempt = loginAttempts.get(phone);
+    if (attempt && attempt.resetAt > Date.now() && attempt.count >= 10) {
+      throw new HttpError(429, 'Too many attempts. Try again in a few minutes.');
+    }
+    const user = db.users.find((u) => u.phone === phone);
+    if (!user || typeof body.password !== 'string' || !verifyPassword(body.password, user.passwordHash)) {
+      const fresh = attempt && attempt.resetAt > Date.now() ? attempt : { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
+      fresh.count += 1;
+      loginAttempts.set(phone, fresh);
+      throw new HttpError(401, 'Invalid phone number or password');
+    }
+    loginAttempts.delete(phone);
+    return { token: signToken({ uid: user.id, exp: Date.now() + cfg.TOKEN_TTL_MS }, secret), user: ownProfile(user) };
+  });
+
+  route('POST', '/api/admin/login', ({ body }) => {
+    const attempt = adminLoginAttempts.get('admin');
+    if (attempt && attempt.resetAt > Date.now() && attempt.count >= 5) throw new HttpError(429, 'Too many admin login attempts. Try again in 15 minutes.');
+    if (!adminUser) throw new HttpError(503, 'Admin login is not configured. Set ADMIN_USERNAME and ADMIN_PASSWORD (at least 12 characters).');
+    const username = typeof body.username === 'string' ? body.username.trim() : '';
+    if (username !== adminUser.username || typeof body.password !== 'string' || !verifyPassword(body.password, adminUser.passwordHash)) {
+      const fresh = attempt && attempt.resetAt > Date.now() ? attempt : { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
+      fresh.count += 1; adminLoginAttempts.set('admin', fresh);
+      throw new HttpError(401, 'Invalid administrator username or password');
+    }
+    adminLoginAttempts.delete('admin');
+    return { token: signToken({ uid: adminUser.id, exp: Date.now() + 8 * 60 * 60 * 1000 }, secret), admin: { name: adminUser.name, username: adminUser.username, role: 'admin' } };
+  });
+
+  // ---------- rider / driver support inbox ----------
+  function publicSupportChat(chat) {
+    return { id: chat.id, subject: chat.subject, category: chat.category, status: chat.status,
+      createdAt: chat.createdAt, updatedAt: chat.updatedAt, aiStatus: chat.aiStatus || 'off', needsHuman: !!chat.needsHuman, priority: chat.priority || 'normal', aiSummary: chat.aiSummary || '',
+      messages: chat.messages.map((m) => ({ id: m.id, senderRole: m.senderRole, senderName: m.senderName, text: m.text, createdAt: m.createdAt })) };
+  }
+  async function persistSupportChat(chat) {
+    store.save();
+    if (supportRepository) await supportRepository.save(chat);
+  }
+  async function notifyHumanSupport(chat) {
+    const tokens = (process.env.ADMIN_FCM_TOKENS || '').split(',').map(t => t.trim()).filter(Boolean);
+    if (!push.enabled || !tokens.length) return;
+    const title = chat.priority === 'urgent' ? 'PRYDER urgent safety alert' : 'PRYDER support needs you';
+    const body = `${chat.priority === 'urgent' ? 'URGENT · ' : ''}${chat.userRole}: ${chat.subject}`.slice(0, 160);
+    await Promise.all(tokens.map(token => push.send(token, { title, body, data: { type: 'support_escalation', chatId: chat.id, priority: chat.priority || 'normal' } })));
+  }
+  async function supportMessage(chat, user, text) {
+    const clean = typeof text === 'string' ? text.trim() : '';
+    if (!clean || clean.length > 2000) throw new HttpError(400, 'Message must contain 1–2000 characters');
+    const message = { id: crypto.randomUUID(), senderId: user.id, senderRole: user.role, senderName: user.name, text: clean, createdAt: nowIso() };
+    chat.messages.push(message); chat.updatedAt = message.createdAt;
+    if (user.role === 'admin') { chat.status = 'answered'; chat.needsHuman = false; chat.aiStatus = 'human_replied'; }
+    else { chat.status = 'open'; chat.aiStatus = 'processing'; }
+    await persistSupportChat(chat);
+    if (user.role === 'admin') ping(chat.userId, 'support_update'); else ping('__admin__', 'ops_update');
+    return message;
+  }
+  async function runSupportAI(chat) {
+    const result = await supportAI.reply(chat);
+    chat.priority = result.priority || 'normal';
+    chat.aiSummary = result.summary || '';
+    chat.needsHuman = !!result.escalated;
+    chat.aiStatus = result.escalated ? 'escalated' : 'resolved';
+    if (result.reply && !result.escalated) {
+      const message = { id: crypto.randomUUID(), senderId: '__pryder_ai__', senderRole: 'assistant', senderName: 'PRYDER AI Support', text: result.reply, createdAt: nowIso() };
+      chat.messages.push(message); chat.updatedAt = message.createdAt; chat.status = 'answered';
+      await persistSupportChat(chat);
+      ping(chat.userId, 'support_update');
+    } else {
+      chat.updatedAt = nowIso();
+      await persistSupportChat(chat);
+      await notifyHumanSupport(chat);
+      ping('__admin__', 'ops_update');
+    }
+  }
+  route('GET', '/api/support/chats', { auth: true }, ({ user }) => ({ chats: db.supportChats.filter(c => c.userId === user.id).sort((a,b) => Date.parse(b.updatedAt)-Date.parse(a.updatedAt)).map(publicSupportChat) }));
+  route('POST', '/api/support/chats', { auth: true }, async ({ user, body }) => {
+    const subject = typeof body.subject === 'string' ? body.subject.trim().slice(0,100) : '';
+    const category = ['ride','payment','account','safety','other'].includes(body.category) ? body.category : 'other';
+    if (subject.length < 3) throw new HttpError(400, 'Enter a short subject for your issue');
+    const chat = { id: crypto.randomUUID(), userId: user.id, userName: user.name, userPhone: user.phone, userRole: user.role, subject, category, status: 'open', aiStatus: 'processing', needsHuman: false, priority: 'normal', aiSummary: '', createdAt: nowIso(), updatedAt: nowIso(), messages: [] };
+    db.supportChats.push(chat); await supportMessage(chat, user, body.message || 'Hello, I need help.'); await runSupportAI(chat);
+    return { chat: publicSupportChat(chat) };
+  });
+  route('GET', '/api/support/chats/:id', { auth: true }, ({ user, params }) => {
+    const chat = db.supportChats.find(c => c.id === params.id && c.userId === user.id);
+    if (!chat) throw new HttpError(404, 'Support conversation not found');
+    return { chat: publicSupportChat(chat) };
+  });
+  route('POST', '/api/support/chats/:id/messages', { auth: true }, async ({ user, params, body }) => {
+    const chat = db.supportChats.find(c => c.id === params.id && c.userId === user.id);
+    if (!chat) throw new HttpError(404, 'Support conversation not found');
+    if (chat.status === 'closed') throw new HttpError(409, 'This conversation is closed. Open a new support request.');
+    await supportMessage(chat, user, body.message); await runSupportAI(chat);
+    return { chat: publicSupportChat(chat) };
+  });
+  route('GET', '/api/admin/support/chats', { role: 'admin' }, () => ({ chats: db.supportChats.slice().sort((a,b) => Date.parse(b.updatedAt)-Date.parse(a.updatedAt)).map(c => ({ ...publicSupportChat(c), userName:c.userName, userPhone:c.userPhone, userRole:c.userRole, userId:c.userId })) }));
+  route('POST', '/api/admin/support/chats/:id/messages', { role: 'admin' }, async ({ user, params, body }) => {
+    const chat = db.supportChats.find(c => c.id === params.id);
+    if (!chat) throw new HttpError(404, 'Support conversation not found');
+    await supportMessage(chat, user, body.message);
+    return { chat: publicSupportChat(chat) };
+  });
+  route('POST', '/api/admin/support/chats/:id/close', { role: 'admin' }, async ({ params }) => {
+    const chat = db.supportChats.find(c => c.id === params.id);
+    if (!chat) throw new HttpError(404, 'Support conversation not found');
+    chat.status = 'closed'; chat.needsHuman = false; chat.updatedAt = nowIso(); await persistSupportChat(chat); ping(chat.userId, 'support_update');
+    return { chat: publicSupportChat(chat) };
+  });
+
+  route('GET', '/api/admin/overview', { role: 'admin' }, () => {
+    const completed = db.rides.filter((r) => r.status === 'completed');
+    const settled = completed.filter((r) => r.paymentStatus === 'paid');
+    const revenue = settled.reduce((sum, r) => sum + Math.round(Number(r.fare || 0) * cfg.COMMISSION_RATE), 0);
+    return {
+      users: db.users.length,
+      riders: db.users.filter((u) => u.role === 'rider').length,
+      drivers: db.users.filter((u) => u.role === 'driver').length,
+      onlineDrivers: db.users.filter((u) => u.role === 'driver' && u.online).length,
+      pendingDrivers: db.users.filter((u) => u.role === 'driver' && (u.verificationStatus || 'pending') === 'pending').length,
+      openSosAlerts: db.sosAlerts.filter((a) => a.status === 'open').length,
+      rides: db.rides.length,
+      activeRides: db.rides.filter((r) => cfg.ACTIVE_STATUSES.includes(r.status)).length,
+      completedRides: completed.length,
+      cancelledRides: db.rides.filter((r) => r.status === 'cancelled').length,
+      grossFares: completed.reduce((sum, r) => sum + Number(r.fare || 0), 0),
+      collectedFares: settled.reduce((sum, r) => sum + Number(r.fare || 0), 0),
+      platformRevenue: revenue,
+      paidPayments: db.rides.filter((r) => r.paymentStatus === 'paid').length,
+      pendingPayments: db.rides.filter((r) => ['due', 'awaiting_reference', 'pending_review'].includes(r.paymentStatus)).length,
+    };
+  });
+
+  route('GET', '/api/admin/monitoring', { role: 'admin' }, () => {
+    const now = Date.now();
+    const staleAfterMs = cfg.LOCATION_FRESH_MS;
+    const activeRides = db.rides
+      .filter((r) => cfg.ACTIVE_STATUSES.includes(r.status))
+      .sort((a, b) => Date.parse(b.updatedAt || b.createdAt) - Date.parse(a.updatedAt || a.createdAt))
+      .map((r) => {
+        const driver = r.driverId ? findUser(r.driverId) : null;
+        const rider = findUser(r.riderId);
+        return {
+          id: r.id, status: r.status, vehicleType: r.vehicleType,
+          pickup: r.pickup?.name || '', dropoff: r.dropoff?.name || '',
+          createdAt: r.createdAt, acceptedAt: r.acceptedAt || null,
+          startedAt: r.startedAt || null,
+          riderName: rider?.name || 'Unknown',
+          driverId: driver?.id || null, driverName: driver?.name || null,
+          driverOnline: !!driver?.online,
+          driverLocationAt: driver?.locationAt || null,
+        };
+      });
+    const drivers = db.users.filter((u) => u.role === 'driver').map((u) => {
+      const ageMs = u.locationAt ? Math.max(0, now - Date.parse(u.locationAt)) : null;
+      const activeRide = db.rides.find((r) => r.driverId === u.id && cfg.ACTIVE_STATUSES.includes(r.status));
+      let gpsState = 'offline';
+      if (u.online) gpsState = ageMs === null ? 'no_gps' : ageMs > staleAfterMs ? 'stale' : 'live';
+      return {
+        id: u.id, name: u.name, phone: u.phone,
+        vehicleType: u.vehicleType || null, vehicleNumber: u.vehicleNumber || null,
+        online: !!u.online, verificationStatus: u.verificationStatus || 'pending',
+        location: u.location || null, locationAt: u.locationAt || null,
+        locationAgeSeconds: ageMs === null ? null : Math.floor(ageMs / 1000),
+        gpsState, rating: u.rating ?? null, ratingCount: u.ratingCount || 0,
+        activeRide: activeRide ? { id: activeRide.id, status: activeRide.status } : null,
+      };
+    });
+    const openSos = db.sosAlerts.filter((a) => a.status === 'open')
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .slice(0, 20)
+      .map((a) => ({ id: a.id, userName: a.userName, userRole: a.userRole, phone: a.phone, message: a.message, rideId: a.rideId, location: a.location, createdAt: a.createdAt }));
+    const alerts = [];
+    for (const d of drivers) {
+      if (d.online && d.gpsState === 'no_gps') alerts.push({ id: `gps-none-${d.id}`, severity: 'warning', type: 'gps_missing', title: 'Driver has no GPS fix', detail: `${d.name} is online but has not reported a location.`, createdAt: null, driverId: d.id });
+      else if (d.online && d.gpsState === 'stale') alerts.push({ id: `gps-stale-${d.id}`, severity: 'warning', type: 'gps_stale', title: 'Driver GPS is stale', detail: `${d.name}'s last location was ${Math.floor((d.locationAgeSeconds || 0) / 60)} min ago.`, createdAt: d.locationAt, driverId: d.id });
+      if (d.online && d.verificationStatus !== 'approved') alerts.push({ id: `unapproved-${d.id}`, severity: 'critical', type: 'unapproved_online', title: 'Unapproved driver online', detail: `${d.name} is online with ${d.verificationStatus} verification.`, createdAt: null, driverId: d.id });
+      if (d.activeRide && d.online && d.gpsState !== 'live') alerts.push({ id: `ride-gps-${d.id}`, severity: 'critical', type: 'active_ride_gps', title: 'Active ride without fresh GPS', detail: `${d.name} has an ${d.activeRide.status} ride but no fresh location.`, createdAt: d.locationAt, driverId: d.id, rideId: d.activeRide.id });
+    }
+    for (const a of openSos) alerts.push({ id: `sos-${a.id}`, severity: 'critical', type: 'sos', title: 'Emergency SOS received', detail: `${a.userName} (${a.userRole}) · ${a.message}`, createdAt: a.createdAt, sosId: a.id, rideId: a.rideId });
+    for (const r of activeRides) {
+      if (r.status === 'requested' && now - Date.parse(r.createdAt) > 5 * 60 * 1000) {
+        alerts.push({ id: `waiting-${r.id}`, severity: 'warning', type: 'ride_waiting', title: 'Ride waiting for a driver', detail: `Ride ${r.id.slice(0, 8)} has been waiting more than 5 minutes.`, createdAt: r.createdAt, rideId: r.id });
+      }
+    }
+    return {
+      generatedAt: nowIso(), staleAfterSeconds: Math.floor(staleAfterMs / 1000),
+      summary: {
+        onlineDrivers: drivers.filter((d) => d.online).length,
+        liveGpsDrivers: drivers.filter((d) => d.gpsState === 'live').length,
+        staleGpsDrivers: drivers.filter((d) => d.gpsState === 'stale').length,
+        missingGpsDrivers: drivers.filter((d) => d.gpsState === 'no_gps').length,
+        activeRides: activeRides.length, openSos: openSos.length,
+        criticalAlerts: alerts.filter((a) => a.severity === 'critical').length,
+        warningAlerts: alerts.filter((a) => a.severity === 'warning').length,
+      },
+      drivers, activeRides, openSos,
+      alerts: alerts.sort((a, b) => (a.severity === 'critical' ? -1 : 1) - (b.severity === 'critical' ? -1 : 1) || Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0)),
+    };
+  });
+
+  route('GET', '/api/admin/users', { role: 'admin' }, () => ({ users: db.users.map((u) => ({
+    id: u.id, role: u.role, name: u.name, phone: u.phone, gender: u.gender || null, hasProfilePhoto: !!u.profilePhotoData, createdAt: u.createdAt,
+    vehicleType: u.vehicleType || null, vehicleNumber: u.vehicleNumber || null,
+    vehicleModel: u.vehicleModel || null, licenseNumber: u.licenseNumber || null,
+    online: !!u.online, location: u.location || null, rating: u.rating ?? null, ratingCount: u.ratingCount ?? 0,
+    phoneVerified: !!u.phoneVerified, cnicNumber: u.cnicNumber || null, documentsSubmitted: hasAllDriverDocuments(u),
+    verificationStatus: u.role === 'driver' ? (u.verificationStatus || 'pending') : null,
+  })) }));
+
+  route('GET', '/api/admin/rides', { role: 'admin' }, () => ({ rides: [...db.rides].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map((r) => {
+    const rider = findUser(r.riderId); const driver = r.driverId ? findUser(r.driverId) : null;
+    return { id: r.id, status: r.status, vehicleType: r.vehicleType, pickup: r.pickup?.name || '', dropoff: r.dropoff?.name || '', fare: r.fare, paymentMethod: r.paymentMethod || 'cash', paymentStatus: r.paymentStatus || 'unpaid', paymentReference: r.paymentReference || null, paymentConfirmedAt: r.paymentConfirmedAt || null, createdAt: r.createdAt, completedAt: r.completedAt || null, riderName: rider?.name || 'Unknown', riderPhone: rider?.phone || '', driverName: driver?.name || '', driverPhone: driver?.phone || '' };
+  }) }));
+
+  route('POST', '/api/admin/rides/:id/payment', { role: 'admin' }, async ({ params, body }) => {
+    const ride = db.rides.find((r) => r.id === params.id);
+    if (!ride) throw new HttpError(404, 'Ride not found');
+    if (ride.status !== 'completed') throw new HttpError(409, 'Only completed rides can be settled');
+    if (!['paid', 'rejected'].includes(body.status)) throw new HttpError(400, 'Payment status must be paid or rejected');
+    if (body.status === 'paid' && ride.paymentMethod !== 'cash' && !ride.paymentReference) {
+      throw new HttpError(409, 'A wallet transaction reference is required before confirming payment');
+    }
+    ride.paymentStatus = body.status;
+    ride.paymentConfirmedAt = body.status === 'paid' ? nowIso() : null;
+    ride.paymentReviewedBy = body.status === 'paid' ? 'admin' : null;
+    ride.paymentReviewNote = typeof body.note === 'string' ? body.note.trim().slice(0, 240) : '';
+    if (coreRepository) {
+       await coreRepository.saveRide(ride);
+     }
+
+     store.save();
+     return { ok: true, paymentStatus: ride.paymentStatus };
+  });
+
+  route('POST', '/api/admin/drivers/:id/verification', { role: 'admin' }, async ({ params, body }) => {
+    const driver = findUser(params.id);
+    if (!driver || driver.role !== 'driver') throw new HttpError(404, 'Driver not found');
+    if (!['approved', 'rejected', 'pending'].includes(body.status)) throw new HttpError(400, 'Status must be approved, rejected or pending');
+    if (body.status === 'approved' && (!driver.cnicNumber || !hasAllDriverDocuments(driver))) {
+      throw new HttpError(409, 'Driver must submit CNIC front and back, driving licence and vehicle registration before approval.');
+    }
+    driver.verificationStatus = body.status;
+    if (body.status !== 'approved') driver.online = false;
+    if (coreRepository) {
+      await coreRepository.saveUser(driver);
+    }
+
+    store.save();
+    return { ok: true, driver: { id: driver.id, verificationStatus: driver.verificationStatus, online: driver.online } };
+  });
+
+  route('GET', '/api/admin/drivers/:id/documents', { role: 'admin' }, async ({ params }) => {
+    const driver = findUser(params.id);
+    if (!driver || driver.role !== 'driver') throw new HttpError(404, 'Driver not found');
+    const documents = {};
+    for (const [kind, meta] of Object.entries(driver.documents || {})) {
+      try {
+        const bytes = coreRepository?.downloadDriverDocument
+          ? await coreRepository.downloadDriverDocument(meta.storagePath || meta.file)
+          : fs.readFileSync(path.join(privateDocsDir, meta.file));
+        documents[kind] = { dataUrl: `data:${meta.mimeType};base64,${bytes.toString('base64')}`, uploadedAt: meta.uploadedAt };
+      } catch { documents[kind] = { unavailable: true }; }
+    }
+    return { cnicNumber: driver.cnicNumber || '', documents };
+  });
+
+  route('GET', '/api/admin/sos', { role: 'admin' }, () => ({ alerts: [...db.sosAlerts].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map((a) => ({ ...a })) }));
+route('POST', '/api/admin/sos/:id/resolve', { role: 'admin' }, async ({ user, params, body }) => {
+    const alert = db.sosAlerts.find((a) => a.id === params.id);
+    if (!alert) throw new HttpError(404, 'SOS alert not found');
+    alert.status = 'resolved'; alert.resolvedAt = nowIso(); alert.resolvedBy = user.username;
+    alert.resolutionNote = typeof body.note === 'string' ? body.note.trim().slice(0, 240) : '';
+    if (coreRepository) {
+      await coreRepository.saveSosAlert(alert);
+    }
+
+    store.save();
+    return { ok: true, alert };
+  });
+
+  route('GET', '/api/me', { auth: true }, ({ user }) => ({ user: ownProfile(user) }));
+
+ route('POST', '/api/me/profile', { auth: true }, async ({ user, body }) => {
+    if (body.name !== undefined) user.name = v.cleanString(body.name, 'Name', 2, 60);
+    if (body.gender !== undefined) {
+      const gender = typeof body.gender === 'string' ? body.gender.toLowerCase() : '';
+      if (!['male', 'female'].includes(gender)) throw new HttpError(400, 'Choose male or female for your gender.');
+      user.gender = gender;
+    }
+    if (body.profilePhotoData !== undefined) {
+      const photo = body.profilePhotoData;
+      if (photo === null || photo === '') user.profilePhotoData = null;
+      else if (typeof photo !== 'string' || photo.length > 1500000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)) {
+        throw new HttpError(400, 'Profile photo must be a JPEG, PNG or WebP image smaller than about 1 MB.');
+      } else user.profilePhotoData = photo;
+    }
+    if (coreRepository) {
+      await coreRepository.saveUser(user);
+    }
+
+    store.save();
+    return { user: ownProfile(user) };
+  });
+
+  route('GET', '/api/me/trusted-contacts', { role: 'rider' }, ({ user }) => ({ contacts: user.trustedContacts || [] }));
+
+  route('POST', '/api/me/trusted-contacts', { role: 'rider' }, async ({ user, body }) => {
+    const name = v.cleanString(body.name, 'Contact name', 2, 60);
+    const phone = v.normalizePhone(body.phone);
+    user.trustedContacts ||= [];
+    if (user.trustedContacts.length >= 5) throw new HttpError(409, 'You can save up to 5 trusted contacts.');
+    if (user.trustedContacts.some(c => c.phone === phone)) throw new HttpError(409, 'This phone number is already saved.');
+    const contact = { id: crypto.randomUUID(), name, phone, createdAt: nowIso() };
+    user.trustedContacts.push(contact);
+    if (coreRepository) await coreRepository.saveUser(user);
+    store.save();
+    return { contact, contacts: user.trustedContacts };
+  });
+
+  route('POST', '/api/me/trusted-contacts/:id/delete', { role: 'rider' }, async ({ user, params }) => {
+    user.trustedContacts ||= [];
+    user.trustedContacts = user.trustedContacts.filter(c => c.id !== params.id);
+    if (coreRepository) await coreRepository.saveUser(user);
+    store.save();
+    return { contacts: user.trustedContacts };
+  });
+
+  route('POST', '/api/rides/:id/share/start', { role: 'rider' }, async ({ user, params, body }) => {
+    const ride = db.rides.find(r => r.id === params.id && r.riderId === user.id);
+    if (!ride || ride.status !== 'started') throw new HttpError(409, 'Live location can only be shared during an active ride.');
+    const ids = Array.isArray(body.contactIds) ? [...new Set(body.contactIds)].slice(0, 5) : [];
+    const contacts = (user.trustedContacts || []).filter(c => ids.includes(c.id));
+    if (!contacts.length || contacts.length !== ids.length) throw new HttpError(400, 'Select at least one saved trusted contact.');
+    const token = crypto.randomBytes(32).toString('base64url');
+    ride.locationShare = { tokenHash: crypto.createHash('sha256').update(token).digest('hex'), active: true, startedAt: nowIso(), expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(), contactIds: ids, location: null };
+    await persistRide(ride);
+    const base = (process.env.PUBLIC_APP_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${cfg.PORT}`).replace(/\/$/, '');
+    const shareUrl = `${base}/share/${token}`;
+    return { shareUrl, contacts: contacts.map(({id,name,phone}) => ({id,name,phone})), expiresAt: ride.locationShare.expiresAt };
+  });
+
+  route('POST', '/api/rides/:id/share/location', { role: 'rider' }, async ({ user, params, body }) => {
+    const ride = db.rides.find(r => r.id === params.id && r.riderId === user.id);
+    if (!ride || ride.status !== 'started' || !ride.locationShare?.active || Date.parse(ride.locationShare.expiresAt) < Date.now()) throw new HttpError(409, 'Live location sharing is not active.');
+    const location = v.latLng(body, 'Location');
+    ride.locationShare.location = { ...location, updatedAt: nowIso() };
+    await persistRide(ride);
+    return { ok: true };
+  });
+
+  route('POST', '/api/rides/:id/share/stop', { role: 'rider' }, async ({ user, params }) => {
+    const ride = db.rides.find(r => r.id === params.id && r.riderId === user.id);
+    if (!ride || !ride.locationShare) return { ok: true };
+    ride.locationShare.active = false;
+    ride.locationShare.stoppedAt = nowIso();
+    await persistRide(ride);
+    return { ok: true };
+  });
+
+  route('GET', '/api/public/ride-share/:token', ({ params }) => {
+    const hash = crypto.createHash('sha256').update(params.token).digest('hex');
+    const ride = db.rides.find(r => r.locationShare?.tokenHash === hash);
+    const share = ride?.locationShare;
+    if (!ride || !share || !share.active || ride.status !== 'started' || Date.parse(share.expiresAt) < Date.now()) return { active: false, message: 'Location sharing has ended.' };
+    if (!share.location) return { active: true, location: null, message: 'Waiting for the rider’s GPS location.' };
+    return { active: true, location: share.location };
+  });
+
+  // ---------- push notification devices ----------
+
+route('POST', '/api/devices', { auth: true }, async ({ user, body }) => {
+    const token = typeof body.token === 'string' ? body.token.trim() : '';
+    if (token.length < 20 || token.length > 4096) throw new HttpError(400, 'Invalid device token');
+    const platform = ['android', 'ios', 'web'].includes(body.platform) ? body.platform : 'android';
+    // A phone belongs to whoever logged in last.
+    for (const u of db.users) {
+      if (u.pushTokens) u.pushTokens = u.pushTokens.filter((d) => d.token !== token);
+    }
+    user.pushTokens = [...(user.pushTokens || []), { token, platform, at: nowIso() }].slice(-5);
+ if (coreRepository) {
+   await coreRepository.saveUser(user);
+ }
+
+ store.save();
+ return { ok: true };
+  });
+
+route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
+    if (typeof body.token === 'string' && user.pushTokens) {
+     user.pushTokens = user.pushTokens.filter((d) => d.token !== body.token);
+
+     if (coreRepository) {
+       await coreRepository.saveUser(user);
+     }
+
+     store.save();
+    }
+    return { ok: true };
+  });
+
+  // ---------- maps ----------
+
+  route('GET', '/api/geo/search', { auth: true }, async ({ user, query }) => {
+    geoLimit(user);
+    const q = String(query.q || '').trim();
+    if (q.length < 3 || q.length > 100) throw new HttpError(400, 'Type at least 3 characters to search');
+    const near = query.lat !== undefined && query.lng !== undefined ? v.latLng(query, 'Location') : null;
+    return { results: await geo.search(q, near) };
+  });
+
+  route('GET', '/api/geo/reverse', { auth: true }, async ({ user, query }) => {
+    geoLimit(user);
+    const { lat, lng } = v.latLng(query, 'Location');
+    return { place: await geo.reverse(lat, lng) };
+  });
+
+  // Anonymous positions of free drivers around a point, for the rider's map.
+  route('GET', '/api/drivers/nearby', { role: 'rider' }, ({ query }) => {
+    const center = v.latLng(query, 'Location');
+    const cutoff = Date.now() - cfg.LOCATION_FRESH_MS;
+    const drivers = db.users
+      .filter(
+        (u) =>
+          u.role === 'driver' &&
+          u.online &&
+          u.location &&
+          u.locationAt &&
+          Date.parse(u.locationAt) >= cutoff &&
+          !driverActiveRide(u.id)
+      )
+      .map((u) => ({ vehicleType: u.vehicleType, lat: u.location.lat, lng: u.location.lng, km: haversineKm(center, u.location) }))
+      .filter((d) => d.km <= cfg.NEARBY_RADIUS_KM)
+      .sort((a, b) => a.km - b.km)
+      .slice(0, 30)
+      .map((d) => ({ vehicleType: d.vehicleType, lat: Math.round(d.lat * 1e4) / 1e4, lng: Math.round(d.lng * 1e4) / 1e4 }));
+    return { drivers };
+  });
+
+  // ---------- rider ----------
+
+  route('POST', '/api/rides', { role: 'rider' }, async (ctx) => {
+    const { user, body } = ctx;
+    if (riderActiveRide(user.id)) throw new HttpError(409, 'You already have an active ride');
+    if (!cfg.VEHICLE_TYPES.includes(body.vehicleType)) {
+      throw new HttpError(400, 'Choose a vehicle type: bike, rickshaw or car');
+    }
+    const paymentMethod = body.paymentMethod || 'cash';
+    if (body.preferredDriverGender !== undefined && !['any', 'female'].includes(body.preferredDriverGender)) throw new HttpError(400, 'Choose any driver or female drivers only.');
+    if (!['cash', 'jazzcash', 'easypaisa'].includes(paymentMethod)) throw new HttpError(400, 'Choose cash, JazzCash or Easypaisa');
+    geoLimit(user);
+    const { pickup, dropoff, plan, q } = await planTrip(body);
+    // The route lookup is async: check again in case a second request slipped in meanwhile.
+    if (riderActiveRide(user.id)) throw new HttpError(409, 'You already have an active ride');
+
+    const ride = {
+      id: crypto.randomUUID(),
+      riderId: user.id,
+      driverId: null,
+      status: 'requested',
+      vehicleType: body.vehicleType,
+      pickup,
+      dropoff,
+      distanceKm: q.distanceKm,
+      durationMin: q.options[body.vehicleType].durationMin,
+      route: plan.points,
+      routeApproximate: plan.approximate,
+      fare: q.options[body.vehicleType].fare,
+      paymentMethod,
+      preferredDriverGender: body.preferredDriverGender === 'female' ? 'female' : 'any',
+      paymentStatus: 'unpaid',
+      paymentReference: null,
+      paymentConfirmedAt: null,
+      paymentAccount: paymentMethod === 'jazzcash' ? (process.env.JAZZCASH_RECEIVER || '') : paymentMethod === 'easypaisa' ? (process.env.EASYPAISA_RECEIVER || '') : '',
+      paymentAccountName: process.env.PAYMENT_ACCOUNT_NAME || '',
+      pin: String(crypto.randomInt(1000, 10000)),
+      excludedDrivers: [],
+      rating: null,
+      createdAt: nowIso(),
+      acceptedAt: null,
+      arrivedAt: null,
+      startedAt: null,
+      completedAt: null,
+      cancelledAt: null,
+      cancelledBy: null,
+    };
+   db.rides.push(ride);
+
+   // Save the new ride to Supabase.
+   if (coreRepository) {
+     try {
+       await coreRepository.saveRide(ride);
+     } catch (error) {
+       db.rides = db.rides.filter(r => r.id !== ride.id);
+       throw error;
+     }
+   }
+
+   store.save();
+   announceRequest(ride);
+   ctx.status = 201;
+    return { ride: rideView(ride, user) };
+  });
+
+route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ user, params, body }) => {
+    const ride = getParticipantRide(params.id, user);
+    if (ride.status !== 'completed') throw new HttpError(409, 'Submit payment details after the ride is completed');
+    if (!['jazzcash', 'easypaisa'].includes(ride.paymentMethod)) throw new HttpError(409, 'This ride does not use a wallet payment');
+    if (ride.paymentStatus === 'paid') throw new HttpError(409, 'This ride is already marked paid');
+    const reference = typeof body.reference === 'string' ? body.reference.trim() : '';
+    if (!/^[A-Za-z0-9-]{6,80}$/.test(reference)) throw new HttpError(400, 'Enter a valid wallet transaction reference (6–80 letters or numbers)');
+    ride.paymentReference = reference;
+    ride.paymentStatus = 'pending_review';
+    if (coreRepository) {
+      await coreRepository.saveRide(ride);
+    }
+
+    store.save();
+    return { ok: true, paymentStatus: ride.paymentStatus };
+  });
+
+  route('POST', '/api/rides/:id/rate', { role: 'rider' }, async ({ user, params, body }) => {
+    const ride = getParticipantRide(params.id, user);
+    if (ride.status !== 'completed') throw new HttpError(409, 'You can rate a ride after it is completed');
+    if (ride.rating) throw new HttpError(409, 'You already rated this ride');
+    const stars = Number(body.stars);
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new HttpError(400, 'Stars must be 1 to 5');
+    const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 200) : '';
+    ride.rating = { stars, comment, at: nowIso() };
+    const driver = findUser(ride.driverId);
+    if (driver) {
+      driver.rating = Math.round(((driver.rating * driver.ratingCount + stars) / (driver.ratingCount + 1)) * 100) / 100;
+      driver.ratingCount += 1;
+    }
+  if (coreRepository) {
+    await coreRepository.saveRide(ride);
+
+    if (driver) {
+      await coreRepository.saveUser(driver);
+    }
+  }
+
+  store.save();
+  return { ride: rideView(ride, user) };
+  });
+
+  // ---------- shared ride routes ----------
+
+  route('GET', '/api/rides/active', { auth: true }, ({ user }) => {
+    const ride = user.role === 'rider' ? riderActiveRide(user.id) : driverActiveRide(user.id);
+    return { ride: ride ? rideView(ride, user) : null };
+  });
+
+  route('GET', '/api/rides/history', { auth: true }, ({ user }) => {
+    const mine = db.rides
+      .filter((r) => (user.role === 'rider' ? r.riderId === user.id : r.driverId === user.id))
+      .filter((r) => !isActive(r))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .slice(0, 50);
+    return { rides: mine.map((r) => rideView(r, user, { withRoute: false })) };
+  });
+
+  route('GET', '/api/rides/:id', { auth: true }, ({ user, params }) => ({
+    ride: rideView(getParticipantRide(params.id, user), user),
+  }));
+
+route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) => {
+    const ride = getParticipantRide(params.id, user);
+    if (user.role === 'rider') {
+      if (!['requested', 'accepted', 'arrived'].includes(ride.status)) {
+        throw new HttpError(409, 'This ride can no longer be cancelled');
+      }
+      ride.status = 'cancelled';
+      ride.cancelledBy = 'rider';
+      ride.cancelledAt = nowIso();
+    } else {
+      if (!['accepted', 'arrived'].includes(ride.status)) {
+        throw new HttpError(409, 'This ride can no longer be cancelled');
+      }
+      // Put the ride back in the queue for other drivers.
+      ride.excludedDrivers.push(user.id);
+      ride.status = 'requested';
+      ride.driverId = null;
+      ride.acceptedAt = null;
+      ride.arrivedAt = null;
+    }
+    await persistRide(ride);
+    onCancelled(ride, user.role);
+    return { ok: true, status: ride.status };
+  });
+
+ route('POST', '/api/sos', { auth: true }, async ({ user, body }) => {
+    const now = Date.now();
+    const previous = db.sosAlerts.some((a) => a.userId === user.id && now - Date.parse(a.createdAt) < 60 * 1000);
+    if (previous) throw new HttpError(429, 'An SOS alert was already sent recently. Please wait before sending another.');
+    if (!['rider', 'driver'].includes(user.role)) throw new HttpError(403, 'Only riders and drivers can send SOS alerts.');
+    let ride = body.rideId ? db.rides.find((r) => r.id === body.rideId) : (user.role === 'driver' ? driverActiveRide(user.id) : riderActiveRide(user.id));
+    if (body.rideId && !ride) throw new HttpError(404, 'Ride not found');
+    if (ride && (!isActive(ride) || (ride.riderId !== user.id && ride.driverId !== user.id))) throw new HttpError(403, 'SOS can only be attached to your active ride.');
+    const location = body.lat !== undefined && body.lng !== undefined ? v.latLng(body, 'SOS location') : (user.location || ride?.pickup || null);
+    if (!location) throw new HttpError(400, 'Current GPS location is required to send an SOS alert.');
+    const alert = {
+      id: crypto.randomUUID(), userId: user.id, userRole: user.role, userName: user.name, phone: user.phone,
+      rideId: ride?.id || null, rideStatus: ride?.status || null, location,
+      message: typeof body.message === 'string' ? body.message.trim().slice(0, 240) : 'Emergency assistance requested',
+      status: 'open', createdAt: nowIso(),
+    };
+    // Save the SOS alert to Supabase first.
+    if (coreRepository) {
+      await coreRepository.saveSosAlert(alert);
+    }
+
+    db.sosAlerts.push(alert);
+    store.save();
+    if (ride) {
+      const otherId = ride.riderId === user.id ? ride.driverId : ride.riderId;
+      if (otherId) {
+        ping(otherId, 'sos_alert', ride.id);
+        notify(otherId, { title: 'Emergency alert on your ride', body: 'A ride participant has requested emergency assistance.', data: { type: 'sos_alert', rideId: ride.id } });
+      }
+    }
+    return { ok: true, alertId: alert.id, message: 'SOS alert sent to the platform operations dashboard.' };
+  });
+
+  // ---------- driver ----------
+
+  route('POST', '/api/driver/documents', { role: 'driver' }, async ({ user, body }) => {
+    const cnic = v.cnic(body.cnicNumber);
+    if (user.cnicNumber && user.cnicNumber !== cnic) {
+      throw new HttpError(409, 'The CNIC number must match the one used during registration.');
+    }
+    const allowed = ['cnicFront', 'cnicBack', 'license', 'vehicleRegistration'];
+    const submitted = body.documents && typeof body.documents === 'object' ? body.documents : {};
+    const entries = Object.entries(submitted).filter(([key]) => allowed.includes(key));
+    const missing = allowed.filter((key) => !submitted[key]);
+    if (missing.length) throw new HttpError(400, 'Please upload all four required documents: CNIC front, CNIC back, driving licence and vehicle registration.');
+    if (!coreRepository?.uploadDriverDocument) fs.mkdirSync(privateDocsDir, { recursive: true });
+    user.documents ||= {};
+    for (const [kind, dataUrl] of entries) {
+      const doc = decodeDocument(dataUrl, kind);
+      const file = `${user.id}/${kind}-${crypto.randomUUID()}.${doc.extension}`;
+      const old = user.documents[kind];
+      if (coreRepository?.uploadDriverDocument) {
+        await coreRepository.uploadDriverDocument(file, doc.bytes, doc.mimeType);
+        const oldPath = old?.storagePath || old?.file;
+        if (oldPath && coreRepository.deleteDriverDocument) {
+          try { await coreRepository.deleteDriverDocument(oldPath); } catch (error) { console.error('Could not remove replaced KYC document:', error.message); }
+        }
+        user.documents[kind] = { file, storagePath: file, mimeType: doc.mimeType, uploadedAt: nowIso() };
+      } else {
+        const localFile = `${user.id}-${kind}-${crypto.randomUUID()}.${doc.extension}`;
+        fs.writeFileSync(path.join(privateDocsDir, localFile), doc.bytes, { mode: 0o600 });
+        if (old?.file) { try { fs.unlinkSync(path.join(privateDocsDir, old.file)); } catch {} }
+        user.documents[kind] = { file: localFile, mimeType: doc.mimeType, uploadedAt: nowIso() };
+      }
+    }
+    user.cnicNumber = cnic;
+    if (user.verificationStatus !== 'pending') user.verificationStatus = 'pending';
+    user.online = false;
+    if (coreRepository) {
+      await coreRepository.saveUser(user);
+    }
+
+    store.save();
+    return { ok: true, documentsSubmitted: hasAllDriverDocuments(user), verificationStatus: user.verificationStatus || 'pending', message: 'Your application is waiting for KYC approval. You can go online and receive rides after the PRYDER admin team verifies your documents.' };
+  });
+
+route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) => {
+    const online = body.online === true;
+    if (online && user.verificationStatus !== 'approved') {
+      const submitted = hasAllDriverDocuments(user);
+      const message = submitted
+        ? 'Your application is waiting for KYC approval. You can go online after the PRYDER admin team verifies your documents.'
+        : 'Complete and submit all required KYC documents. You can go online only after admin approval.';
+      throw new HttpError(403, message);
+    }
+    if (online && !hasAllDriverDocuments(user)) {
+      throw new HttpError(403, 'Upload all required KYC documents and wait for admin approval before going online.');
+    }
+    if (!online && driverActiveRide(user.id)) {
+      throw new HttpError(409, 'Finish your current ride before going offline');
+    }
+    if (body.lat !== undefined || body.lng !== undefined) {
+      user.location = v.latLng(body, 'Location');
+      user.locationAt = nowIso();
+    }
+    user.online = online;
+  if (coreRepository) {
+    await coreRepository.saveUser(user);
+  }
+
+  store.save();
+  return { user: ownProfile(user) };
+  });
+
+  route('POST', '/api/driver/location', { role: 'driver' }, async ({ user, body }) => {
+    user.location = v.latLng(body, 'Location');
+    user.locationAt = nowIso();
+    if (coreRepository) {
+      await coreRepository.saveUser(user);
+    }
+
+    store.save();
+    onDriverMoved(user);
+    return { ok: true };
+  });
+
+  route('GET', '/api/driver/requests', { role: 'driver' }, ({ user }) => {
+    if (!user.online || driverActiveRide(user.id)) return { requests: [] };
+    const requests = db.rides
+      .filter(
+        (r) =>
+          r.status === 'requested' &&
+          r.vehicleType === user.vehicleType &&
+          (r.preferredDriverGender !== 'female' || user.gender === 'female') &&
+          !r.excludedDrivers.includes(user.id)
+      )
+      .map((r) => ({
+        id: r.id,
+        vehicleType: r.vehicleType,
+        pickup: r.pickup,
+        dropoff: r.dropoff,
+        distanceKm: r.distanceKm,
+        durationMin: r.durationMin,
+        fare: r.fare,
+        earning: earningOf(r.fare),
+        riderName: (findUser(r.riderId)?.name || 'Rider').split(' ')[0],
+        distanceToPickupKm: user.location ? round1(haversineKm(user.location, r.pickup)) : null,
+        createdAt: r.createdAt,
+      }))
+      .filter((r) => r.distanceToPickupKm === null || r.distanceToPickupKm <= cfg.DRIVER_RADIUS_KM)
+      .sort((a, b) =>
+        a.distanceToPickupKm !== null && b.distanceToPickupKm !== null
+          ? a.distanceToPickupKm - b.distanceToPickupKm
+          : Date.parse(a.createdAt) - Date.parse(b.createdAt)
+      )
+      .slice(0, 20);
+    return { requests };
+  });
+
+  route('GET', '/api/driver/earnings', { role: 'driver' }, ({ user }) => {
+    const done = db.rides.filter((r) => r.driverId === user.id && r.status === 'completed');
+    const today = pktDay(nowIso());
+    const sum = (list) => ({
+      rides: list.length,
+      gross: list.reduce((s, r) => s + r.fare, 0),
+      net: list.reduce((s, r) => s + earningOf(r.fare), 0),
+    });
+    return { today: sum(done.filter((r) => pktDay(r.completedAt) === today)), total: sum(done) };
+  });
+
+ route('POST', '/api/rides/:id/accept', { role: 'driver' }, async ({ user, params }) => {
+    const ride = db.rides.find((r) => r.id === params.id);
+    if (!ride) throw new HttpError(404, 'Ride not found');
+    if (!user.online) throw new HttpError(409, 'Go online before accepting rides');
+    if (driverActiveRide(user.id)) throw new HttpError(409, 'You already have an active ride');
+    if (ride.status !== 'requested') throw new HttpError(409, 'This ride is no longer available');
+    if (ride.vehicleType !== user.vehicleType) throw new HttpError(403, 'This ride needs a different vehicle type');
+    if (ride.preferredDriverGender === 'female' && user.gender !== 'female') throw new HttpError(403, 'This rider requested a female driver only.');
+    if (ride.excludedDrivers.includes(user.id)) throw new HttpError(403, 'You cancelled this ride earlier');
+    ride.status = 'accepted';
+    ride.driverId = user.id;
+    ride.acceptedAt = nowIso();
+  await persistRide(ride);
+    onAccepted(ride, user);
+    return { ride: rideView(ride, user) };
+  });
+
+  route('POST', '/api/rides/:id/arrived', { role: 'driver' }, async ({ user, params }) => {
+    const ride = getDriverRide(params.id, user, 'accepted', 'Ride is not in the accepted state');
+    ride.status = 'arrived';
+    ride.arrivedAt = nowIso();
+  await persistRide(ride);
+    onArrived(ride);
+    return { ride: rideView(ride, user) };
+  });
+
+  route('POST', '/api/rides/:id/start', { role: 'driver' }, async ({ user, params, body }) => {
+    const ride = getDriverRide(params.id, user, 'arrived', 'Mark yourself as arrived before starting the trip');
+    if (String(body.pin ?? '') !== ride.pin) {
+      throw new HttpError(400, 'Incorrect PIN. Ask the rider for their 4-digit PIN.');
+    }
+    ride.status = 'started';
+    ride.startedAt = nowIso();
+    await persistRide(ride);
+    onStarted(ride);
+    return { ride: rideView(ride, user) };
+  });
+
+  route('POST', '/api/rides/:id/complete', { role: 'driver' }, async ({ user, params }) => {
+    const ride = getDriverRide(params.id, user, 'started', 'The trip has not started yet');
+    ride.status = 'completed';
+    ride.completedAt = nowIso();
+    if (ride.locationShare) { ride.locationShare.active = false; ride.locationShare.stoppedAt = nowIso(); }
+    ride.paymentStatus = ride.paymentMethod === 'cash' ? 'due' : 'awaiting_reference';
+    await persistRide(ride);
+    onCompleted(ride);
+    return { ride: rideView(ride, user) };
+  });
+
+ route('POST', '/api/rides/:id/cash-payment', { role: 'driver' }, async ({ user, params }) => {
+    const ride = getDriverRide(params.id, user, 'completed', 'Cash can be confirmed after the ride is completed');
+    if (ride.paymentMethod !== 'cash') throw new HttpError(409, 'This ride was not booked with cash');
+    ride.paymentStatus = 'paid';
+    ride.paymentConfirmedAt = nowIso();
+    ride.paymentConfirmedBy = user.id;
+if (coreRepository) {
+  await coreRepository.saveRide(ride);
+}
+
+store.save();
+ping(ride.riderId, 'ride_update', ride.id);
+    return { ok: true, paymentStatus: ride.paymentStatus };
+  });
+
+  // ---------- dispatcher ----------
+
+  async function handler(req, res) {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      return res.end();
+    }
+
+    const send = (status, payload) => {
+      const text = JSON.stringify(payload);
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(text);
+    };
+
+    try {
+      const url = new URL(req.url, 'http://localhost');
+      if (req.method === 'GET' && url.pathname === '/admin') {
+        const page = fs.readFileSync(path.join(__dirname, '..', 'admin', 'index.html'));
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(page);
+      }
+      const sharePage = /^\/share\/([A-Za-z0-9_-]{30,})$/.exec(url.pathname);
+      if (req.method === 'GET' && sharePage) {
+        const page = `<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1"><title>PRYDER live ride location</title><link rel=stylesheet href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>body{font-family:Arial,sans-serif;margin:0;background:#101b22;color:#eef6f4}header{padding:18px;background:#173b35}main{padding:18px}#map{height:60vh;border-radius:14px;background:#26343b}.muted{color:#a9bfba}a{color:#54dfb1}</style></head><body><header><b>PRYDER · LIVE RIDE LOCATION</b></header><main><h2>Ride in progress</h2><p class=muted id=state>Loading secure location…</p><div id=map></div><p id=updated class=muted></p><p><a id=external target=_blank rel=noopener>Open location in maps</a></p><p class=muted>Location is shared temporarily by the rider and stops when the ride ends or sharing is turned off.</p></main><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>const token=${JSON.stringify(sharePage[1])};const map=L.map('map').setView([24.8607,67.0011],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);let marker;async function refresh(){try{const r=await fetch('/api/public/ride-share/'+token,{cache:'no-store'});const d=await r.json();if(!r.ok||!d.active){if(marker){map.removeLayer(marker);marker=null;}document.getElementById('state').textContent=d.message||'Location sharing has ended.';return;}if(!d.location){document.getElementById('state').textContent=d.message||'Waiting for GPS location…';return;}const p=[d.location.lat,d.location.lng];if(!marker)marker=L.marker(p).addTo(map).bindPopup('Rider location');else marker.setLatLng(p);map.setView(p,16);document.getElementById('state').textContent='Live location is updating';document.getElementById('updated').textContent='Last updated: '+new Date(d.location.updatedAt).toLocaleTimeString();document.getElementById('external').href='https://www.openstreetmap.org/?mlat='+p[0]+'&mlon='+p[1]+'#map=17/'+p[0]+'/'+p[1];}catch(e){document.getElementById('state').textContent='Unable to refresh location. Please try again.';}}refresh();setInterval(refresh,10000);</script></body></html>`;
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(page);
+      }
+      expireStaleRequests().catch((error) => {
+        console.error('Ride expiry save failed:', error.message);
+      });
+
+      let matched = null;
+      let params = {};
+      for (const r of routes) {
+        if (r.method !== req.method) continue;
+        const m = r.re.exec(url.pathname);
+        if (m) {
+          matched = r;
+          params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+          break;
+        }
+      }
+      if (!matched) throw new HttpError(404, 'Not found');
+
+      let user = null;
+      if (matched.auth) {
+        const header = req.headers.authorization || '';
+        const payload = header.startsWith('Bearer ') ? verifyToken(header.slice(7), secret) : null;
+        user = payload ? findUser(payload.uid) : null;
+        if (!user) throw new HttpError(401, 'Please log in again');
+        if (matched.role && user.role !== matched.role) {
+          throw new HttpError(403, `This action is only for ${matched.role}s`);
+        }
+      }
+
+      const body = req.method === 'POST' ? await readBody(req) : {};
+      const ctx = { user, params, query: Object.fromEntries(url.searchParams), body, status: 200 };
+      const result = await matched.handler(ctx);
+      send(ctx.status, result);
+    } catch (err) {
+      if (err instanceof HttpError) return send(err.status, { error: err.message });
+      console.error(err);
+      send(500, { error: 'Something went wrong on our side' });
+    }
+  }
+
+  // Requests must expire even when nobody is calling the API.
+  const sweep = setInterval(() => {
+    expireStaleRequests().catch((error) => {
+      console.error('Ride expiry save failed:', error.message);
+    });
+  }, opts.sweepMs ?? 15 * 1000);
+  sweep.unref();
+
+  /** Call once with the http server so it also serves WebSockets on /ws. */
+  handler.attach = (server) => server.on('upgrade', (req, socket) => hub.handleUpgrade(req, socket));
+  handler.close = () => {
+    clearInterval(sweep);
+    hub.closeAll();
+  };
+  handler.hub = hub;
+  handler.push = push;
+  handler.supportAI = { enabled: supportAI.enabled, model: supportAI.model };
+  handler.supabaseSupportEnabled = !!supportRepository;
+  return handler;
+}
+
+module.exports = { createApp };

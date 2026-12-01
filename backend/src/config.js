@@ -1,0 +1,35 @@
+'use strict';
+const path = require('node:path');
+
+const DEFAULT_SECRET = 'dev-only-secret-change-me';
+
+const config = {
+  PORT: Number(process.env.PORT) || 3000,
+  SECRET: process.env.AUTH_SECRET || DEFAULT_SECRET,
+  DATA_FILE: process.env.DATA_FILE || path.join(__dirname, '..', 'data.json'),
+
+  // Share of each fare the platform keeps. Drivers see fare * (1 - rate) as their earning.
+  COMMISSION_RATE: 0.05,
+
+  TOKEN_TTL_MS: 30 * 24 * 60 * 60 * 1000,
+  REQUEST_TTL_MS: 10 * 60 * 1000, // unaccepted requests expire after 10 minutes
+  DRIVER_RADIUS_KM: 15, // drivers with a known location only see requests this close
+  NEARBY_RADIUS_KM: 5, // radius of the "drivers near you" map for riders
+  LOCATION_FRESH_MS: 2 * 60 * 1000, // a driver location older than this is not shown to riders
+  GEO_REQUESTS_PER_MIN: 60, // per-user cap on map lookups (search / reverse / estimate)
+  ROUTE_MAX_POINTS: 300,
+
+  VEHICLE_TYPES: ['bike', 'rickshaw', 'car'],
+  ACTIVE_STATUSES: ['requested', 'accepted', 'arrived', 'started'],
+
+  // Rough bounding box of Pakistan.
+  SERVICE_AREA: { minLat: 23.5, maxLat: 37.2, minLng: 60.8, maxLng: 77.9 },
+  MAX_TRIP_KM: 150,
+  MIN_TRIP_KM: 0.3,
+};
+
+if (process.env.NODE_ENV === 'production' && config.SECRET === DEFAULT_SECRET) {
+  throw new Error('Set AUTH_SECRET to a long random string before running in production.');
+}
+
+module.exports = config;

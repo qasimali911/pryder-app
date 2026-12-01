@@ -1,0 +1,738 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../api.dart';
+import '../config.dart';
+import '../location.dart';
+import '../map_widget.dart';
+import '../models.dart';
+import '../realtime.dart';
+import '../state.dart';
+import '../widgets.dart';
+import 'history_screen.dart';
+import 'profile_screen.dart';
+import 'support_screen.dart';
+import 'driver_documents_screen.dart';
+import 'place_picker.dart';
+
+class DriverHome extends StatefulWidget {
+  const DriverHome({super.key});
+
+  @override
+  State<DriverHome> createState() => _DriverHomeState();
+}
+
+class _DriverHomeState extends State<DriverHome> {
+  Ride? _ride;
+  List<RideRequest> _requests = const [];
+  Earnings? _earnings;
+
+  // Location: GPS when available, otherwise an area the driver picks by hand.
+  LatLng? _gps;
+  String? _gpsError;
+  Place? _area;
+  StreamSubscription<LatLng>? _gpsSub;
+  DateTime _lastPush = DateTime.fromMillisecondsSinceEpoch(0);
+
+  bool _togglingOnline = false;
+  bool _busy = false;
+  Timer? _timer;
+  StreamSubscription<RealtimeEvent>? _events;
+  bool _polling = false;
+  bool _pollAgain = false;
+  DateTime _lastPoll = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _lastProfileRefresh = DateTime.fromMillisecondsSinceEpoch(0);
+  Set<String> _knownRequestIds = {};
+  bool _requestsLoaded = false;
+  final _pin = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _startGps(background: _online);
+    _poll();
+    // New requests arrive the moment a rider asks, no waiting for the next poll.
+    _events = Realtime.instance.events.listen((_) => _poll());
+    _timer = Timer.periodic(AppConfig.pollInterval, (_) => _onTick());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _events?.cancel();
+    _gpsSub?.cancel();
+    _pin.dispose();
+    super.dispose();
+  }
+
+  void _onTick() {
+    // Heartbeat: riders only see drivers whose location was updated in the last 2 minutes.
+    if (_online && DateTime.now().difference(_lastPush) > const Duration(seconds: 20)) {
+      _pushLocation(force: true);
+    }
+    // With the live connection up, polling is only a slow safety net.
+    final every = Realtime.instance.connected.value ? AppConfig.safetyPollInterval : AppConfig.pollInterval;
+    if (DateTime.now().difference(_lastPoll) >= every) _poll();
+  }
+
+  bool get _online => appState.user?.online ?? false;
+  LatLng? get _here => _gps ?? _area?.latLng;
+
+  // ---- GPS ----
+
+  Future<void> _startGps({bool background = false}) async {
+    String? backgroundProblem;
+    if (background) backgroundProblem = await LocationService.ensureBackgroundPermission();
+    final res = await LocationService.current();
+    if (!mounted) return;
+    final point = res.point;
+    if (point == null) {
+      setState(() => _gpsError = backgroundProblem ?? res.error);
+      return;
+    }
+    setState(() {
+      _gps = point;
+      _gpsError = backgroundProblem;
+    });
+    _gpsSub?.cancel();
+    if (_online || background) {
+    _gpsSub = LocationService.stream(background: background && backgroundProblem == null).listen(
+      (p) {
+        if (!mounted || !LocationService.inServiceArea(p)) return;
+        setState(() => _gps = p);
+        _pushLocation();
+      },
+      onError: (_) {},
+      );
+    }
+    _pushLocation(force: true);
+  }
+
+  /// Tells the server where this driver is, so riders see them and requests are sorted by distance.
+  Future<void> _pushLocation({bool force = false}) async {
+    final here = _here;
+    if (here == null || !_online) return;
+    final now = DateTime.now();
+    if (!force && now.difference(_lastPush) < const Duration(seconds: 4)) return;
+    _lastPush = now;
+    try {
+      await Api.updateLocation(here);
+    } on ApiException catch (e) {
+      if (e.isUnauthorized) appState.signOut();
+    }
+  }
+
+  // ---- polling ----
+
+  Future<void> _poll() async {
+    if (_polling) {
+      _pollAgain = true; // an update arrived while loading: load once more when done
+      return;
+    }
+    _polling = true;
+    _lastPoll = DateTime.now();
+    try {
+      final ride = await Api.activeRide();
+      var requests = const <RideRequest>[];
+      if (ride == null && _online) requests = await Api.requests();
+      final earnings = await Api.earnings();
+      // Pick up admin KYC decisions while the driver app is open.
+      if (DateTime.now().difference(_lastProfileRefresh) >= const Duration(seconds: 20)) {
+        final refreshedProfile = await Api.me();
+        _lastProfileRefresh = DateTime.now();
+        appState.updateUser(refreshedProfile);
+      }
+      if (!mounted) return;
+      final lostRide = _ride != null && ride == null;
+      final hasNewRequest = _requestsLoaded && requests.any((r) => !_knownRequestIds.contains(r.id));
+      _knownRequestIds = requests.map((r) => r.id).toSet();
+      _requestsLoaded = true;
+      setState(() {
+        _ride = ride;
+        _requests = requests;
+        _earnings = earnings;
+      });
+      if (hasNewRequest) {
+        // Sound and vibration so a driver with the app open does not miss a new request.
+        SystemSound.play(SystemSoundType.alert);
+        HapticFeedback.heavyImpact();
+      }
+      if (lostRide) showSnack(context, 'The rider cancelled this ride.');
+    } on ApiException catch (e) {
+      if (e.isUnauthorized) appState.signOut();
+    } finally {
+      _polling = false;
+      if (_pollAgain && mounted) {
+        _pollAgain = false;
+        _poll();
+      }
+    }
+  }
+
+  // ---- online / area ----
+
+  Future<void> _openDocuments() async {
+    final submitted = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const DriverDocumentsScreen()));
+    if (submitted == true) {
+      try { appState.updateUser(await Api.me()); } on ApiException catch (e) { if (mounted) showSnack(context, e.message); }
+    }
+  }
+
+  Future<void> _triggerSos() async {
+    final ok = await confirm(context, 'Send emergency SOS?', 'Your current location and account details will be sent to the platform operations dashboard and the other person on this ride will be notified. If you are in immediate danger, contact local emergency services too.', yes: 'Send SOS');
+    if (!ok || !mounted) return;
+    var here = _here;
+    if (here == null) {
+      final current = await LocationService.current();
+      here = current.point;
+    }
+    if (here == null) { if (mounted) showSnack(context, 'We could not get your GPS location. Turn on location and try again.'); return; }
+    try {
+      final message = await Api.sendSos(lat: here.latitude, lng: here.longitude, rideId: _ride?.id);
+      if (mounted) await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+        title: const Text('SOS alert sent'), content: Text(message),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      ));
+    } on ApiException catch (e) { if (mounted) showSnack(context, e.message); }
+  }
+
+  Future<void> _toggleOnline(bool value) async {
+    if (value) {
+      final permissionError = await LocationService.ensureBackgroundPermission();
+      if (permissionError != null) {
+        if (mounted) await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+          title: const Text('Allow background location'), content: Text(permissionError),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Later')), FilledButton(onPressed: () async { Navigator.pop(ctx); await LocationService.openSettings(); }, child: const Text('Open settings'))],
+        ));
+        return;
+      }
+    }
+    if (value && _here == null) {
+      await _startGps(); // maybe the driver allowed location just now
+      if (_here == null) {
+        if (mounted) {
+          showSnack(
+            context,
+            'We need your location to send you nearby requests. Allow location access, or set your area manually.',
+          );
+        }
+        return;
+      }
+    }
+    setState(() => _togglingOnline = true);
+    try {
+      final u = await Api.setOnline(value, location: value ? _here : null);
+      if (value) _lastPush = DateTime.now();
+      appState.updateUser(u);
+      if (value) { await _startGps(background: true); } else { await _gpsSub?.cancel(); _gpsSub = null; }
+      _poll();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _togglingOnline = false);
+    }
+  }
+
+  /// Fallback when GPS is off or blocked.
+  Future<void> _pickArea() async {
+    final place = await pickPlace(context, 'Where are you now?', near: _gps, offerCurrent: false);
+    if (place == null || !mounted) return;
+    setState(() => _area = place);
+    if (_online) _pushLocation(force: true);
+  }
+
+  // ---- ride actions ----
+
+  Future<void> _accept(RideRequest r) async {
+    setState(() => _busy = true);
+    try {
+      final ride = await Api.acceptRide(r.id);
+      if (mounted) {
+        setState(() {
+          _ride = ride;
+          _requests = const [];
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        showSnack(context, e.message);
+        _poll();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _act(Future<Ride> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      final ride = await action();
+      if (mounted) setState(() => _ride = ride);
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _start(Ride ride) async {
+    final pin = _pin.text.trim();
+    if (pin.length != 4) {
+      showSnack(context, 'Enter the 4-digit PIN from the rider');
+      return;
+    }
+    await _act(() => Api.startRide(ride.id, pin));
+    _pin.clear();
+  }
+
+  Future<void> _complete(Ride ride) async {
+    setState(() => _busy = true);
+    try {
+      final done = await Api.completeRide(ride.id);
+      if (!mounted) return;
+      setState(() => _ride = null);
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Trip complete'),
+          content: Text(done.paymentMethod == 'cash'
+              ? 'Collect ${pkr(done.fare)} in cash. You earn ${pkr(done.earning)} after commission.'
+              : 'The rider selected ${done.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'}. Ask them to submit their transaction reference. Do not collect cash for this fare unless support instructs you.'),
+          actions: [
+            if (done.paymentMethod == 'cash') TextButton(onPressed: () async {
+              try {
+                await Api.confirmCashPayment(done.id);
+                if (mounted) Navigator.pop(context);
+                if (mounted) showSnack(context, 'Cash receipt confirmed');
+              } on ApiException catch (e) { if (mounted) showSnack(context, e.message); }
+            }, child: const Text('Confirm cash received')),
+            FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+          ],
+        ),
+      );
+      _poll();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancel(Ride ride) async {
+    final ok = await confirm(
+      context,
+      'Cancel this ride?',
+      'The rider will be matched with another driver. Frequent cancellations can get your account suspended.',
+      yes: 'Cancel ride',
+      no: 'Keep ride',
+    );
+    if (!ok || !mounted) return;
+    try {
+      await Api.cancelRide(ride.id);
+      if (mounted) setState(() => _ride = null);
+      _poll();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    }
+  }
+
+  /// Opens turn-by-turn directions in the Google Maps app (or the browser).
+  Future<void> _navigate(Place destination) async {
+    final mode = appState.user?.vehicleType == 'bike' ? 'two-wheeler' : 'driving';
+    final uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination=${destination.lat},${destination.lng}&travelmode=$mode',
+    );
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && mounted) showSnack(context, 'Could not open the maps app.');
+  }
+
+  Future<void> _logout() async {
+    if (_ride != null) {
+      showSnack(context, 'Finish your current ride first.');
+      return;
+    }
+    final ok = await confirm(context, 'Log out?', 'You will go offline and stop receiving requests.', yes: 'Log out');
+    if (!ok) return;
+    try {
+      if (_online) await Api.setOnline(false);
+    } on ApiException {
+      // Logging out matters more than the status update.
+    }
+    await appState.signOut();
+  }
+
+  // ---- UI ----
+
+  @override
+  Widget build(BuildContext context) {
+    final user = appState.user;
+    final ride = _ride;
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(children: [
+          Container(width: 34, height: 34, decoration: BoxDecoration(color: const Color(0xFF173B35), borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.route_rounded, color: Color(0xFF31D6A0), size: 20)),
+          const SizedBox(width: 10),
+          const Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text('RIDE', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+            Text('DRIVER SPACE', style: TextStyle(fontSize: 9, color: Color(0xFF8FA3B9), letterSpacing: 1.6, fontWeight: FontWeight.w700)),
+          ]),
+        ]),
+        actions: [
+          IconButton(icon: const Icon(Icons.support_agent_rounded), tooltip: 'Support chat', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen()))),
+          IconButton(icon: const Icon(Icons.person_outline_rounded), tooltip: 'My profile', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()))),
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'Trip history',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HistoryScreen())),
+          ),
+          IconButton(icon: const Icon(Icons.logout), tooltip: 'Log out', onPressed: _logout),
+        ],
+      ),
+      floatingActionButton: user != null ? FloatingActionButton.extended(
+        onPressed: _busy ? null : _triggerSos, backgroundColor: Colors.red.shade700, foregroundColor: Colors.white,
+        icon: const Icon(Icons.sos), label: const Text('SOS'),
+      ) : null,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 920),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+              children: [
+            if (user != null) _header(user, ride != null),
+            const SizedBox(height: 14),
+            _dashboardSection('LIVE OPERATIONS', ride != null ? 'Your active trip' : (_online ? 'Nearby ride activity' : 'Your driver workspace')),
+            const SizedBox(height: 10),
+            ClipRRect(borderRadius: BorderRadius.circular(22), child: _driverMap(ride)),
+            const SizedBox(height: 14),
+            if (ride != null)
+              ..._activeRide(ride)
+            else if (_online)
+              ..._requestList()
+            else
+              ..._offlineNotice(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _driverMap(Ride? ride) {
+    final here = _here;
+    final vehicle = vehicleById(appState.user?.vehicleType ?? 'car');
+    final markers = <MapMarker>[];
+    final fit = <LatLng>[];
+    var key = 'off-${here != null}';
+    var route = const <LatLng>[];
+
+    if (ride != null) {
+      markers.add(MapMarker(ride.pickup.latLng, Icons.location_on, Colors.green.shade700, pin: true));
+      markers.add(MapMarker(ride.dropoff.latLng, Icons.location_on, Colors.red.shade700, pin: true));
+      route = ride.route;
+      // Show what matters now: you and the pickup, or you and the drop-off.
+      fit.add(ride.status == 'started' ? ride.dropoff.latLng : ride.pickup.latLng);
+      if (here != null && ride.status != 'arrived') fit.add(here);
+      key = '${ride.id}-${ride.status}-${here != null}';
+    } else if (_online) {
+      for (final r in _requests) {
+        markers.add(MapMarker(r.pickup.latLng, Icons.location_on, Colors.orange.shade800, pin: true));
+        fit.add(r.pickup.latLng);
+      }
+      if (here != null) fit.add(here);
+      key = 'idle-${_requests.map((r) => r.id).join(',')}-${here != null}';
+    } else if (here != null) {
+      fit.add(here);
+    }
+    if (here != null) markers.add(MapMarker(here, vehicle.icon, vehicleColor(vehicle.id)));
+
+    return RideMap(markers: markers, route: route, fitPoints: fit, fitKey: key, height: 220);
+  }
+
+  Widget _header(AppUser user, bool hasRide) {
+    final vehicle = vehicleById(user.vehicleType ?? 'car');
+    final e = _earnings;
+    ImageProvider? photo;
+    final rawPhoto = user.profilePhotoData;
+    if (rawPhoto != null && rawPhoto.startsWith('data:image/')) {
+      try { photo = MemoryImage(base64Decode(rawPhoto.substring(rawPhoto.indexOf(',') + 1))); } catch (_) {}
+    }
+    final verified = user.verificationStatus == 'approved';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: _online ? const [Color(0xFF17463B), Color(0xFF132D35), Color(0xFF101B2A)] : const [Color(0xFF263448), Color(0xFF182638), Color(0xFF111C2C)]),
+          border: Border.all(color: _online ? const Color(0xFF2A6957) : const Color(0xFF34465D)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            CircleAvatar(radius: 27, backgroundColor: const Color(0xFF29445A), backgroundImage: photo,
+              child: photo == null ? Icon(vehicle.icon, color: const Color(0xFFD8E9F7), size: 25) : null),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('WELCOME BACK', style: TextStyle(color: _online ? const Color(0xFF8DE5C4) : const Color(0xFFA8BCD0), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.6)),
+              const SizedBox(height: 4),
+              Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFFF3F7FC))),
+              Text('${vehicle.label}  ·  ${user.vehicleNumber ?? 'Vehicle details pending'}', style: const TextStyle(color: Color(0xFFB8C9D6), fontSize: 12)),
+            ])),
+            if (user.ratingCount > 0) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: const Color(0xFF29394C), borderRadius: BorderRadius.circular(12)), child: Row(children: [const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFC857)), const SizedBox(width: 4), Text(user.rating.toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w800))])),
+          ]),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x334D7890))),
+            child: Row(children: [
+              Container(width: 9, height: 9, decoration: BoxDecoration(color: _online ? const Color(0xFF31D6A0) : const Color(0xFF8293A7), shape: BoxShape.circle)),
+              const SizedBox(width: 9),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_online ? 'You are online' : 'You are offline', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF3F7FC))),
+                Text(hasRide ? 'Complete your active trip before going offline' : (_online ? 'Ready to receive ${vehicle.label.toLowerCase()} requests' : (verified ? 'Go online when you are ready to drive' : (user.documentsSubmitted ? 'KYC approval pending · online access unlocks after approval' : 'KYC documents required · online access unlocks after approval'))), style: const TextStyle(fontSize: 11, color: Color(0xFFB8C9D6))),
+              ])),
+              if (_togglingOnline) const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+              else Switch.adaptive(value: _online, onChanged: (hasRide || !verified) ? null : _toggleOnline),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            Icon(_gps != null ? Icons.gps_fixed_rounded : Icons.location_off_rounded, size: 17, color: _gps != null ? const Color(0xFF31D6A0) : Theme.of(context).colorScheme.error),
+            const SizedBox(width: 8),
+            Expanded(child: Text(_gps != null ? 'Live GPS location active' : (_area?.name ?? 'Location unavailable · tap to set area'), style: const TextStyle(fontSize: 12, color: Color(0xFFC0CEDB)))),
+            if (_gps == null) IconButton(onPressed: _pickArea, icon: const Icon(Icons.edit_location_alt_outlined, size: 19), tooltip: 'Set area'),
+            if (_gps == null) IconButton(onPressed: () => _startGps(background: _online), icon: const Icon(Icons.refresh, size: 19), tooltip: 'Retry GPS'),
+          ]),
+        ]),
+      ),
+      if (!verified) ...[
+        const SizedBox(height: 10),
+        if (user.documentsSubmitted && user.verificationStatus != 'rejected')
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: const Color(0xFF3B321B), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF8A7133))),
+            child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.hourglass_top_rounded, color: Color(0xFFFFD36A)),
+              SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('KYC approval pending', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFFE5A1))),
+                SizedBox(height: 4),
+                Text('Your documents have been submitted. Your application is waiting for PRYDER admin approval. You can go online and receive rides once your KYC is approved.', style: TextStyle(color: Color(0xFFE7DDBF), height: 1.35, fontSize: 12)),
+              ])),
+            ]),
+          ),
+        Card(child: ListTile(
+          leading: const Icon(Icons.shield_outlined, color: Color(0xFFFFC857)),
+          title: Text(user.verificationStatus == 'rejected' ? 'Verification needs attention' : 'Complete driver verification', style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(user.verificationStatus == 'rejected'
+              ? 'Your KYC was not approved. Contact support or resubmit the required documents.'
+              : (user.documentsSubmitted
+                  ? 'Application submitted. Waiting for KYC approval. You can go online after admin verification.'
+                  : 'Upload your CNIC front and back, driving licence and vehicle registration. You can go online after admin approval.')), 
+          trailing: const Icon(Icons.chevron_right), onTap: _openDocuments,
+        )),
+      ] else ...[
+        const SizedBox(height: 10),
+        Row(children: [const Icon(Icons.verified_rounded, color: Color(0xFF31D6A0), size: 17), const SizedBox(width: 7), const Text('Verified driver account', style: TextStyle(color: Color(0xFF8DE5C4), fontWeight: FontWeight.w700, fontSize: 12))]),
+      ],
+      if (e != null) ...[
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: _earningTile('TODAY', pkr(e.todayNet), '${e.todayRides} trips', Icons.today_rounded)),
+          const SizedBox(width: 10),
+          Expanded(child: _earningTile('TOTAL EARNINGS', pkr(e.totalNet), '${e.totalRides} trips', Icons.account_balance_wallet_outlined)),
+        ]),
+      ],
+    ]);
+  }
+
+  Widget _earningTile(String label, String value, String sub, IconData icon) => Container(
+    padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(color: const Color(0xFF111C2C), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF26384D))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Icon(icon, size: 16, color: const Color(0xFF31D6A0)), const SizedBox(width: 7), Expanded(child: Text(label, style: const TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w900, color: Color(0xFF9BAEC4))))]),
+      const SizedBox(height: 9),
+      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFFF3F7FC)))),
+      const SizedBox(height: 3),
+      Text(sub, style: const TextStyle(fontSize: 11, color: Color(0xFF9BAEC4))),
+    ]),
+  );
+
+  Widget _dashboardSection(String eyebrow, String title) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(eyebrow, style: const TextStyle(color: Color(0xFF31D6A0), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+    const SizedBox(height: 4),
+    Text(title, style: Theme.of(context).textTheme.titleMedium),
+  ]);
+
+  Widget _stat(String label, String value, String sub) {
+    return Column(
+      children: [
+        Text(label, style: TextStyle(color: Colors.grey.shade700)),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        Text(sub, style: TextStyle(color: Colors.grey.shade700, fontSize: 12)),
+      ],
+    );
+  }
+
+  List<Widget> _offlineNotice() => [
+        const SizedBox(height: 8),
+        Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26), child: Column(children: [
+          Container(width: 62, height: 62, decoration: BoxDecoration(color: const Color(0xFF243448), borderRadius: BorderRadius.circular(20)), child: const Icon(Icons.power_settings_new_rounded, size: 30, color: Color(0xFFB8C9D6))),
+          const SizedBox(height: 14),
+          const Text('Your driver dashboard is ready', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          const Text('Switch to online when you are ready to receive nearby ride requests.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9BAEC4), height: 1.4)),
+        ]))),
+      ];
+
+  List<Widget> _requestList() {
+    if (_requests.isEmpty) {
+      return [
+        const SizedBox(height: 16),
+        const Center(child: CircularProgressIndicator()),
+        const SizedBox(height: 16),
+        const Text('Waiting for ride requests...', textAlign: TextAlign.center),
+      ];
+    }
+    return [
+      _dashboardSection('AVAILABLE NOW', '${_requests.length} ride request${_requests.length == 1 ? '' : 's'} nearby'),
+      const SizedBox(height: 8),
+      for (final r in _requests) _requestCard(r),
+    ];
+  }
+
+  Widget _requestCard(RideRequest r) {
+    final away = r.distanceToPickupKm;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(r.riderName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                if (away != null) Text('${away.toStringAsFixed(1)} km away'),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Icon(Icons.circle, size: 14, color: Colors.green.shade700),
+              const SizedBox(width: 8),
+              Expanded(child: Text(r.pickup.name)),
+            ]),
+            const SizedBox(height: 4),
+            Row(children: [
+              Icon(Icons.location_on, size: 14, color: Colors.red.shade700),
+              const SizedBox(width: 8),
+              Expanded(child: Text(r.dropoff.name)),
+            ]),
+            const SizedBox(height: 8),
+            Text('${r.distanceKm.toStringAsFixed(1)} km  ·  ${r.durationMin} min'),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(pkr(r.fare), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                    Text('You earn ${pkr(r.earning)}', style: TextStyle(color: Colors.green.shade800)),
+                  ],
+                ),
+                FilledButton(onPressed: _busy ? null : () => _accept(r), child: const Text('Accept')),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _activeRide(Ride ride) {
+    final summary = RouteSummary(
+      pickup: ride.pickup,
+      dropoff: ride.dropoff,
+      distanceKm: ride.distanceKm,
+      durationMin: ride.durationMin,
+      fare: ride.fare,
+      earning: ride.earning,
+    );
+    final rider = ride.rider;
+
+    switch (ride.status) {
+      case 'accepted':
+        return [
+          StatusHeadline(icon: Icons.navigation, title: 'Head to the pickup', subtitle: ride.pickup.name),
+          const SizedBox(height: 12),
+          if (rider != null) PartyTile(party: rider),
+          summary,
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.directions),
+            onPressed: () => _navigate(ride.pickup),
+            label: const Text('Navigate to pickup'),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: _busy ? null : () => _act(() => Api.markArrived(ride.id)),
+            child: const Text("I've arrived at the pickup"),
+          ),
+          TextButton(onPressed: () => _cancel(ride), child: const Text('Cancel ride')),
+        ];
+
+      case 'arrived':
+        return [
+          const StatusHeadline(icon: Icons.pin, title: 'Waiting for the rider', subtitle: 'Ask for their 4-digit PIN to start'),
+          const SizedBox(height: 12),
+          if (rider != null) PartyTile(party: rider),
+          summary,
+          const SizedBox(height: 8),
+          TextField(
+            controller: _pin,
+            keyboardType: TextInputType.number,
+            maxLength: 4,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 28, letterSpacing: 8),
+            decoration: const InputDecoration(labelText: 'Rider PIN', border: OutlineInputBorder()),
+          ),
+          FilledButton(
+            onPressed: _busy ? null : () => _start(ride),
+            child: const Text('Start trip'),
+          ),
+          TextButton(onPressed: () => _cancel(ride), child: const Text('Cancel ride')),
+        ];
+
+      default: // started
+        return [
+          StatusHeadline(icon: Icons.route, title: 'Trip in progress', subtitle: 'Drop-off: ${ride.dropoff.name}'),
+          const SizedBox(height: 12),
+          if (rider != null) PartyTile(party: rider),
+          summary,
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.directions),
+            onPressed: () => _navigate(ride.dropoff),
+            label: const Text('Navigate to drop-off'),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: _busy ? null : () => _complete(ride),
+            child: Text('Complete trip  ·  collect ${pkr(ride.fare)}'),
+          ),
+        ];
+    }
+  }
+}

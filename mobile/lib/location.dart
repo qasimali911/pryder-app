@@ -1,0 +1,107 @@
+import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geolocator_android/geolocator_android.dart';
+import 'package:geolocator_apple/geolocator_apple.dart';
+import 'package:latlong2/latlong.dart';
+
+/// GPS access: permission prompts, one-off position, and a position stream.
+/// Works on Android, iOS and in the browser (Chrome asks the user for permission).
+class LocationService {
+  /// The service runs in Pakistan, and the server rejects positions outside this box.
+  static bool inServiceArea(LatLng p) =>
+      p.latitude >= 23.5 && p.latitude <= 37.2 && p.longitude >= 60.8 && p.longitude <= 77.9;
+
+  static const String outsideAreaMessage =
+      'Your location is outside Pakistan, where this service runs. Search for an address or drop a pin on the map instead.';
+
+  /// Returns null when location is usable, otherwise a message to show the user.
+  static Future<String?> ensurePermission() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return 'Turn on location (GPS) on your device.';
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied) {
+        return 'Location permission was denied. Allow it to see nearby drivers and use your position.';
+      }
+      if (permission == LocationPermission.deniedForever) {
+        return 'Location permission is blocked. Enable it for this app in your device or browser settings.';
+      }
+      return null;
+    } catch (_) {
+      return 'Location is not available on this device.';
+    }
+  }
+
+  /// Requests the platform's always/background permission for a driver who is going online.
+  static Future<String?> ensureBackgroundPermission() async {
+    if (kIsWeb || (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS)) return null;
+    final basic = await ensurePermission();
+    if (basic != null) return basic;
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.always) permission = await Geolocator.requestPermission();
+      if (permission != LocationPermission.always) {
+        return 'Background location permission is required while you are online. Open app settings and choose Allow all the time (Android) or Always (iPhone).';
+      }
+      return null;
+    } catch (_) {
+      return 'Could not enable background location. Check your device app permissions.';
+    }
+  }
+
+  static Future<bool> openSettings() => Geolocator.openAppSettings();
+
+  /// The device's current position, or an error message explaining why not.
+  static Future<({LatLng? point, String? error})> current() async {
+    final problem = await ensurePermission();
+    if (problem != null) return (point: null, error: problem);
+    try {
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      final point = LatLng(p.latitude, p.longitude);
+      if (!inServiceArea(point)) return (point: null, error: outsideAreaMessage);
+      return (point: point, error: null);
+    } catch (_) {
+      return (point: null, error: 'Could not get your position. Try again, ideally outdoors.');
+    }
+  }
+
+  /// A stream of positions. On mobile, [background] enables OS-approved background tracking.
+  static Stream<LatLng> stream({bool background = false}) {
+    LocationSettings settings;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      settings = AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: background ? 0 : 15,
+        intervalDuration: const Duration(seconds: 10),
+        foregroundNotificationConfig: background
+            ? const ForegroundNotificationConfig(
+                notificationTitle: 'Ride app — location sharing active',
+                notificationText: 'Your location is shared with the platform while you are online.',
+                enableWakeLock: true,
+              )
+            : null,
+      );
+    } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      settings = AppleSettings(
+        accuracy: LocationAccuracy.high,
+        activityType: ActivityType.automotiveNavigation,
+        distanceFilter: background ? 0 : 15,
+        pauseLocationUpdatesAutomatically: !background,
+        showBackgroundLocationIndicator: background,
+      );
+    } else {
+      settings = const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 15);
+    }
+    return Geolocator.getPositionStream(locationSettings: settings)
+        .map((p) => LatLng(p.latitude, p.longitude));
+  }
+}

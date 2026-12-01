@@ -1,0 +1,19 @@
+{
+  "name": "ride-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ride-booking API for riders and bike / car / rickshaw drivers (zero dependencies)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "migrate:kyc": "node scripts/migrate-local-kyc-to-storage.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "dotenv": "^18.0.10"
+  }
+}

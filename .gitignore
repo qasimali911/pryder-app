@@ -1,0 +1,13 @@
+backend/data.json
+backend/data.json.tmp
+backend/private-documents/
+node_modules/
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+mobile/pubspec.lock
+.DS_Store
+backend/*service-account*.json
+backend/fcm-*.json
+
+backend/.env

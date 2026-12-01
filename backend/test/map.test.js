@@ -1,0 +1,218 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { Store } = require('../src/store');
+const { createApp } = require('../src/app');
+const { createGeo, createOfflineGeo } = require('../src/geo');
+
+const SADDAR = { name: 'Saddar', lat: 24.8546, lng: 67.0207 };
+const CLIFTON = { name: 'Clifton', lat: 24.8138, lng: 67.03 };
+let cnicCounter = 0;
+function nextCnic() { cnicCounter += 1; return String(4210100000000 + cnicCounter); }
+const LAHORE = { lat: 31.5104, lng: 74.343 };
+
+// ---------- API: search, reverse, nearby drivers, live tracking ----------
+
+let server;
+let base;
+let n = 0;
+let adminToken;
+const TEST_DOC = 'data:image/png;base64,aGVsbG8=';
+
+test.before(async () => {
+  server = http.createServer(createApp(new Store(':memory:'), { geo: createOfflineGeo(), adminUsername: 'testadmin', adminPassword: 'a-very-long-test-password' }));
+  await new Promise((r) => server.listen(0, r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  adminToken = (await api('POST', '/api/admin/login', { username: 'testadmin', password: 'a-very-long-test-password' })).body.token;
+});
+test.after(() => server.close());
+
+async function api(method, path, body, token) {
+  const res = await fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
+  });
+  return { status: res.status, body: await res.json() };
+}
+const phone = () => `0301${String(2000000 + ++n)}`;
+async function rider() {
+  return (await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Map Rider', phone: phone(), password: 'secret1', gender: 'male' })).body.token;
+}
+async function driver(vehicleType) {
+  const cnicNumber = nextCnic();
+  const registered = await api('POST', '/api/auth/register', {
+    role: 'driver', cnicNumber, name: 'Map Driver', phone: phone(), password: 'secret1', gender: 'male',
+    vehicleType, vehicleNumber: 'MAP-123', licenseNumber: 'LIC12345',
+  });
+  const token = registered.body.token;
+  const docs = { cnicFront: TEST_DOC, cnicBack: TEST_DOC, license: TEST_DOC, vehicleRegistration: TEST_DOC };
+  await api('POST', '/api/driver/documents', { cnicNumber, documents: docs }, token);
+  await api('POST', `/api/admin/drivers/${registered.body.user.id}/verification`, { status: 'approved' }, adminToken);
+  return token;
+}
+
+test('geo search and reverse need a login and validate input', async () => {
+  assert.equal((await api('GET', '/api/geo/search?q=clifton')).status, 401);
+  const t = await rider();
+  assert.equal((await api('GET', '/api/geo/search?q=cl', undefined, t)).status, 400); // too short
+  const found = (await api('GET', '/api/geo/search?q=clifton', undefined, t)).body.results;
+  assert.equal(found[0].name, 'Clifton (Do Talwar)');
+  assert.ok(Number.isFinite(found[0].lat));
+
+  const rev = (await api('GET', `/api/geo/reverse?lat=${SADDAR.lat}&lng=${SADDAR.lng}`, undefined, t)).body.place;
+  assert.equal(rev.name, 'Saddar');
+  assert.equal((await api('GET', '/api/geo/reverse?lat=51.5&lng=-0.12', undefined, t)).status, 400); // outside Pakistan
+  assert.equal((await api('GET', '/api/geo/reverse', undefined, t)).status, 400);
+});
+
+test('nearby drivers: only fresh, online, free drivers inside the radius, anonymous', async () => {
+  const r = await rider();
+  const near = await driver('bike');
+  const far = await driver('car');
+  const offline = await driver('rickshaw');
+  const noGps = await driver('bike');
+
+  await api('POST', '/api/driver/status', { online: true, lat: 24.856, lng: 67.021 }, near);
+  await api('POST', '/api/driver/status', { online: true, lat: LAHORE.lat, lng: LAHORE.lng }, far); // 1000 km away
+  await api('POST', '/api/driver/location', { lat: 24.855, lng: 67.02 }, offline); // has GPS but never went online
+  await api('POST', '/api/driver/status', { online: true }, noGps); // online, no location
+
+  const res = await api('GET', `/api/drivers/nearby?lat=${SADDAR.lat}&lng=${SADDAR.lng}`, undefined, r);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.drivers.length, 1);
+  const d = res.body.drivers[0];
+  assert.equal(d.vehicleType, 'bike');
+  assert.deepEqual(Object.keys(d).sort(), ['lat', 'lng', 'vehicleType']); // no name, phone or id
+
+  // driver-only role cannot use the rider endpoint
+  assert.equal((await api('GET', `/api/drivers/nearby?lat=${SADDAR.lat}&lng=${SADDAR.lng}`, undefined, near)).status, 403);
+});
+
+test('rider sees the driver moving, with ETA; location disappears after the trip', async () => {
+  const r = await rider();
+  const d = await driver('car');
+  await api('POST', '/api/driver/status', { online: true, lat: 24.9, lng: 67.1 }, d);
+  const { ride } = (await api('POST', '/api/rides', { vehicleType: 'car', pickup: SADDAR, dropoff: CLIFTON }, r)).body;
+  assert.ok(ride.route.length >= 2);
+
+  await api('POST', `/api/rides/${ride.id}/accept`, {}, d);
+  let view = (await api('GET', `/api/rides/${ride.id}`, undefined, r)).body.ride;
+  assert.deepEqual(view.driver.location, { lat: 24.9, lng: 67.1 });
+  assert.ok(view.etaMin >= 1);
+
+  await api('POST', '/api/driver/location', { lat: 24.8547, lng: 67.0208 }, d); // driver reaches the pickup
+  view = (await api('GET', `/api/rides/${ride.id}`, undefined, r)).body.ride;
+  assert.deepEqual(view.driver.location, { lat: 24.8547, lng: 67.0208 });
+  assert.equal(view.etaMin, 1);
+
+  assert.equal((await api('POST', '/api/driver/location', { lat: 0, lng: 0 }, d)).status, 400);
+
+  await api('POST', `/api/rides/${ride.id}/arrived`, {}, d);
+  const pin = (await api('GET', `/api/rides/${ride.id}`, undefined, r)).body.ride.pin;
+  await api('POST', `/api/rides/${ride.id}/start`, { pin }, d);
+  await api('POST', `/api/rides/${ride.id}/complete`, {}, d);
+
+  view = (await api('GET', `/api/rides/${ride.id}`, undefined, r)).body.ride;
+  assert.equal(view.driver.location, null); // no tracking after the trip
+  assert.equal(view.etaMin, null);
+
+  // history stays light: no route geometry
+  const hist = (await api('GET', '/api/rides/history', undefined, r)).body.rides[0];
+  assert.equal(hist.route, undefined);
+});
+
+test('map lookups are rate limited per user', async () => {
+  const t = await rider();
+  let last;
+  for (let i = 0; i < 61; i += 1) last = await api('GET', '/api/geo/search?q=clifton', undefined, t);
+  assert.equal(last.status, 429);
+});
+
+// ---------- the OpenStreetMap adapter (with a fake fetch, no network) ----------
+
+function fakeFetch(handler) {
+  const calls = [];
+  const fn = async (url, init) => {
+    calls.push({ url: String(url), init });
+    const out = handler(String(url));
+    if (out instanceof Error) throw out;
+    return { ok: out.ok ?? true, status: out.status ?? 200, json: async () => out.json };
+  };
+  fn.calls = calls;
+  return fn;
+}
+
+test('adapter: search parses Nominatim, sends a User-Agent, restricts to Pakistan and caches', async () => {
+  const f = fakeFetch(() => ({
+    json: [
+      { name: 'Liberty Market', display_name: 'Liberty Market, Gulberg, Lahore, Punjab, Pakistan', lat: '31.5104', lon: '74.3430' },
+      { name: '', display_name: '12 Main Street, Lahore, Pakistan', lat: '31.5', lon: '74.3' },
+      { name: 'Somewhere in London', display_name: 'London, UK', lat: '51.5', lon: '-0.12' }, // outside the service area
+    ],
+  }));
+  const geo = createGeo({ fetch: f, minGapMs: 0, userAgent: 'TestApp/1.0 (test@example.com)' });
+  const res = await geo.search('liberty', { lat: 31.5, lng: 74.3 });
+  assert.deepEqual(res.map((r) => r.name), ['Liberty Market', '12 Main Street']);
+  assert.equal(res[0].lat, 31.5104);
+  assert.match(f.calls[0].url, /countrycodes=pk/);
+  assert.match(f.calls[0].url, /viewbox=/);
+  assert.equal(f.calls[0].init.headers['User-Agent'], 'TestApp/1.0 (test@example.com)');
+  await geo.search('liberty', { lat: 31.5, lng: 74.3 });
+  assert.equal(f.calls.length, 1); // second call came from the cache
+});
+
+test('adapter: search falls back to offline places when the service fails (and does not cache that)', async () => {
+  let fail = true;
+  const f = fakeFetch(() => (fail ? new Error('boom') : { json: [{ name: 'Real', display_name: 'Real, Pakistan', lat: '24.9', lng: '67', lon: '67.0' }] }));
+  const geo = createGeo({ fetch: f, minGapMs: 0 });
+  const down = await geo.search('clifton');
+  assert.equal(down[0].name, 'Clifton (Do Talwar)');
+  fail = false;
+  assert.equal((await geo.search('clifton'))[0].name, 'Real'); // recovered, nothing stale was cached
+});
+
+test('adapter: reverse builds a readable name and keeps the pin position', async () => {
+  const f = fakeFetch(() => ({
+    json: { name: '', display_name: 'Khayaban-e-Shahbaz, Phase 6, DHA, Karachi, Pakistan', address: { road: 'Khayaban-e-Shahbaz', suburb: 'DHA Phase 6' } },
+  }));
+  const geo = createGeo({ fetch: f, minGapMs: 0 });
+  const place = await geo.reverse(24.8, 67.05);
+  assert.equal(place.name, 'Khayaban-e-Shahbaz, DHA Phase 6');
+  assert.equal(place.lat, 24.8);
+  assert.equal(place.lng, 67.05);
+
+  const none = await createGeo({ fetch: fakeFetch(() => ({ json: { error: 'Unable to geocode' } })), minGapMs: 0 }).reverse(28.0, 70.0);
+  assert.equal(none.name, 'Pinned location');
+});
+
+test('adapter: route converts OSRM geojson to [lat, lng], rounds, and limits points', async () => {
+  const coords = Array.from({ length: 1000 }, (_, i) => [67.0 + i * 0.0001, 24.8 + i * 0.0001]); // [lng, lat]
+  const f = fakeFetch(() => ({ json: { code: 'Ok', routes: [{ distance: 6123, duration: 905, geometry: { coordinates: coords } }] } }));
+  const geo = createGeo({ fetch: f, minGapMs: 0 });
+  const r = await geo.route(SADDAR, CLIFTON);
+  assert.equal(r.distanceKm, 6.1);
+  assert.equal(r.durationMin, 15);
+  assert.equal(r.approximate, false);
+  assert.equal(r.points.length, 300);
+  assert.deepEqual(r.points[0], [24.8, 67.0]); // lat first
+  assert.match(f.calls[0].url, /driving\/67\.0207,24\.8546;67\.03,24\.8138\?overview=simplified&geometries=geojson/);
+});
+
+test('adapter: route falls back to a straight line when routing fails', async () => {
+  const geo = createGeo({ fetch: fakeFetch(() => ({ ok: false, status: 503, json: {} })), minGapMs: 0 });
+  const r = await geo.route(SADDAR, CLIFTON);
+  assert.equal(r.approximate, true);
+  assert.equal(r.points.length, 2);
+  assert.ok(r.distanceKm > 3 && r.distanceKm < 10);
+});
+
+test('adapter: searches are spaced out to respect the 1 request/second policy', async () => {
+  const f = fakeFetch(() => ({ json: [] }));
+  const geo = createGeo({ fetch: f, minGapMs: 120 });
+  const t0 = Date.now();
+  await Promise.all([geo.search('aaa'), geo.search('bbb'), geo.search('ccc')]);
+  assert.ok(Date.now() - t0 >= 220, `took only ${Date.now() - t0} ms`);
+  assert.equal(f.calls.length, 3);
+});

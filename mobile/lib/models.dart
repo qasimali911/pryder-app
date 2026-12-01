@@ -1,0 +1,324 @@
+import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+
+/// The three vehicle types drivers can sign up with.
+class VehicleInfo {
+  final String id;
+  final String label;
+  final IconData icon;
+  final String blurb;
+  const VehicleInfo(this.id, this.label, this.icon, this.blurb);
+}
+
+const vehicles = <VehicleInfo>[
+  VehicleInfo('bike', 'Bike', Icons.two_wheeler, 'Fastest and cheapest, 1 passenger'),
+  VehicleInfo('rickshaw', 'Rickshaw', Icons.electric_rickshaw, 'Affordable, up to 3 passengers'),
+  VehicleInfo('car', 'Car', Icons.directions_car, 'Most comfortable, up to 4 passengers'),
+];
+
+VehicleInfo vehicleById(String id) =>
+    vehicles.firstWhere((v) => v.id == id, orElse: () => vehicles.first);
+
+String pkr(num amount) => 'PKR ${amount.round()}';
+
+LatLng? _parseLatLng(dynamic raw) {
+  if (raw is! Map) return null;
+  final lat = raw['lat'];
+  final lng = raw['lng'];
+  if (lat is! num || lng is! num) return null;
+  return LatLng(lat.toDouble(), lng.toDouble());
+}
+
+/// The server sends routes as [[lat, lng], ...].
+List<LatLng> _parseRoute(dynamic raw) {
+  if (raw is! List) return const [];
+  return raw
+      .whereType<List>()
+      .where((p) => p.length >= 2)
+      .map((p) => LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble()))
+      .toList();
+}
+
+class Place {
+  final String name;
+  final String address;
+  final String city;
+  final double lat;
+  final double lng;
+  const Place({required this.name, required this.lat, required this.lng, this.city = '', this.address = ''});
+
+  LatLng get latLng => LatLng(lat, lng);
+
+  factory Place.fromJson(Map<String, dynamic> j) => Place(
+        name: j['name'] as String,
+        city: (j['city'] ?? '') as String,
+        address: (j['address'] ?? '') as String,
+        lat: (j['lat'] as num).toDouble(),
+        lng: (j['lng'] as num).toDouble(),
+      );
+
+  Map<String, dynamic> toJson() => {'name': name, 'lat': lat, 'lng': lng};
+}
+
+class AppUser {
+  final String id;
+  final String name;
+  final String phone;
+  final String role; // 'rider' | 'driver'
+  final String? gender;
+  final String? profilePhotoData;
+  final String? vehicleType;
+  final String? vehicleNumber;
+  final String? vehicleModel;
+  final bool online;
+  final double rating;
+  final int ratingCount;
+  final String verificationStatus;
+  final bool documentsSubmitted;
+  final bool phoneVerified;
+
+  const AppUser({
+    required this.id,
+    required this.name,
+    required this.phone,
+    required this.role,
+    this.gender,
+    this.profilePhotoData,
+    this.vehicleType,
+    this.vehicleNumber,
+    this.vehicleModel,
+    this.online = false,
+    this.rating = 0,
+    this.ratingCount = 0,
+    this.verificationStatus = 'pending',
+    this.documentsSubmitted = false,
+    this.phoneVerified = false,
+  });
+
+  bool get isDriver => role == 'driver';
+
+  factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        phone: j['phone'] as String,
+        role: j['role'] as String,
+        gender: j['gender'] as String?,
+        profilePhotoData: j['profilePhotoData'] as String?,
+        vehicleType: j['vehicleType'] as String?,
+        vehicleNumber: j['vehicleNumber'] as String?,
+        vehicleModel: j['vehicleModel'] as String?,
+        online: (j['online'] ?? false) as bool,
+        rating: ((j['rating'] ?? 0) as num).toDouble(),
+        ratingCount: ((j['ratingCount'] ?? 0) as num).toInt(),
+        verificationStatus: (j['verificationStatus'] ?? 'pending') as String,
+        documentsSubmitted: (j['documentsSubmitted'] ?? false) as bool,
+        phoneVerified: (j['phoneVerified'] ?? false) as bool,
+      );
+}
+
+/// Details of the other person on a ride (the driver for riders, the rider for drivers).
+class Party {
+  final String name;
+  final String phone;
+  final String? vehicleType;
+  final String? vehicleNumber;
+  final String? vehicleModel;
+  final double rating;
+  final int ratingCount;
+  final LatLng? location; // the driver's live position while the ride is active
+
+  const Party({
+    required this.name,
+    required this.phone,
+    this.vehicleType,
+    this.vehicleNumber,
+    this.vehicleModel,
+    this.rating = 0,
+    this.ratingCount = 0,
+    this.location,
+  });
+
+  factory Party.fromJson(Map<String, dynamic> j) => Party(
+        name: j['name'] as String,
+        phone: j['phone'] as String,
+        vehicleType: j['vehicleType'] as String?,
+        vehicleNumber: j['vehicleNumber'] as String?,
+        vehicleModel: j['vehicleModel'] as String?,
+        rating: ((j['rating'] ?? 0) as num).toDouble(),
+        ratingCount: ((j['ratingCount'] ?? 0) as num).toInt(),
+        location: _parseLatLng(j['location']),
+      );
+}
+
+class Ride {
+  final String id;
+  final String status; // requested, accepted, arrived, started, completed, cancelled
+  final String vehicleType;
+  final Place pickup;
+  final Place dropoff;
+  final double distanceKm;
+  final int durationMin;
+  final int fare;
+  final String paymentMethod;
+  final String paymentStatus;
+  final String? paymentReference;
+  final String? paymentAccount;
+  final String? paymentAccountName;
+  final int earning; // only present in the driver's view
+  final String? pin; // only present in the rider's view while a driver is on the way
+  final Party? driver;
+  final Party? rider;
+  final int? ratingStars;
+  final DateTime createdAt;
+  final String? cancelledBy;
+  final List<LatLng> route; // road route from pickup to drop-off
+  final int? etaMin; // rider's view: minutes until the driver reaches the pickup / drop-off
+  final bool locationShareActive; // rider's view: trusted-contact location sharing is active
+
+  const Ride({
+    required this.id,
+    required this.status,
+    required this.vehicleType,
+    required this.pickup,
+    required this.dropoff,
+    required this.distanceKm,
+    required this.durationMin,
+    required this.fare,
+    this.paymentMethod = 'cash',
+    this.paymentStatus = 'unpaid',
+    this.paymentReference,
+    this.paymentAccount,
+    this.paymentAccountName,
+    required this.earning,
+    required this.createdAt,
+    this.pin,
+    this.driver,
+    this.rider,
+    this.ratingStars,
+    this.cancelledBy,
+    this.route = const [],
+    this.etaMin,
+    this.locationShareActive = false,
+  });
+
+  bool get isActive => const ['requested', 'accepted', 'arrived', 'started'].contains(status);
+
+  factory Ride.fromJson(Map<String, dynamic> j) => Ride(
+        id: j['id'] as String,
+        status: j['status'] as String,
+        vehicleType: j['vehicleType'] as String,
+        pickup: Place.fromJson(j['pickup'] as Map<String, dynamic>),
+        dropoff: Place.fromJson(j['dropoff'] as Map<String, dynamic>),
+        distanceKm: (j['distanceKm'] as num).toDouble(),
+        durationMin: (j['durationMin'] as num).toInt(),
+        fare: (j['fare'] as num).toInt(),
+        paymentMethod: j['paymentMethod'] as String? ?? 'cash',
+        paymentStatus: j['paymentStatus'] as String? ?? 'unpaid',
+        paymentReference: j['paymentReference'] as String?,
+        paymentAccount: j['paymentAccount'] as String?,
+        paymentAccountName: j['paymentAccountName'] as String?,
+        earning: ((j['earning'] ?? 0) as num).toInt(),
+        pin: j['pin'] as String?,
+        driver: j['driver'] == null ? null : Party.fromJson(j['driver'] as Map<String, dynamic>),
+        rider: j['rider'] == null ? null : Party.fromJson(j['rider'] as Map<String, dynamic>),
+        ratingStars: j['rating'] == null ? null : ((j['rating'] as Map<String, dynamic>)['stars'] as num).toInt(),
+        createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
+        cancelledBy: j['cancelledBy'] as String?,
+        route: _parseRoute(j['route']),
+        etaMin: (j['etaMin'] as num?)?.toInt(),
+        locationShareActive: j['locationShareActive'] == true,
+      );
+}
+
+/// A ride request as drivers see it in their queue.
+class RideRequest {
+  final String id;
+  final Place pickup;
+  final Place dropoff;
+  final double distanceKm;
+  final int durationMin;
+  final int fare;
+  final int earning;
+  final String riderName;
+  final double? distanceToPickupKm;
+
+  const RideRequest({
+    required this.id,
+    required this.pickup,
+    required this.dropoff,
+    required this.distanceKm,
+    required this.durationMin,
+    required this.fare,
+    required this.earning,
+    required this.riderName,
+    this.distanceToPickupKm,
+  });
+
+  factory RideRequest.fromJson(Map<String, dynamic> j) => RideRequest(
+        id: j['id'] as String,
+        pickup: Place.fromJson(j['pickup'] as Map<String, dynamic>),
+        dropoff: Place.fromJson(j['dropoff'] as Map<String, dynamic>),
+        distanceKm: (j['distanceKm'] as num).toDouble(),
+        durationMin: (j['durationMin'] as num).toInt(),
+        fare: (j['fare'] as num).toInt(),
+        earning: (j['earning'] as num).toInt(),
+        riderName: j['riderName'] as String,
+        distanceToPickupKm: (j['distanceToPickupKm'] as num?)?.toDouble(),
+      );
+}
+
+class FareOption {
+  final int fare;
+  final int durationMin;
+  const FareOption(this.fare, this.durationMin);
+}
+
+class Quote {
+  final double distanceKm;
+  final Map<String, FareOption> options;
+  final List<LatLng> route;
+  const Quote(this.distanceKm, this.options, {this.route = const []});
+
+  factory Quote.fromJson(Map<String, dynamic> j) {
+    final raw = j['options'] as Map<String, dynamic>;
+    return Quote(
+      (j['distanceKm'] as num).toDouble(),
+      raw.map((k, v) {
+        final m = v as Map<String, dynamic>;
+        return MapEntry(k, FareOption((m['fare'] as num).toInt(), (m['durationMin'] as num).toInt()));
+      }),
+      route: _parseRoute(j['route']),
+    );
+  }
+}
+
+/// An anonymous free driver near the rider (no name or id is ever sent).
+class NearbyDriver {
+  final String vehicleType;
+  final LatLng point;
+  const NearbyDriver(this.vehicleType, this.point);
+
+  factory NearbyDriver.fromJson(Map<String, dynamic> j) => NearbyDriver(
+        j['vehicleType'] as String,
+        LatLng((j['lat'] as num).toDouble(), (j['lng'] as num).toDouble()),
+      );
+}
+
+class Earnings {
+  final int todayRides;
+  final int todayNet;
+  final int totalRides;
+  final int totalNet;
+  const Earnings(this.todayRides, this.todayNet, this.totalRides, this.totalNet);
+
+  factory Earnings.fromJson(Map<String, dynamic> j) {
+    final t = j['today'] as Map<String, dynamic>;
+    final all = j['total'] as Map<String, dynamic>;
+    return Earnings(
+      (t['rides'] as num).toInt(),
+      (t['net'] as num).toInt(),
+      (all['rides'] as num).toInt(),
+      (all['net'] as num).toInt(),
+    );
+  }
+}
