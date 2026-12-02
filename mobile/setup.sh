@@ -49,6 +49,56 @@ if source_sound.exists() or approach_sound.exists():
         ios_runner.mkdir(parents=True, exist_ok=True)
         shutil.copy2(approach_sound, ios_runner / "pryder_driver_approaching.wav")
 
+# ---- Android Gradle fixes (needed for release APK builds) ----
+# 1) flutter_local_notifications needs core library desugaring.
+# 2) minSdk 24 for the call/notification plugins.
+# 3) Build every plugin against API 36 (daily_flutter is built against 35 but its dependencies need 36).
+import re
+app_kts = pathlib.Path("android/app/build.gradle.kts")
+app_groovy = pathlib.Path("android/app/build.gradle")
+root_kts = pathlib.Path("android/build.gradle.kts")
+root_groovy = pathlib.Path("android/build.gradle")
+if app_kts.exists():
+    g = app_kts.read_text()
+    if "isCoreLibraryDesugaringEnabled" not in g:
+        g = g.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
+    g = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 24", g)
+    if "coreLibraryDesugaring(" not in g:
+        g += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+    app_kts.write_text(g)
+elif app_groovy.exists():
+    g = app_groovy.read_text()
+    if "coreLibraryDesugaringEnabled" not in g:
+        g = g.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true", 1)
+    g = re.sub(r"minSdk(Version)?\s*=?\s*flutter\.minSdkVersion", "minSdkVersion 24", g)
+    if "coreLibraryDesugaring '" not in g:
+        g += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+    app_groovy.write_text(g)
+if root_kts.exists():
+    g = root_kts.read_text()
+    if "compileSdk = 36" not in g:
+        g = (
+            "// Build all Android plugins against API 36.\n"
+            "subprojects {\n"
+            "    afterEvaluate {\n"
+            "        extensions.findByType(com.android.build.api.dsl.LibraryExtension::class.java)?.compileSdk = 36\n"
+            "    }\n"
+            "}\n\n"
+        ) + g
+        root_kts.write_text(g)
+elif root_groovy.exists():
+    g = root_groovy.read_text()
+    if "compileSdkVersion 36" not in g:
+        g = (
+            "// Build all Android plugins against API 36.\n"
+            "subprojects {\n"
+            "    afterEvaluate { p ->\n"
+            "        if (p.hasProperty('android')) { p.android { compileSdkVersion 36 } }\n"
+            "    }\n"
+            "}\n\n"
+        ) + g
+        root_groovy.write_text(g)
+
 # ---- iOS ----
 plist = pathlib.Path("ios/Runner/Info.plist")
 text = plist.read_text()
