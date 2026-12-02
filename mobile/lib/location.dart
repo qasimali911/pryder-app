@@ -32,7 +32,7 @@ class LocationService {
       }
       return null;
     } catch (error, stack) {
-      debugPrint('PRYDER location permission check failed: $error\\n$stack');
+      debugPrint('PRYDER location permission check failed: $error\n$stack');
       return 'PRYDER could not check location permission. Restart the app, check Location is enabled, and try again.';
     }
   }
@@ -59,7 +59,7 @@ class LocationService {
       }
       return null;
     } catch (error, stack) {
-      debugPrint('PRYDER background location permission check failed: $error\\n$stack');
+      debugPrint('PRYDER background location permission check failed: $error\n$stack');
       return 'PRYDER could not verify background location permission. Open Settings > Apps > PRYDER > Permissions > Location and check the setting.';
     }
   }
@@ -81,7 +81,7 @@ class LocationService {
       if (!inServiceArea(point)) return (point: null, error: outsideAreaMessage);
       return (point: point, error: null);
     } catch (error, stack) {
-      debugPrint('PRYDER getCurrentPosition failed: $error\\n$stack');
+      debugPrint('PRYDER getCurrentPosition failed: $error\n$stack');
       return (point: null, error: 'GPS could not get a fix. Check that Location and Use precise location are on, then retry outdoors.');
     }
   }
