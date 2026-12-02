@@ -20,9 +20,15 @@ manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
 text = manifest.read_text()
 if "usesCleartextTraffic" not in text:
     text = text.replace("<application", '<application\n        android:usesCleartextTraffic="true"', 1)
+# Android 10+ background tracking and Android 14+ location foreground services.
+# Geolocator Android contributes GeolocatorLocationService with foregroundServiceType="location".
 for perm in ("INTERNET", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "POST_NOTIFICATIONS"):
     if f"android.permission.{perm}" not in text:
         text = text.replace("<application", f'<uses-permission android:name="android.permission.{perm}"/>\n    <application', 1)
+required = ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION")
+missing = [p for p in required if f"android.permission.{p}" not in text]
+if missing:
+    raise SystemExit("Android manifest is missing required location permissions: " + ", ".join(missing))
 manifest.write_text(text)
 
 # ---- iOS ----
