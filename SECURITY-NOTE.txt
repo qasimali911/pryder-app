@@ -1,0 +1,5 @@
+Security note for this updated archive
+
+The local backend/private-documents/ directory from the source archive was intentionally not copied into this distribution because it contains private driver identity/KYC document images. The application source and KYC feature code remain included. Keep actual identity documents in the existing protected production storage; do not commit them to GitHub or distribute them in source ZIP files.
+
+Firebase service-account credentials are not included. Configure FCM_SERVICE_ACCOUNT_JSON as a private Render environment variable, as described in README.md.

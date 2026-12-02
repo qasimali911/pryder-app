@@ -18,17 +18,46 @@ import pathlib
 # ---- Android ----
 manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
 text = manifest.read_text()
+# User-facing launcher/app name (keep internal Dart package name unchanged).
+text = text.replace('android:label="ride_app"', 'android:label="PRYDER"')
+text = text.replace('android:label="Flutter Demo"', 'android:label="PRYDER"')
 if "usesCleartextTraffic" not in text:
     text = text.replace("<application", '<application\n        android:usesCleartextTraffic="true"', 1)
-for perm in ("INTERNET", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "POST_NOTIFICATIONS"):
+for perm in ("INTERNET", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "POST_NOTIFICATIONS", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "BLUETOOTH", "BLUETOOTH_CONNECT"):
     if f"android.permission.{perm}" not in text:
         text = text.replace("<application", f'<uses-permission android:name="android.permission.{perm}"/>\n    <application', 1)
+# Ensure FCM background notifications use the high-importance PRYDER ride-alert channel.
+if "com.google.firebase.messaging.default_notification_channel_id" not in text:
+    text = text.replace("</application>", '''        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="pryder_ride_requests" />
+    </application>''', 1)
 manifest.write_text(text)
+
+# Android notification sounds must be packaged as native raw resources (lowercase filename).
+raw = pathlib.Path("android/app/src/main/res/raw")
+raw.mkdir(parents=True, exist_ok=True)
+source_sound = pathlib.Path("assets/pryder_ride_alert.wav")
+approach_sound = pathlib.Path("assets/pryder_driver_approaching.wav")
+if source_sound.exists() or approach_sound.exists():
+    import shutil
+    if source_sound.exists():
+        shutil.copy2(source_sound, raw / "pryder_ride_alert.wav")
+    if approach_sound.exists():
+        shutil.copy2(approach_sound, raw / "pryder_driver_approaching.wav")
+        ios_runner = pathlib.Path("ios/Runner")
+        ios_runner.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(approach_sound, ios_runner / "pryder_driver_approaching.wav")
 
 # ---- iOS ----
 plist = pathlib.Path("ios/Runner/Info.plist")
 text = plist.read_text()
 additions = ""
+if "<key>CFBundleDisplayName</key>" not in text:
+    additions += "\t<key>CFBundleDisplayName</key>\n\t<string>PRYDER</string>\n"
+else:
+    import re
+    text = re.sub(r"(<key>CFBundleDisplayName</key>\s*<string>).*?(</string>)", r"\1PRYDER\2", text, count=1, flags=re.S)
 if "NSAppTransportSecurity" not in text:
     additions += (
         "\t<key>NSAppTransportSecurity</key>\n"
@@ -39,6 +68,8 @@ if "NSAppTransportSecurity" not in text:
     )
 if "NSCameraUsageDescription" not in text:
     additions += "\t<key>NSCameraUsageDescription</key>\n\t<string>Take photos of your CNIC, driving licence and vehicle registration for driver verification.</string>\n"
+if "NSMicrophoneUsageDescription" not in text:
+    additions += "\t<key>NSMicrophoneUsageDescription</key>\n\t<string>PRYDER uses your microphone for private rider-driver voice calls during an active ride.</string>\n"
 if "NSLocationAlwaysAndWhenInUseUsageDescription" not in text:
     additions += (
         "\t<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>\n"
@@ -57,10 +88,10 @@ if "NSLocationWhenInUseUsageDescription" not in text:
 if additions:
     head, tail = text.rsplit("</dict>", 1)
     plist.write_text(head + additions + "</dict>" + tail)
-print("Patched Android manifest and iOS Info.plist (internet, foreground/background GPS, dev HTTP).")
+print("Patched app display name to PRYDER, Android manifest (push, internet, GPS, microphone) and iOS Info.plist (microphone, camera, GPS).")
 PY
 
 flutter pub get
 dart run flutter_launcher_icons
 echo
-echo "Done. PRYDER launcher icons generated. Start the backend (cd ../backend && npm start), then run:  flutter run"
+echo "Done. PRYDER app name and launcher icons generated. Start the backend (cd ../backend && npm start), then run:  flutter run"

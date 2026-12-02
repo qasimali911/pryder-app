@@ -14,8 +14,8 @@ test.before(async () => {
   server = http.createServer(createApp(new Store(':memory:'), { geo: createOfflineGeo(), adminUsername: 'opsadmin', adminPassword: 'a-very-long-test-password' }));
   await new Promise(resolve => server.listen(0, resolve)); base = `http://127.0.0.1:${server.address().port}`;
   adminToken = (await api('POST','/api/admin/login',{username:'opsadmin',password:'a-very-long-test-password'})).body.token;
-  const rider = await api('POST','/api/auth/register',{role:'rider',cnicNumber:'4210112345673',name:'Support Rider',phone:'03009990001',password:'secret123',gender:'female'}); riderToken=rider.body.token; riderId=rider.body.user.id;
-  const driver = await api('POST','/api/auth/register',{role:'driver',cnicNumber:'4210112345674',name:'Support Driver',phone:'03009990002',password:'secret123',gender:'male',vehicleType:'bike',vehicleNumber:'KHI-999',licenseNumber:'LIC99999'}); driverToken=driver.body.token;
+  const rider = await api('POST','/api/auth/register',{role:'rider',cnicNumber:'4210112345673',name:'Support Rider',phone:'03009990001',email:'support-rider@example.com',password:'secret123',gender:'female'}); riderToken=rider.body.token; riderId=rider.body.user.id;
+  const driver = await api('POST','/api/auth/register',{role:'driver',cnicNumber:'4210112345674',name:'Support Driver',phone:'03009990002',email:'support-driver@example.com',password:'secret123',gender:'male',vehicleType:'bike',vehicleNumber:'KHI-999',licenseNumber:'LIC99999'}); driverToken=driver.body.token;
 });
 test.after(() => server.close());
 test('support chat is private, admin can reply, and rider can continue the thread', async () => {

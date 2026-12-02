@@ -17,30 +17,47 @@ class LocationService {
   /// Returns null when location is usable, otherwise a message to show the user.
   static Future<String?> ensurePermission() async {
     try {
+      // On web, geolocator's getCurrentPosition call triggers the browser's
+      // native location prompt. The Permissions API is inconsistent across browsers.
+      if (kIsWeb) return null;
+      // On mobile, check both the OS location switch and this app's permission.
       if (!await Geolocator.isLocationServiceEnabled()) {
-        return 'Turn on location (GPS) on your device.';
+        return 'Device location services are turned off. Turn on GPS in Settings, then retry.';
       }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied) {
-        return 'Location permission was denied. Allow it to see nearby drivers and use your position.';
+        return kIsWeb
+            ? 'The browser has not granted location access. Allow location for this website using the location icon beside the address bar, then reload.'
+            : 'Location permission was denied. Allow location for PRYDER in your phone settings.';
       }
       if (permission == LocationPermission.deniedForever) {
-        return 'Location permission is blocked. Enable it for this app in your device or browser settings.';
+        return kIsWeb
+            ? 'Location is blocked for this website. Open your browser site settings, set Location to Allow, and reload.'
+            : 'Location permission is blocked. Open PRYDER app permissions in Settings and allow location.';
       }
       return null;
-    } catch (_) {
-      return 'Location is not available on this device.';
+    } on LocationServiceDisabledException {
+      return 'Device location services are turned off. Turn on GPS in Settings, then retry.';
+    } on PermissionDeniedException {
+      return kIsWeb
+          ? 'The browser blocked location access. Allow Location for this website in browser site settings.'
+          : 'PRYDER does not have location permission. Allow it in your phone settings.';
+    } catch (e) {
+      return 'Could not access location (${e.runtimeType}). Check app/browser location permission and retry.';
     }
   }
 
   /// Requests the platform's always/background permission for a driver who is going online.
   static Future<String?> ensureBackgroundPermission() async {
-    if (kIsWeb || (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS)) return null;
     final basic = await ensurePermission();
     if (basic != null) return basic;
+    // Browsers can grant foreground geolocation, but do not expose a reliable
+    // always/background location permission for ordinary web apps.
+    if (kIsWeb) return null;
+    if (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS) return null;
     try {
       var permission = await Geolocator.checkPermission();
       if (permission != LocationPermission.always) permission = await Geolocator.requestPermission();
@@ -69,8 +86,14 @@ class LocationService {
       final point = LatLng(p.latitude, p.longitude);
       if (!inServiceArea(point)) return (point: null, error: outsideAreaMessage);
       return (point: point, error: null);
-    } catch (_) {
-      return (point: null, error: 'Could not get your position. Try again, ideally outdoors.');
+    } on LocationServiceDisabledException {
+      return (point: null, error: 'Device location services are off. Turn on GPS and retry.');
+    } on PermissionDeniedException {
+      return (point: null, error: kIsWeb
+          ? 'Browser location permission is blocked. Allow location for this website and reload.'
+          : 'PRYDER location permission is blocked. Allow location in phone settings.');
+    } catch (e) {
+      return (point: null, error: 'Could not get your position (${e.runtimeType}). Check location permission and try again, ideally outdoors.');
     }
   }
 

@@ -49,11 +49,11 @@ async function startServer(t, options = {}) {
   }
   const phone = () => `0302${String(3000000 + ++n)}`;
   const rider = async () =>
-    (await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Rt Rider', phone: phone(), password: 'secret1', gender: 'male' })).body.token;
+    (await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Rt Rider', phone: phone(), email: `rt-rider-${n}@example.com`, password: 'secret1', gender: 'male' })).body.token;
   const driver = async (vehicleType = 'car', online = true, at = SADDAR) => {
     const cnicNumber = nextCnic();
     const registered = await api('POST', '/api/auth/register', {
-      role: 'driver', cnicNumber, name: 'Dt Driver', phone: phone(), password: 'secret1', gender: 'female',
+      role: 'driver', cnicNumber, name: 'Dt Driver', phone: phone(), email: `rt-driver-${n}@example.com`, password: 'secret1', gender: 'female',
       vehicleType, vehicleNumber: 'RT-123', licenseNumber: 'LIC12345',
     });
     const token = registered.body.token;
@@ -248,6 +248,22 @@ test('unaccepted requests expire on a timer and the rider is told without pollin
   assert.equal(msg.rideId, ride.id);
   assert.ok(s.push.calls.some((c) => c.title === 'No driver found'));
   assert.equal((await s.api('GET', `/api/rides/${ride.id}`, undefined, rider)).body.ride.status, 'cancelled');
+});
+
+test('rider receives one distinct approaching alert when the assigned driver is within 500 metres', async (t) => {
+  const s = await startServer(t);
+  const d = await s.driver('car'); // test driver starts at the pickup coordinates
+  const rider = await s.rider();
+  await s.registerDevice(rider, 'approach-rider');
+  const { ride } = (await s.api('POST', '/api/rides', { vehicleType: 'car', pickup: SADDAR, dropoff: CLIFTON }, rider)).body;
+  await s.api('POST', `/api/rides/${ride.id}/accept`, {}, d);
+  const approaching = s.push.calls.filter((c) => c.data.type === 'driver_approaching');
+  assert.equal(approaching.length, 1);
+  assert.equal(approaching[0].title, 'Your driver is approaching');
+  assert.match(approaching[0].body, /500 metres/);
+  // More GPS updates inside the geofence must not produce repeated approach alerts.
+  await s.api('POST', '/api/driver/location', { lat: SADDAR.lat + 0.001, lng: SADDAR.lng }, d);
+  assert.equal(s.push.calls.filter((c) => c.data.type === 'driver_approaching').length, 1);
 });
 
 test('driver movement nudges the rider, at most once every 3 seconds', { skip: NO_WS }, async (t) => {
