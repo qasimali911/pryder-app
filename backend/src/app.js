@@ -22,6 +22,8 @@ function createApp(store, opts = {}) {
   const db = store.data;
   db.sosAlerts ||= [];
   db.supportChats ||= [];
+  db.rideMessages ||= [];
+  db.passwordRecoveryEvents ||= [];
   const supportRepository = opts.supportRepository || null;
 const coreRepository = opts.coreRepository || null;
 async function persistRide(ride) {
@@ -41,7 +43,9 @@ async function persistRide(ride) {
   }
   const otpTickets = new Map();
   const otpStarts = new Map();
-  const otpConfigured = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_VERIFY_SERVICE_SID && (process.env.TWILIO_AUTH_TOKEN || (process.env.TWILIO_API_KEY_SID && process.env.TWILIO_API_KEY_SECRET)));
+  const passwordResetTickets = new Map();
+  const recoveryStarts = new Map();
+  const otpConfigured = opts.phoneOtpEnabled ?? !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_VERIFY_SERVICE_SID && (process.env.TWILIO_AUTH_TOKEN || (process.env.TWILIO_API_KEY_SID && process.env.TWILIO_API_KEY_SECRET)));
   const privateDocsDir = path.join(__dirname, '..', 'private-documents');
   const routes = [];
   const adminUsername = opts.adminUsername || process.env.ADMIN_USERNAME || '';
@@ -53,6 +57,27 @@ async function persistRide(ride) {
   const adminLoginAttempts = new Map();
   const geo = opts.geo || createGeo();
   const geoHits = new Map(); // userId -> recent map-request timestamps
+  const voiceCallAttempts = new Map(); // per-user masked-call rate limit
+
+  const emailTokenHash = (token) => crypto.createHash('sha256').update(token).digest('hex');
+  async function sendTransactionalEmail(to, subject, html) {
+    if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM || !process.env.PUBLIC_API_URL) {
+      throw new HttpError(503, 'Email service is not configured. Please contact PRYDER support.');
+    }
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], subject, html }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) {
+      console.error('Transactional email delivery failed:', response.status);
+      throw new HttpError(502, 'We could not send the email right now. Please try again later.');
+    }
+  }
+  function emailLinkHtml(title, message) {
+    return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:Arial,sans-serif;background:#10131a;color:#f5f5f5;padding:32px"><main style="max-width:480px;margin:auto;background:#1b202b;padding:28px;border-radius:16px"><h2>${title}</h2><p>${message}</p><p>You can close this page after completing the step.</p></main></body></html>`;
+  }
 
   function geoLimit(user) {
     const now = Date.now();
@@ -71,7 +96,7 @@ async function persistRide(ride) {
     authenticate: (token) => {
       const payload = verifyToken(token, secret);
       const u = payload ? findUser(payload.uid) : null;
-      return u ? u.id : null;
+      return u && (payload.ver ?? 0) === (u.authVersion || 0) ? u.id : null;
     },
   });
   const push = opts.push || createPush();
@@ -86,6 +111,8 @@ async function persistRide(ride) {
   };
   const lastRequestPush = new Map(); // driverId -> time of the last "new request" push
   const lastMoveNudge = new Map(); // rideId -> time of the last "driver moved" nudge
+  const approachingNotified = new Set(); // one rider proximity alert per accepted ride
+  const APPROACHING_DISTANCE_KM = 0.5; // notify once inside 500 metres of pickup
 
   /** Tells the app to re-fetch. Messages never carry ride data, only "something changed". */
   function ping(userId, type, rideId) {
@@ -157,6 +184,19 @@ async function persistRide(ride) {
     }
   }
 
+  function notifyRiderDriverApproaching(ride, driver) {
+    if (!ride || ride.status !== 'accepted' || !driver?.location || approachingNotified.has(ride.id)) return;
+    const locationAge = driver.locationAt ? Date.now() - Date.parse(driver.locationAt) : Infinity;
+    if (!Number.isFinite(locationAge) || locationAge > 90 * 1000) return; // never alert from stale GPS
+    if (haversineKm(driver.location, ride.pickup) > APPROACHING_DISTANCE_KM) return;
+    approachingNotified.add(ride.id);
+    notify(ride.riderId, {
+      title: 'Your driver is approaching',
+      body: `${driver.name} is less than 500 metres from your pickup location.`,
+      data: { type: 'driver_approaching', rideId: ride.id },
+    });
+  }
+
   function onAccepted(ride, driver) {
     ping(ride.riderId, 'ride_update', ride.id);
     notify(ride.riderId, {
@@ -164,6 +204,7 @@ async function persistRide(ride) {
       body: `${driver.name} is on the way in a ${RATES[ride.vehicleType].label.toLowerCase()} (${driver.vehicleNumber}).`,
       data: { type: 'ride_update', rideId: ride.id },
     });
+    notifyRiderDriverApproaching(ride, driver);
     refreshDriverQueues(ride.vehicleType, driver.id);
   }
 
@@ -188,6 +229,7 @@ async function persistRide(ride) {
       data: { type: 'ride_update', rideId: ride.id },
     });
     lastMoveNudge.delete(ride.id);
+    approachingNotified.delete(ride.id);
   }
 
   function onCancelled(ride, by) {
@@ -212,6 +254,7 @@ async function persistRide(ride) {
       announceRequest(ride);
     }
     lastMoveNudge.delete(ride.id);
+    approachingNotified.delete(ride.id);
   }
 
   function onExpired(ride) {
@@ -231,6 +274,7 @@ async function persistRide(ride) {
     if (Date.now() - (lastMoveNudge.get(ride.id) || 0) < 3000) return;
     lastMoveNudge.set(ride.id, Date.now());
     ping(ride.riderId, 'ride_update', ride.id);
+    notifyRiderDriverApproaching(ride, driver);
   }
 
   function checkTripDistance(km) {
@@ -264,7 +308,7 @@ async function persistRide(ride) {
   // ---------- response shapes ----------
 
   function ownProfile(u) {
-    const out = { id: u.id, name: u.name, phone: u.phone, role: u.role, gender: u.gender || null, profilePhotoData: u.profilePhotoData || null, createdAt: u.createdAt, phoneVerified: !!u.phoneVerified };
+    const out = { id: u.id, name: u.name, phone: u.phone, email: u.email || null, emailVerified: u.emailVerified === true, role: u.role, gender: u.gender || null, profilePhotoData: u.profilePhotoData || null, createdAt: u.createdAt, phoneVerified: !!u.phoneVerified };
     if (u.role === 'driver') {
       Object.assign(out, {
         vehicleType: u.vehicleType,
@@ -284,7 +328,7 @@ async function persistRide(ride) {
 
   const driverCard = (u, live = false) => ({
     name: u.name,
-    phone: u.phone,
+    phone: '', // Never expose personal numbers in ride payloads.
     vehicleType: u.vehicleType,
     vehicleNumber: u.vehicleNumber,
     vehicleModel: u.vehicleModel,
@@ -313,13 +357,13 @@ async function persistRide(ride) {
       if (ride.status === 'accepted' || ride.status === 'arrived') out.pin = pin;
       if (driverId) {
         const driver = findUser(driverId);
-        out.driver = driverCard(driver, isActive(ride));
+        out.driver = { ...driverCard(driver, isActive(ride)), phone: '' };
         out.etaMin = etaMinutes(ride, driver);
       }
     } else {
       out.earning = earningOf(ride.fare);
       const rider = findUser(riderId);
-      if (driverId === viewer.id && rider) out.rider = { name: rider.name, phone: rider.phone };
+      if (driverId === viewer.id && rider) out.rider = { name: rider.name, phone: '' };
     }
     return out;
   }
@@ -435,6 +479,11 @@ async function expireStaleRequests() {
 
   function phoneE164(localPhone) { return `+92${localPhone.slice(1)}`; }
 
+  async function sendOrCheckPhoneOtp(action, fields) {
+    if (opts.phoneVerify) return opts.phoneVerify(action, fields);
+    return twilioVerify(action, fields);
+  }
+
   function decodeDocument(dataUrl, label) {
     if (typeof dataUrl !== 'string') throw new HttpError(400, `${label} image is required`);
     const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
@@ -473,7 +522,7 @@ async function expireStaleRequests() {
     const valid = recent.filter((time) => Date.now() - time < 10 * 60 * 1000);
     if (valid.length >= 3) throw new HttpError(429, 'Too many codes requested. Try again in 10 minutes.');
     valid.push(Date.now()); otpStarts.set(phone, valid);
-    await twilioVerify('Verifications', { To: phoneE164(phone), Channel: 'sms' });
+    await sendOrCheckPhoneOtp('Verifications', { To: phoneE164(phone), Channel: 'sms' });
     return { ok: true, message: 'Verification code sent by SMS.' };
   });
 
@@ -482,7 +531,7 @@ async function expireStaleRequests() {
     const phone = v.normalizePhone(body.phone);
     const code = typeof body.code === 'string' ? body.code.trim() : '';
     if (!/^\d{4,10}$/.test(code)) throw new HttpError(400, 'Enter the verification code from your SMS.');
-    const result = await twilioVerify('VerificationCheck', { To: phoneE164(phone), Code: code });
+    const result = await sendOrCheckPhoneOtp('VerificationCheck', { To: phoneE164(phone), Code: code });
     if (result.status !== 'approved') throw new HttpError(400, 'That verification code is incorrect or expired.');
     const ticket = crypto.randomBytes(32).toString('base64url');
     otpTickets.set(ticket, { phone, expiresAt: Date.now() + 10 * 60 * 1000 });
@@ -504,9 +553,14 @@ async function expireStaleRequests() {
       cnicNumber: v.cnic(body.cnicNumber),
       profilePhotoData: null,
       phone: v.normalizePhone(body.phone),
+      email: typeof body.email === 'string' ? body.email.trim().toLowerCase() : '',
+      emailVerified: false,
       passwordHash: null,
       createdAt: nowIso(),
     };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email) || user.email.length > 254) {
+      throw new HttpError(400, 'Enter a valid email address. A verified email is required for password recovery.');
+    }
     if (otpConfigured || process.env.REQUIRE_PHONE_OTP === 'true') {
       const ticket = typeof body.otpTicket === 'string' ? body.otpTicket : '';
       const verified = otpTickets.get(ticket);
@@ -519,6 +573,12 @@ async function expireStaleRequests() {
       user.phoneVerified = false;
     }
     const pw = v.password(body.password);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email) || user.email.length > 254) {
+      throw new HttpError(400, 'Enter a valid email address. It will be used for password recovery.');
+    }
+    if (db.users.some((u) => (u.email || '').toLowerCase() === user.email)) {
+      throw new HttpError(409, 'An account with this email address already exists');
+    }
     if (db.users.some((u) => u.phone === user.phone)) {
       throw new HttpError(409, 'An account with this phone number already exists');
     }
@@ -540,6 +600,9 @@ async function expireStaleRequests() {
       user.ratingCount = 0;
     }
       user.passwordHash = hashPassword(pw);
+    const verificationToken = crypto.randomBytes(32).toString('base64url');
+    user.emailVerificationTokenHash = emailTokenHash(verificationToken);
+    user.emailVerificationExpiresAt = Date.now() + 24 * 60 * 60 * 1000;
 
     // Save to Supabase before confirming registration.
     if (coreRepository) {
@@ -556,26 +619,93 @@ async function expireStaleRequests() {
 
     db.users.push(user);
     store.save();
+    const verifyUrl = `${process.env.PUBLIC_API_URL}/verify-email?token=${encodeURIComponent(verificationToken)}`;
+    try {
+      await sendTransactionalEmail(user.email, 'Verify your PRYDER email address',
+        `<p>Welcome to PRYDER. Verify your email address to enable secure password recovery.</p><p><a href="${verifyUrl}">Verify email address</a></p><p>This link expires in 24 hours and can only be used once.</p>`);
+    } catch (error) {
+      // Keep the account, but recovery remains disabled until email verification is completed.
+      console.error('PRYDER email verification email could not be sent:', error.message);
+    }
 
     ctx.status = 201;
-    return { token: signToken({ uid: user.id, exp: Date.now() + cfg.TOKEN_TTL_MS }, secret), user: ownProfile(user) };
+    return { token: signToken({ uid: user.id, ver: user.authVersion || 0, exp: Date.now() + cfg.TOKEN_TTL_MS }, secret), user: ownProfile(user) };
   });
 
   route('POST', '/api/auth/login', ({ body }) => {
-    const phone = v.normalizePhone(body.phone);
-    const attempt = loginAttempts.get(phone);
+    const identity = typeof (body.identity ?? body.phone) === 'string' ? String(body.identity ?? body.phone).trim() : '';
+    const digits = identity.replace(/[\s-]/g, '');
+    const isCnic = /^\d{13}$/.test(digits);
+    let normalized;
+    try { normalized = isCnic ? digits : v.normalizePhone(identity); }
+    catch { normalized = identity.toLowerCase(); }
+    const attemptKey = `${isCnic ? 'cnic' : 'login'}:${normalized}`;
+    const attempt = loginAttempts.get(attemptKey);
     if (attempt && attempt.resetAt > Date.now() && attempt.count >= 10) {
       throw new HttpError(429, 'Too many attempts. Try again in a few minutes.');
     }
-    const user = db.users.find((u) => u.phone === phone);
+    const user = isCnic
+      ? db.users.find((u) => u.cnicNumber === normalized)
+      : db.users.find((u) => u.phone === normalized);
     if (!user || typeof body.password !== 'string' || !verifyPassword(body.password, user.passwordHash)) {
       const fresh = attempt && attempt.resetAt > Date.now() ? attempt : { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
       fresh.count += 1;
-      loginAttempts.set(phone, fresh);
-      throw new HttpError(401, 'Invalid phone number or password');
+      loginAttempts.set(attemptKey, fresh);
+      throw new HttpError(401, 'Invalid mobile/CNIC number or password');
     }
-    loginAttempts.delete(phone);
-    return { token: signToken({ uid: user.id, exp: Date.now() + cfg.TOKEN_TTL_MS }, secret), user: ownProfile(user) };
+    loginAttempts.delete(attemptKey);
+    return { token: signToken({ uid: user.id, ver: user.authVersion || 0, exp: Date.now() + cfg.TOKEN_TTL_MS }, secret), user: ownProfile(user) };
+  });
+
+  // Email-based recovery: only a previously verified email address can receive a reset link.
+  route('POST', '/api/auth/password/forgot/start', async ({ body }) => {
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      throw new HttpError(400, 'Enter the email address registered to your PRYDER account.');
+    }
+    const recent = recoveryStarts.get(email) || [];
+    const valid = recent.filter((time) => Date.now() - time < 10 * 60 * 1000);
+    if (valid.length >= 3) throw new HttpError(429, 'Too many recovery requests. Try again in 10 minutes.');
+    valid.push(Date.now()); recoveryStarts.set(email, valid);
+    const user = db.users.find((u) => (u.email || '').toLowerCase() === email && u.emailVerified === true);
+    // Identical response prevents account and email enumeration.
+    if (user) {
+      const token = crypto.randomBytes(32).toString('base64url');
+      user.passwordResetTokenHash = emailTokenHash(token);
+      user.passwordResetExpiresAt = Date.now() + 30 * 60 * 1000;
+      if (coreRepository) await coreRepository.saveUser(user);
+      store.save();
+      const resetUrl = `${process.env.PUBLIC_API_URL}/reset-password?token=${encodeURIComponent(token)}`;
+      await sendTransactionalEmail(user.email, 'Reset your PRYDER password',
+        `<p>We received a request to reset your PRYDER password.</p><p><a href="${resetUrl}">Create a new password</a></p><p>This link expires in 30 minutes and can only be used once. If you did not request this, ignore this email.</p>`);
+    }
+    return { ok: true, message: 'If this verified email is registered, a password-reset link has been sent.' };
+  });
+
+  route('POST', '/api/auth/password/email-reset', async ({ body }) => {
+    const token = typeof body.token === 'string' ? body.token : '';
+    const newPassword = v.password(body.newPassword);
+    if (!token || token.length > 200) throw new HttpError(400, 'This password-reset link is invalid or expired.');
+    const tokenHash = emailTokenHash(token);
+    const user = db.users.find((u) => u.passwordResetTokenHash === tokenHash);
+    if (!user || !user.passwordResetExpiresAt || user.passwordResetExpiresAt < Date.now()) {
+      throw new HttpError(401, 'This password-reset link is invalid or expired. Request a new link.');
+    }
+    user.passwordHash = hashPassword(newPassword);
+    user.authVersion = (user.authVersion || 0) + 1;
+    user.passwordUpdatedAt = nowIso();
+    user.passwordResetAt = user.passwordUpdatedAt;
+    user.passwordResetCount = (user.passwordResetCount || 0) + 1;
+    delete user.passwordResetTokenHash;
+    delete user.passwordResetExpiresAt;
+    const event = { id: crypto.randomUUID(), userId: user.id, eventType: 'password_reset_completed', createdAt: user.passwordResetAt };
+    db.passwordRecoveryEvents.push(event);
+    if (coreRepository) {
+      await coreRepository.saveUser(user);
+      if (coreRepository.savePasswordRecoveryEvent) await coreRepository.savePasswordRecoveryEvent(event);
+    }
+    store.save();
+    return { ok: true, message: 'Password updated. You can now log in using your mobile number or CNIC.' };
   });
 
   route('POST', '/api/admin/login', ({ body }) => {
@@ -1012,6 +1142,7 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
     }
     const paymentMethod = body.paymentMethod || 'cash';
     if (body.preferredDriverGender !== undefined && !['any', 'female'].includes(body.preferredDriverGender)) throw new HttpError(400, 'Choose any driver or female drivers only.');
+    if (body.preferredDriverGender === 'female' && user.gender !== 'female') throw new HttpError(403, 'Only female riders can request female drivers only.');
     if (!['cash', 'jazzcash', 'easypaisa'].includes(paymentMethod)) throw new HttpError(400, 'Choose cash, JazzCash or Easypaisa');
     geoLimit(user);
     const { pickup, dropoff, plan, q } = await planTrip(body);
@@ -1031,6 +1162,9 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
       route: plan.points,
       routeApproximate: plan.approximate,
       fare: q.options[body.vehicleType].fare,
+      baseFare: q.options[body.vehicleType].fare,
+      fareNegotiation: null,
+      fareNegotiationHistory: [],
       paymentMethod,
       preferredDriverGender: body.preferredDriverGender === 'female' ? 'female' : 'any',
       paymentStatus: 'unpaid',
@@ -1064,6 +1198,86 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
    store.save();
    announceRequest(ride);
    ctx.status = 201;
+    return { ride: rideView(ride, user) };
+  });
+
+  route('POST', '/api/rides/:id/fare-negotiation', { auth: true }, async ({ user, params, body }) => {
+    const ride = getParticipantRide(params.id, user);
+    if (!['accepted', 'arrived'].includes(ride.status)) {
+      throw new HttpError(409, 'Fare negotiation is available after a driver accepts and before the trip starts.');
+    }
+    const action = String(body.action || '');
+    const isDriver = user.role === 'driver';
+    if (isDriver && ride.driverId !== user.id) throw new HttpError(403, 'Only the assigned driver can negotiate this fare.');
+    if (!isDriver && ride.riderId !== user.id) throw new HttpError(403, 'Only the rider can negotiate this fare.');
+
+    let offer = ride.fareNegotiation;
+    if (offer?.status === 'pending' && Date.parse(offer.expiresAt) <= Date.now()) {
+      offer.status = 'expired';
+      ride.fareNegotiationHistory ||= [];
+      ride.fareNegotiationHistory.push({ ...offer });
+      ride.fareNegotiation = null;
+      offer = null;
+    }
+
+    const amount = Number(body.amount);
+    const validAmount = Number.isSafeInteger(amount) && amount >= 1 && amount <= Math.min(100000, (ride.baseFare || ride.fare) * 3);
+    const makeOffer = (nextAmount, offeredBy, round) => ({
+      amount: nextAmount,
+      offeredBy,
+      status: 'pending',
+      round,
+      createdAt: nowIso(),
+      expiresAt: new Date(Date.now() + 2 * 60 * 1000).toISOString(),
+    });
+    const archiveOffer = (status) => {
+      if (!offer) return;
+      ride.fareNegotiationHistory ||= [];
+      ride.fareNegotiationHistory.push({ ...offer, status, resolvedAt: nowIso() });
+    };
+    const counter = () => {
+      if (!validAmount) throw new HttpError(400, 'Enter a valid fare in PKR.');
+      if ((offer?.round || 0) >= 6) throw new HttpError(409, 'The negotiation limit has been reached.');
+      archiveOffer('countered');
+      ride.fareNegotiation = makeOffer(amount, isDriver ? 'driver' : 'rider', (offer?.round || 0) + 1);
+    };
+
+    if (action === 'propose') {
+      if (!isDriver) throw new HttpError(403, 'Only the driver can make the first fare proposal.');
+      if (offer?.status === 'pending') throw new HttpError(409, 'A fare offer is already waiting for the rider.');
+      if (!validAmount || amount <= ride.fare) throw new HttpError(400, 'Enter a fare higher than the current fare.');
+      ride.fareNegotiation = makeOffer(amount, 'driver', 1);
+    } else if (action === 'counter') {
+      if (!offer || offer.status !== 'pending' || offer.offeredBy === (isDriver ? 'driver' : 'rider')) {
+        throw new HttpError(409, 'There is no other party\'s pending offer to counter.');
+      }
+      counter();
+    } else if (action === 'accept' || action === 'reject') {
+      if (!offer || offer.status !== 'pending' || offer.offeredBy === (isDriver ? 'driver' : 'rider')) {
+        throw new HttpError(409, 'There is no other party\'s pending offer to respond to.');
+      }
+      archiveOffer(action === 'accept' ? 'accepted' : 'rejected');
+      if (action === 'accept') ride.fare = offer.amount;
+      ride.fareNegotiation = { ...offer, status: action === 'accept' ? 'accepted' : 'rejected', resolvedAt: nowIso() };
+    } else {
+      throw new HttpError(400, 'Choose propose, counter, accept or reject.');
+    }
+
+    await persistRide(ride);
+    ping(ride.riderId, 'ride_update', ride.id);
+    ping(ride.driverId, 'ride_update', ride.id);
+    const recipient = isDriver ? ride.riderId : ride.driverId;
+    if (recipient) {
+      const message = ['propose', 'counter'].includes(action)
+        ? `${isDriver ? 'Your driver' : 'The rider'} ${action === 'counter' ? 'made a counter-offer' : 'proposed a fare'} of PKR ${amount}. Open PRYDER to respond.`
+        : action === 'accept' ? `The fare offer was accepted. The agreed fare is now PKR ${ride.fare}.`
+        : 'The fare offer was rejected. The current fare remains unchanged.';
+      notify(recipient, {
+        title: 'Fare negotiation update',
+        body: message,
+        data: { type: 'ride_update', rideId: ride.id },
+      });
+    }
     return { ride: rideView(ride, user) };
   });
 
@@ -1128,6 +1342,143 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
   route('GET', '/api/rides/:id', { auth: true }, ({ user, params }) => ({
     ride: rideView(getParticipantRide(params.id, user), user),
   }));
+
+  // Private rider/driver conversation. Only the two participants can read or send;
+  // chat opens after acceptance and closes when the ride ends.
+  route('GET', '/api/rides/:id/messages', { auth: true }, ({ user, params }) => {
+    const ride = getParticipantRide(params.id, user);
+    if (!ride.driverId || !['accepted', 'arrived', 'started'].includes(ride.status)) {
+      throw new HttpError(409, 'Chat is available after a driver accepts and until the trip ends.');
+    }
+    return { messages: db.rideMessages.filter((m) => m.rideId === ride.id).slice(-200) };
+  });
+
+  // Daily internet voice calling. The Daily API key stays on the backend;
+  // mobile clients receive only short-lived, participant-scoped meeting tokens.
+  async function dailyRequest(pathname, payload, method = 'POST') {
+    const apiKey = process.env.DAILY_API_KEY;
+    if (!apiKey) throw new HttpError(503, 'PRYDER in-app calling is not configured. Add DAILY_API_KEY to the backend environment.');
+    let response;
+    try {
+      response = await (opts.dailyFetch || fetch)(`https://api.daily.co/v1${pathname}`, {
+        method,
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        ...(payload ? { body: JSON.stringify(payload) } : {}),
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch (_) {
+      throw new HttpError(502, 'PRYDER could not connect to the voice service. Please try again.');
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error('Daily voice API failed:', response.status, data.error || data.info || 'unknown error');
+      throw new HttpError(502, 'The in-app call could not be prepared. Please try again or use ride chat.');
+    }
+    return data;
+  }
+
+  async function dailyMeetingToken(ride, user) {
+    const call = ride.voiceCall;
+    const tokenExpiresAt = Math.floor(Date.now() / 1000) + 10 * 60;
+    const result = await dailyRequest('/meeting-tokens', {
+      properties: {
+        room_name: call.roomName,
+        user_id: String(user.id).slice(0, 36),
+        user_name: String(user.name || (user.role === 'rider' ? 'Rider' : 'Driver')).slice(0, 80),
+        exp: tokenExpiresAt,
+        is_owner: false,
+        start_video_off: true,
+        start_audio_off: false,
+      },
+    });
+    if (!result.token) throw new HttpError(502, 'The voice service did not return a secure call token.');
+    return { url: call.roomUrl, token: result.token, otherName: user.id === ride.riderId ? (findUser(ride.driverId)?.name || 'Driver') : (findUser(ride.riderId)?.name || 'Rider') };
+  }
+
+  route('POST', '/api/rides/:id/call', { auth: true }, async ({ user, params }) => {
+    const ride = getParticipantRide(params.id, user);
+    if (!ride.driverId || !['accepted', 'arrived', 'started'].includes(ride.status)) {
+      throw new HttpError(409, 'In-app calling is available after a driver accepts and until the trip ends.');
+    }
+    const now = Date.now();
+    const recent = (voiceCallAttempts.get(user.id) || []).filter(t => now - t < 5 * 60 * 1000);
+    if (recent.length >= 5) throw new HttpError(429, 'Please wait before starting or joining another call.');
+
+    const existing = ride.voiceCall;
+    const callExpired = !existing || existing.status === 'ended' || Date.parse(existing.expiresAt || '') <= now;
+    if (callExpired) {
+      const roomName = `pryder-${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`;
+      const expiresAt = new Date(now + 60 * 60 * 1000).toISOString();
+      const room = await dailyRequest('/rooms', {
+        name: roomName,
+        privacy: 'private',
+        properties: {
+          exp: Math.floor((now + 60 * 60 * 1000) / 1000),
+          eject_at_room_exp: true,
+          max_participants: 2,
+          enable_video: false,
+          enable_screenshare: false,
+          enable_chat: false,
+          enable_recording: false,
+        },
+      });
+      if (!room.url) throw new HttpError(502, 'The voice service did not return a call room.');
+      ride.voiceCall = {
+        id: crypto.randomUUID(),
+        roomName,
+        roomUrl: room.url,
+        startedBy: user.id,
+        status: 'ringing',
+        createdAt: nowIso(),
+        expiresAt,
+      };
+      await persistRide(ride);
+      const otherId = user.id === ride.riderId ? ride.driverId : ride.riderId;
+      const callerLabel = user.role === 'rider' ? 'Your rider is calling' : 'Your driver is calling';
+      ping(otherId, 'ride_call', ride.id);
+      notify(otherId, {
+        title: 'Incoming PRYDER call',
+        body: `${callerLabel}. Open the active ride and tap Private call to answer.`,
+        data: { type: 'ride_call', rideId: ride.id },
+      });
+    }
+
+    recent.push(now);
+    voiceCallAttempts.set(user.id, recent);
+    return { ...(await dailyMeetingToken(ride, user)), status: ride.voiceCall.status, startedByMe: ride.voiceCall.startedBy === user.id };
+  });
+
+  route('POST', '/api/rides/:id/call/end', { auth: true }, async ({ user, params }) => {
+    const ride = getParticipantRide(params.id, user);
+    const call = ride.voiceCall;
+    if (!call || call.status === 'ended') return { ended: true };
+    call.status = 'ended';
+    call.endedAt = nowIso();
+    await persistRide(ride);
+    const otherId = user.id === ride.riderId ? ride.driverId : ride.riderId;
+    ping(otherId, 'ride_call_ended', ride.id);
+    // Deleting the private room invalidates outstanding meeting tokens and ends
+    // the remote participant's media session. Cleanup is best-effort.
+    try { await dailyRequest(`/rooms/${encodeURIComponent(call.roomName)}`, null, 'DELETE'); } catch (_) {}
+    return { ended: true };
+  });
+
+  route('POST', '/api/rides/:id/messages', { auth: true }, async ({ user, params, body }) => {
+    const ride = getParticipantRide(params.id, user);
+    if (!ride.driverId || !['accepted', 'arrived', 'started'].includes(ride.status)) {
+      throw new HttpError(409, 'Chat is available after a driver accepts and until the trip ends.');
+    }
+    const message = String(body.message || '').trim();
+    if (!message || message.length > 1000) throw new HttpError(400, 'Message must contain 1–1000 characters.');
+    const item = { id: crypto.randomUUID(), rideId: ride.id, senderId: user.id, senderRole: user.role, senderName: user.name, message, createdAt: nowIso() };
+    db.rideMessages.push(item);
+    if (db.rideMessages.length > 10000) db.rideMessages.splice(0, db.rideMessages.length - 10000);
+    store.save();
+    const otherId = user.id === ride.riderId ? ride.driverId : ride.riderId;
+    ping(otherId, 'ride_chat', ride.id);
+    notify(otherId, { title: `New message from ${user.role === 'rider' ? 'your rider' : 'your driver'}`, body: 'Open PRYDER to read it.', data: { type: 'ride_chat', rideId: ride.id } });
+    return { message: item };
+  });
 
 route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) => {
     const ride = getParticipantRide(params.id, user);
@@ -1342,6 +1693,7 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
 
   route('POST', '/api/rides/:id/start', { role: 'driver' }, async ({ user, params, body }) => {
     const ride = getDriverRide(params.id, user, 'arrived', 'Mark yourself as arrived before starting the trip');
+    if (ride.fareNegotiation?.status === 'pending' && Date.parse(ride.fareNegotiation.expiresAt) > Date.now()) throw new HttpError(409, 'Wait for the rider to resolve the pending fare negotiation before starting.');
     if (String(body.pin ?? '') !== ride.pin) {
       throw new HttpError(400, 'Incorrect PIN. Ask the rider for their 4-digit PIN.');
     }
@@ -1397,6 +1749,31 @@ ping(ride.riderId, 'ride_update', ride.id);
 
     try {
       const url = new URL(req.url, 'http://localhost');
+      const sendHtml = (status, html) => {
+        res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+        res.end(html);
+      };
+      if (req.method === 'GET' && url.pathname === '/verify-email') {
+        const token = url.searchParams.get('token') || '';
+        const tokenHash = emailTokenHash(token);
+        const user = db.users.find((u) => u.emailVerificationTokenHash === tokenHash);
+        if (!user || !user.emailVerificationExpiresAt || user.emailVerificationExpiresAt < Date.now()) {
+          return sendHtml(400, emailLinkHtml('Verification link expired', 'Please register again or contact PRYDER support to update your email.'));
+        }
+        user.emailVerified = true;
+        user.emailVerifiedAt = nowIso();
+        delete user.emailVerificationTokenHash;
+        delete user.emailVerificationExpiresAt;
+        if (coreRepository) await coreRepository.saveUser(user);
+        store.save();
+        return sendHtml(200, emailLinkHtml('Email verified', 'Your PRYDER email is verified. You can now use it to reset your password.'));
+      }
+      if (req.method === 'GET' && url.pathname === '/reset-password') {
+        const token = url.searchParams.get('token') || '';
+        if (!token || token.length > 200) return sendHtml(400, emailLinkHtml('Invalid reset link', 'Request a new password-reset link from the PRYDER app.'));
+        const safeToken = token.replace(/[^A-Za-z0-9_-]/g, '');
+        return sendHtml(200, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reset PRYDER password</title></head><body style="font-family:Arial,sans-serif;background:#10131a;color:#f5f5f5;padding:24px"><main style="max-width:440px;margin:auto;background:#1b202b;padding:26px;border-radius:16px"><h2>Create a new password</h2><form id="f"><label>New password<br><input id="p" type="password" minlength="8" required style="width:100%;padding:12px;margin:8px 0 16px"></label><label>Confirm password<br><input id="c" type="password" minlength="8" required style="width:100%;padding:12px;margin:8px 0 16px"></label><button style="padding:12px 20px">Save new password</button></form><p id="m"></p></main><script>const token=${JSON.stringify(safeToken)};document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const p=document.getElementById('p').value,c=document.getElementById('c').value,m=document.getElementById('m');if(p!==c){m.textContent='Passwords do not match.';return;}try{const r=await fetch('/api/auth/password/email-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,newPassword:p})});const d=await r.json();m.textContent=r.ok?'Password updated. Return to PRYDER and log in with your mobile number or CNIC.':(d.error||'Unable to reset password.');}catch(_){m.textContent='Network error. Please try again.';}});</script></body></html>`);
+      }
       if (req.method === 'GET' && url.pathname === '/admin') {
         const page = fs.readFileSync(path.join(__dirname, '..', 'admin', 'index.html'));
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -1430,7 +1807,7 @@ ping(ride.riderId, 'ride_update', ride.id);
         const header = req.headers.authorization || '';
         const payload = header.startsWith('Bearer ') ? verifyToken(header.slice(7), secret) : null;
         user = payload ? findUser(payload.uid) : null;
-        if (!user) throw new HttpError(401, 'Please log in again');
+        if (!user || (payload.ver ?? 0) !== (user.authVersion || 0)) throw new HttpError(401, 'Please log in again');
         if (matched.role && user.role !== matched.role) {
           throw new HttpError(403, `This action is only for ${matched.role}s`);
         }

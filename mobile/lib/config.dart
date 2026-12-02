@@ -1,15 +1,18 @@
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, kReleaseMode, TargetPlatform;
 
 class AppConfig {
-  /// Override at build time to point at a real phone or a deployed server:
-  ///   flutter run --dart-define=API_URL=http://192.168.1.20:3000
+  /// REQUIRED for production web/APK builds. Example:
+  /// flutter build apk --release --dart-define=API_URL=https://YOUR-SERVICE.onrender.com
+  /// Never point this at the Supabase project URL: this app calls the PRYDER Node API.
   static const String _override = String.fromEnvironment('API_URL');
 
-  /// Where the backend runs. Picked automatically for local development:
-  ///  - Chrome (web) and iOS simulator: http://localhost:3000
-  ///  - Android emulator:               http://10.0.2.2:3000  (the emulator's alias for your computer)
+  /// Localhost fallbacks are allowed only in debug builds. A release build without
+  /// API_URL fails clearly instead of silently timing out against localhost.
   static String get baseUrl {
-    if (_override.isNotEmpty) return _override;
+    if (_override.isNotEmpty) return _override.replaceAll(RegExp(r'/+$'), '');
+    if (kReleaseMode) {
+      throw StateError('PRYDER API_URL is missing. Rebuild with --dart-define=API_URL=https://YOUR-BACKEND-HOST');
+    }
     if (kIsWeb || defaultTargetPlatform == TargetPlatform.iOS) return 'http://localhost:3000';
     return 'http://10.0.2.2:3000';
   }

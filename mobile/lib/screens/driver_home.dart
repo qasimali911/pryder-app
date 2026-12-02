@@ -14,9 +14,13 @@ import '../models.dart';
 import '../realtime.dart';
 import '../state.dart';
 import '../widgets.dart';
+import '../components/fare_negotiation_panel.dart';
+import '../components/draggable_sos_button.dart';
 import 'history_screen.dart';
 import 'profile_screen.dart';
 import 'support_screen.dart';
+import 'ride_chat_screen.dart';
+import 'ride_call_screen.dart';
 import 'driver_documents_screen.dart';
 import 'place_picker.dart';
 
@@ -398,15 +402,12 @@ class _DriverHomeState extends State<DriverHome> {
           IconButton(icon: const Icon(Icons.logout), tooltip: 'Log out', onPressed: _logout),
         ],
       ),
-      floatingActionButton: user != null ? FloatingActionButton.extended(
-        onPressed: _busy ? null : _triggerSos, backgroundColor: Colors.red.shade700, foregroundColor: Colors.white,
-        icon: const Icon(Icons.sos), label: const Text('SOS'),
-      ) : null,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 920),
-            child: ListView(
+      body: Stack(children: [
+        SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 920),
+              child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
               children: [
             if (user != null) _header(user, ride != null),
@@ -422,10 +423,14 @@ class _DriverHomeState extends State<DriverHome> {
             else
               ..._offlineNotice(),
               ],
+              ),
             ),
           ),
         ),
-      ),
+        if (user != null) Positioned.fill(child: DraggableSosButton(
+          storageKey: 'pryder_driver_sos_position', onPressed: _busy ? () {} : _triggerSos,
+        )),
+      ]),
     );
   }
 
@@ -678,6 +683,8 @@ class _DriverHomeState extends State<DriverHome> {
           StatusHeadline(icon: Icons.navigation, title: 'Head to the pickup', subtitle: ride.pickup.name),
           const SizedBox(height: 12),
           if (rider != null) PartyTile(party: rider),
+          _rideContactActions(ride),
+          FareNegotiationPanel(ride: ride, isDriver: true, onChanged: () => _poll()),
           summary,
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -698,6 +705,8 @@ class _DriverHomeState extends State<DriverHome> {
           const StatusHeadline(icon: Icons.pin, title: 'Waiting for the rider', subtitle: 'Ask for their 4-digit PIN to start'),
           const SizedBox(height: 12),
           if (rider != null) PartyTile(party: rider),
+          _rideContactActions(ride),
+          FareNegotiationPanel(ride: ride, isDriver: true, onChanged: () => _poll()),
           summary,
           const SizedBox(height: 8),
           TextField(
@@ -708,8 +717,10 @@ class _DriverHomeState extends State<DriverHome> {
             style: const TextStyle(fontSize: 28, letterSpacing: 8),
             decoration: const InputDecoration(labelText: 'Rider PIN', border: OutlineInputBorder()),
           ),
+          if (ride.fareNegotiation?['status'] == 'pending')
+            const Text('A fare offer is still awaiting a response. Resolve it with the rider before starting the trip.'),
           FilledButton(
-            onPressed: _busy ? null : () => _start(ride),
+            onPressed: _busy || ride.fareNegotiation?['status'] == 'pending' ? null : () => _start(ride),
             child: const Text('Start trip'),
           ),
           TextButton(onPressed: () => _cancel(ride), child: const Text('Cancel ride')),
@@ -720,6 +731,7 @@ class _DriverHomeState extends State<DriverHome> {
           StatusHeadline(icon: Icons.route, title: 'Trip in progress', subtitle: 'Drop-off: ${ride.dropoff.name}'),
           const SizedBox(height: 12),
           if (rider != null) PartyTile(party: rider),
+          _rideContactActions(ride),
           summary,
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -735,4 +747,23 @@ class _DriverHomeState extends State<DriverHome> {
         ];
     }
   }
+
+  Widget _rideContactActions(Ride ride) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(children: [
+      Expanded(child: FilledButton.icon(
+        icon: const Icon(Icons.chat_bubble_outline),
+        label: const Text('Chat with rider'),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+          RideChatScreen(rideId: ride.id, otherName: ride.rider?.name ?? 'Rider'))),
+      )),
+      const SizedBox(width: 8),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.call),
+        label: const Text('Private call'),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+          RideCallScreen(rideId: ride.id, otherName: ride.rider?.name ?? 'Rider'))),
+      ),
+    ]),
+  );
 }

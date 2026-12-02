@@ -38,12 +38,12 @@ async function api(method, path, body, token) {
 }
 const phone = () => `0301${String(2000000 + ++n)}`;
 async function rider() {
-  return (await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Map Rider', phone: phone(), password: 'secret1', gender: 'male' })).body.token;
+  return (await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Map Rider', phone: phone(), email: `map-rider-${n}@example.com`, password: 'secret1', gender: 'male' })).body.token;
 }
 async function driver(vehicleType) {
   const cnicNumber = nextCnic();
   const registered = await api('POST', '/api/auth/register', {
-    role: 'driver', cnicNumber, name: 'Map Driver', phone: phone(), password: 'secret1', gender: 'male',
+    role: 'driver', cnicNumber, name: 'Map Driver', phone: phone(), email: `map-driver-${n}@example.com`, password: 'secret1', gender: 'male',
     vehicleType, vehicleNumber: 'MAP-123', licenseNumber: 'LIC12345',
   });
   const token = registered.body.token;

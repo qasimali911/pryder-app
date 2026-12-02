@@ -35,11 +35,11 @@ class Api {
     http.Response res;
     try {
       if (method == 'GET') {
-        res = await http.get(uri, headers: headers).timeout(const Duration(seconds: 15));
+        res = await http.get(uri, headers: headers).timeout(const Duration(seconds: 90));
       } else {
         res = await http
             .post(uri, headers: headers, body: jsonEncode(body ?? <String, dynamic>{}))
-            .timeout(const Duration(seconds: 15));
+            .timeout(const Duration(seconds: 90));
       }
     } on TimeoutException {
       throw const ApiException('The server took too long to respond. Please try again.');
@@ -61,8 +61,8 @@ class Api {
 
   // ---- auth ----
 
-  static Future<({String token, AppUser user})> login(String phone, String password) async {
-    final r = await _request('POST', '/api/auth/login', body: {'phone': phone, 'password': password});
+  static Future<({String token, AppUser user})> login(String identity, String password) async {
+    final r = await _request('POST', '/api/auth/login', body: {'identity': identity, 'password': password});
     return (token: r['token'] as String, user: AppUser.fromJson(r['user'] as Map<String, dynamic>));
   }
 
@@ -72,6 +72,7 @@ class Api {
     required String password,
     required String gender,
     required String cnicNumber,
+    required String email,
     String? otpTicket,
   }) async {
     final r = await _request('POST', '/api/auth/register', body: {
@@ -80,6 +81,7 @@ class Api {
       'cnicNumber': cnicNumber,
       'name': name,
       'phone': phone,
+      'email': email,
       'password': password,
       if (otpTicket != null) 'otpTicket': otpTicket,
     });
@@ -96,6 +98,7 @@ class Api {
     required String licenseNumber,
     required String gender,
     required String cnicNumber,
+    required String email,
     String? otpTicket,
   }) async {
     final r = await _request('POST', '/api/auth/register', body: {
@@ -104,6 +107,7 @@ class Api {
       'cnicNumber': cnicNumber,
       'name': name,
       'phone': phone,
+      'email': email,
       'password': password,
       'vehicleType': vehicleType,
       'vehicleNumber': vehicleNumber,
@@ -126,6 +130,11 @@ class Api {
     final r = await _request('POST', '/api/auth/otp/check', body: {'phone': phone, 'code': code});
     return r['ticket'] as String;
   }
+
+  static Future<void> startPasswordRecovery(String email) async {
+    await _request('POST', '/api/auth/password/forgot/start', body: {'email': email});
+  }
+
 
   static Future<AppUser> me() async {
     final r = await _request('GET', '/api/me');
@@ -190,6 +199,31 @@ class Api {
   }
 
   static Future<void> cancelRide(String id) => _request('POST', '/api/rides/$id/cancel');
+
+  static Future<List<Map<String, dynamic>>> rideMessages(String rideId) async {
+    final r = await _request('GET', '/api/rides/$rideId/messages');
+    return (r['messages'] as List).cast<Map<String, dynamic>>();
+  }
+
+  static Future<void> sendRideMessage(String rideId, String message) async {
+    await _request('POST', '/api/rides/$rideId/messages', body: {'message': message});
+  }
+
+  static Future<Map<String, dynamic>> startOrJoinRideCall(String rideId) async =>
+      _request('POST', '/api/rides/$rideId/call');
+
+  static Future<void> endRideCall(String rideId) async {
+    await _request('POST', '/api/rides/$rideId/call/end');
+  }
+
+  static Future<Ride> negotiateFare(String rideId, {required String action, int? amount}) async {
+    final r = await _request('POST', '/api/rides/$rideId/fare-negotiation', body: {
+      'action': action,
+      if (amount != null) 'amount': amount,
+    });
+    return Ride.fromJson(r['ride'] as Map<String, dynamic>);
+  }
+
 
   // ---- customer support ----
   static Future<List<Map<String, dynamic>>> supportChats() async {

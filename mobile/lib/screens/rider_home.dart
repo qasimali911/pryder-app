@@ -14,10 +14,14 @@ import '../models.dart';
 import '../realtime.dart';
 import '../state.dart';
 import '../widgets.dart';
+import '../components/fare_negotiation_panel.dart';
+import '../components/draggable_sos_button.dart';
 import 'history_screen.dart';
 import 'profile_screen.dart';
 import 'support_screen.dart';
 import 'trusted_contacts_screen.dart';
+import 'ride_chat_screen.dart';
+import 'ride_call_screen.dart';
 import 'place_picker.dart';
 
 class RiderHome extends StatefulWidget {
@@ -250,7 +254,8 @@ class _RiderHomeState extends State<RiderHome> {
       _error = null;
     });
     try {
-      final ride = await Api.requestRide(vehicleType: _vehicle, pickup: p, dropoff: d, paymentMethod: _paymentMethod, preferredDriverGender: _preferredDriverGender);
+      final requestedGender = appState.user?.gender == 'female' ? _preferredDriverGender : 'any';
+      final ride = await Api.requestRide(vehicleType: _vehicle, pickup: p, dropoff: d, paymentMethod: _paymentMethod, preferredDriverGender: requestedGender);
       if (mounted) {
         setState(() {
           _ride = ride;
@@ -425,18 +430,19 @@ class _RiderHomeState extends State<RiderHome> {
           IconButton(icon: const Icon(Icons.logout), tooltip: 'Log out', onPressed: _logout),
         ],
       ),
-      floatingActionButton: (ride != null && ride.isActive) ? FloatingActionButton.extended(
-        onPressed: () => _triggerSos(ride), backgroundColor: Colors.red.shade700, foregroundColor: Colors.white,
-        icon: const Icon(Icons.sos), label: const Text('SOS'),
-      ) : null,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 920),
-            child: ride == null ? _bookingForm() : _rideView(ride),
+      body: Stack(children: [
+        SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 920),
+              child: ride == null ? _bookingForm() : _rideView(ride),
+            ),
           ),
         ),
-      ),
+        if (ride != null && ride.isActive) Positioned.fill(child: DraggableSosButton(
+          storageKey: 'pryder_rider_sos_position', onPressed: () => _triggerSos(ride),
+        )),
+      ]),
     );
   }
 
@@ -503,23 +509,23 @@ class _RiderHomeState extends State<RiderHome> {
           for (final v in vehicles) _vehicleOption(v, quote.options[v.id]),
           const SizedBox(height: 4),
           const SizedBox(height: 8),
-          Text('Driver preference', style: Theme.of(context).textTheme.titleMedium),
-          Card(child: Column(children: [
-            RadioListTile<String>(
-              value: 'any',
-              groupValue: _preferredDriverGender,
-              onChanged: (v) => setState(() => _preferredDriverGender = v!),
-              title: const Text('Any available driver'),
-            ),
-            const Divider(height: 1),
-            RadioListTile<String>(
-              value: 'female',
-              groupValue: _preferredDriverGender,
-              onChanged: (v) => setState(() => _preferredDriverGender = v!),
-              title: const Text('Female drivers only'),
-              subtitle: const Text('Your request will only be sent to eligible female drivers. If none are available, you can wait or cancel and choose any driver.'),
-            ),
-          ])),
+          if (appState.user?.gender == 'female') ...[
+            Text('Driver preference', style: Theme.of(context).textTheme.titleMedium),
+            Card(child: Column(children: [
+              RadioListTile<String>(
+                value: 'any', groupValue: _preferredDriverGender,
+                onChanged: (v) => setState(() => _preferredDriverGender = v!),
+                title: const Text('Any available driver'),
+              ),
+              const Divider(height: 1),
+              RadioListTile<String>(
+                value: 'female', groupValue: _preferredDriverGender,
+                onChanged: (v) => setState(() => _preferredDriverGender = v!),
+                title: const Text('Female drivers only'),
+                subtitle: const Text('Your request will only be sent to eligible female drivers. If none are available, you can wait or cancel.'),
+              ),
+            ])),
+          ],
           Text('Payment method', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           Card(child: Column(children: [
@@ -683,6 +689,8 @@ class _RiderHomeState extends State<RiderHome> {
           _rideMap(ride),
           const SizedBox(height: 12),
           if (ride.driver != null) PartyTile(party: ride.driver!, showVehicle: true),
+          if (ride.driver != null) _rideContactActions(ride),
+          FareNegotiationPanel(ride: ride, isDriver: false, onChanged: () => _poll()),
           if (ride.pin != null) _pinCard(ride.pin!),
           summary,
           const SizedBox(height: 8),
@@ -709,6 +717,7 @@ class _RiderHomeState extends State<RiderHome> {
           ]))),
           const SizedBox(height: 12),
           if (ride.driver != null) PartyTile(party: ride.driver!, showVehicle: true),
+          if (ride.driver != null) _rideContactActions(ride),
           summary,
         ]);
 
@@ -802,4 +811,23 @@ class _RiderHomeState extends State<RiderHome> {
       ),
     );
   }
+
+  Widget _rideContactActions(Ride ride) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(children: [
+      Expanded(child: FilledButton.icon(
+        icon: const Icon(Icons.chat_bubble_outline),
+        label: const Text('Chat with driver'),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+          RideChatScreen(rideId: ride.id, otherName: ride.driver?.name ?? 'Driver'))),
+      )),
+      const SizedBox(width: 8),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.call),
+        label: const Text('Private call'),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+          RideCallScreen(rideId: ride.id, otherName: ride.driver?.name ?? 'Driver'))),
+      ),
+    ]),
+  );
 }

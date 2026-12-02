@@ -159,6 +159,8 @@ class Ride {
   final double distanceKm;
   final int durationMin;
   final int fare;
+  final int baseFare;
+  final Map<String, dynamic>? fareNegotiation;
   final String paymentMethod;
   final String paymentStatus;
   final String? paymentReference;
@@ -184,6 +186,8 @@ class Ride {
     required this.distanceKm,
     required this.durationMin,
     required this.fare,
+    int? baseFare,
+    this.fareNegotiation,
     this.paymentMethod = 'cash',
     this.paymentStatus = 'unpaid',
     this.paymentReference,
@@ -199,7 +203,7 @@ class Ride {
     this.route = const [],
     this.etaMin,
     this.locationShareActive = false,
-  });
+  }) : baseFare = baseFare ?? fare;
 
   bool get isActive => const ['requested', 'accepted', 'arrived', 'started'].contains(status);
 
@@ -212,6 +216,8 @@ class Ride {
         distanceKm: (j['distanceKm'] as num).toDouble(),
         durationMin: (j['durationMin'] as num).toInt(),
         fare: (j['fare'] as num).toInt(),
+        baseFare: (j['baseFare'] as num?)?.toInt(),
+        fareNegotiation: j['fareNegotiation'] is Map<String, dynamic> ? j['fareNegotiation'] as Map<String, dynamic> : null,
         paymentMethod: j['paymentMethod'] as String? ?? 'cash',
         paymentStatus: j['paymentStatus'] as String? ?? 'unpaid',
         paymentReference: j['paymentReference'] as String?,

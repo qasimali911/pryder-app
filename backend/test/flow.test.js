@@ -38,9 +38,10 @@ function nextPhone() {
   phoneCounter += 1;
   return `0300${String(1000000 + phoneCounter)}`;
 }
+function nextEmail() { return `pryder-test-${phoneCounter}-${Math.random().toString(36).slice(2)}@example.test`; }
 
 async function signupRider(name = 'Ali Raza') {
-  const r = await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name, phone: nextPhone(), password: 'secret1', gender: 'male' });
+  const r = await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name, phone: nextPhone(), email: nextEmail(), password: 'secret1', gender: 'male' });
   assert.equal(r.status, 201);
   return r.body.token;
 }
@@ -55,7 +56,7 @@ async function approveTestDriver(token, cnicNumber) {
 async function signupDriver(vehicleType, name = 'Driver One', gender = 'male') {
   const cnicNumber = nextCnic();
   const r = await api('POST', '/api/auth/register', {
-    role: 'driver', cnicNumber, name, phone: nextPhone(), password: 'secret1', gender,
+    role: 'driver', cnicNumber, name, phone: nextPhone(), email: nextEmail(), password: 'secret1', gender,
     vehicleType, vehicleNumber: 'ABC-123', vehicleModel: 'Test', licenseNumber: 'LIC12345',
   });
   assert.equal(r.status, 201);
@@ -72,24 +73,24 @@ test('health and meta', async () => {
 
 test('registration validation', async () => {
   const phone = nextPhone();
-  assert.equal((await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Bob', phone: '12345', password: 'secret1' })).status, 400);
-  assert.equal((await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Bob', phone, password: '123' })).status, 400);
-  assert.equal((await api('POST', '/api/auth/register', { role: 'driver', cnicNumber: nextCnic(), name: 'Bob', phone, password: 'secret1' })).status, 400); // no vehicle
+  assert.equal((await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Bob', phone: '12345', email: nextEmail(), password: 'secret1' })).status, 400);
+  assert.equal((await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Bob', phone, email: nextEmail(), password: '123' })).status, 400);
+  assert.equal((await api('POST', '/api/auth/register', { role: 'driver', cnicNumber: nextCnic(), name: 'Bob', phone, email: nextEmail(), password: 'secret1' })).status, 400); // no vehicle
   const validCnic = nextCnic();
-  const created = await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: validCnic, name: 'Bob', phone, password: 'secret1', gender: 'male' });
+  const created = await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: validCnic, name: 'Bob', phone, email: nextEmail(), password: 'secret1', gender: 'male' });
   assert.equal(created.status, 201);
   assert.equal('cnicNumber' in created.body.user, false, 'CNIC must not be returned in the ordinary profile response');
   assert.equal((await api('GET', '/api/me', undefined, created.body.token)).body.user.cnicNumber, undefined);
   assert.equal((await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: 'bad-cnic', name: 'Bad CNIC', phone: nextPhone(), password: 'secret1', gender: 'male' })).status, 400);
-  assert.equal((await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: validCnic, name: 'Duplicate CNIC', phone: nextPhone(), password: 'secret1', gender: 'male' })).status, 409);
+  assert.equal((await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: validCnic, name: 'Duplicate CNIC', phone: nextPhone(), email: nextEmail(), password: 'secret1', gender: 'male' })).status, 409);
   // same number written differently is still a duplicate
   const intl = '+92 ' + phone.slice(1, 4) + ' ' + phone.slice(4);
-  assert.equal((await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Bob', phone: intl, password: 'secret1', gender: 'male' })).status, 409);
+  assert.equal((await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Bob', phone: intl, email: nextEmail(), password: 'secret1', gender: 'male' })).status, 409);
 });
 
 test('login works and wrong password is rejected', async () => {
   const phone = nextPhone();
-  await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Sara Khan', phone, password: 'secret1', gender: 'female' });
+  await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Sara Khan', phone, email: nextEmail(), password: 'secret1', gender: 'female' });
   const ok = await api('POST', '/api/auth/login', { phone, password: 'secret1' });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.user.role, 'rider');
@@ -163,12 +164,69 @@ test('full ride lifecycle with vehicle matching, PIN, rating and earnings', asyn
   const accepted = await api('POST', `/api/rides/${rideId}/accept`, {}, carDriver);
   assert.equal(accepted.status, 200);
   assert.equal(accepted.body.ride.rider.name, 'Ali Raza');
+  assert.equal(accepted.body.ride.rider.phone, '', 'driver ride payload must not reveal rider phone');
   assert.equal(accepted.body.ride.pin, undefined); // drivers never see the PIN
 
   const active = (await api('GET', '/api/rides/active', undefined, rider)).body.ride;
   assert.equal(active.status, 'accepted');
   assert.equal(active.driver.name, 'Car Driver');
+  assert.equal(active.driver.phone, '', 'rider ride payload must not reveal driver phone');
   assert.match(active.pin, /^\d{4}$/);
+
+  // Private rider/driver chat is enabled immediately after acceptance.
+  const stranger = await signupRider('Unrelated Rider');
+  assert.equal((await api('GET', `/api/rides/${rideId}/messages`, undefined, stranger)).status, 404);
+  assert.equal((await api('POST', `/api/rides/${rideId}/call`, {}, stranger)).status, 404);
+  assert.equal((await api('POST', `/api/rides/${rideId}/call`, {}, rider)).status, 503, 'in-app calling requires a Daily API key');
+  const savedDaily = process.env.DAILY_API_KEY;
+  const savedFetch = global.fetch;
+  try {
+    process.env.DAILY_API_KEY = 'daily-test-key';
+    const calls = [];
+    global.fetch = async (url, init) => {
+      if (!String(url).startsWith('https://api.daily.co/')) return savedFetch(url, init);
+      calls.push({ url: String(url), init });
+      if (String(url).endsWith('/rooms')) {
+        const body = JSON.parse(init.body);
+        assert.equal(body.privacy, 'private');
+        assert.equal(body.properties.max_participants, 2);
+        assert.equal(body.properties.enable_video, false);
+        return { ok: true, json: async () => ({ name: body.name, url: `https://pryder.daily.co/${body.name}` }) };
+      }
+      if (String(url).endsWith('/meeting-tokens')) {
+        const body = JSON.parse(init.body);
+        assert.ok(body.properties.room_name.startsWith('pryder-'));
+        assert.equal(body.properties.start_video_off, true);
+        return { ok: true, json: async () => ({ token: `meeting-token-${body.properties.user_id}` }) };
+      }
+      if (init.method === 'DELETE') return { ok: true, json: async () => ({}) };
+      throw new Error(`Unexpected Daily API request: ${url}`);
+    };
+    const callStarted = await api('POST', `/api/rides/${rideId}/call`, {}, rider);
+    assert.equal(callStarted.status, 200);
+    assert.equal(callStarted.body.startedByMe, true);
+    assert.equal(callStarted.body.status, 'ringing');
+    assert.match(callStarted.body.url, /^https:\/\/pryder\.daily\.co\//);
+    assert.match(callStarted.body.token, /^meeting-token-/);
+    const driverJoined = await api('POST', `/api/rides/${rideId}/call`, {}, carDriver);
+    assert.equal(driverJoined.status, 200);
+    assert.equal(driverJoined.body.startedByMe, false);
+    assert.equal(driverJoined.body.url, callStarted.body.url, 'both ride participants join the same private room');
+    assert.equal(calls.filter(x => x.url.endsWith('/rooms')).length, 1, 'one room is created for the call');
+    assert.equal(calls.filter(x => x.url.endsWith('/meeting-tokens')).length, 2, 'each participant receives an individual token');
+    assert.equal((await api('POST', `/api/rides/${rideId}/call/end`, {}, rider)).status, 200);
+  } finally {
+    global.fetch = savedFetch;
+    if (savedDaily === undefined) delete process.env.DAILY_API_KEY; else process.env.DAILY_API_KEY = savedDaily;
+  }
+  const sent = await api('POST', `/api/rides/${rideId}/messages`, { message: 'I am at the pickup point.' }, rider);
+  assert.equal(sent.status, 200);
+  assert.equal(sent.body.message.message, 'I am at the pickup point.');
+  const inbox = await api('GET', `/api/rides/${rideId}/messages`, undefined, carDriver);
+  assert.equal(inbox.status, 200);
+  assert.equal(inbox.body.messages.length, 1);
+  assert.equal(inbox.body.messages[0].senderRole, 'rider');
+  assert.equal((await api('POST', `/api/rides/${rideId}/messages`, { message: '   ' }, carDriver)).status, 400);
 
   // order of steps is enforced
   assert.equal((await api('POST', `/api/rides/${rideId}/start`, { pin: active.pin }, carDriver)).status, 409);
@@ -198,14 +256,16 @@ test('full ride lifecycle with vehicle matching, PIN, rating and earnings', asyn
   assert.equal((await api('GET', '/api/rides/history', undefined, carDriver)).body.rides.length, 1);
 });
 
-test('any rider can request female-only matching; only female drivers can see and accept it', async () => {
-  const rider = (await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Rider', phone: nextPhone(), password: 'secret1', gender: 'male' })).body.token;
+test('only female riders can request female-only matching; only female drivers can see and accept it', async () => {
+  const maleRider = (await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Male Rider', phone: nextPhone(), email: nextEmail(), password: 'secret1', gender: 'male' })).body.token;
+  const femaleRider = (await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Female Rider', phone: nextPhone(), email: nextEmail(), password: 'secret1', gender: 'female' })).body.token;
   const maleDriver = await signupDriver('bike', 'Male Driver');
   const femaleDriver = await signupDriver('bike', 'Female Driver', 'female');
   for (const token of [maleDriver, femaleDriver]) {
     assert.equal((await api('POST', '/api/driver/status', { online: true, lat: SADDAR.lat, lng: SADDAR.lng }, token)).status, 200);
   }
-  const request = await api('POST', '/api/rides', { vehicleType: 'bike', pickup: SADDAR, dropoff: CLIFTON, preferredDriverGender: 'female' }, rider);
+  assert.equal((await api('POST', '/api/rides', { vehicleType: 'bike', pickup: SADDAR, dropoff: CLIFTON, preferredDriverGender: 'female' }, maleRider)).status, 403);
+  const request = await api('POST', '/api/rides', { vehicleType: 'bike', pickup: SADDAR, dropoff: CLIFTON, preferredDriverGender: 'female' }, femaleRider);
   assert.equal(request.status, 201);
   const maleQueue = await api('GET', '/api/driver/requests', undefined, maleDriver);
   const femaleQueue = await api('GET', '/api/driver/requests', undefined, femaleDriver);
@@ -260,7 +320,7 @@ test('unaccepted requests expire', async () => {
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
     })).json();
-  const { token } = await call('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Zed Ali', phone: '03111234567', password: 'secret1', gender: 'male' });
+  const { token } = await call('POST', '/api/auth/register', { role: 'rider', cnicNumber: nextCnic(), name: 'Zed Ali', phone: '03111234567', email: nextEmail(), password: 'secret1', gender: 'male' });
   const { ride } = await call('POST', '/api/rides', { vehicleType: 'car', pickup: SADDAR, dropoff: CLIFTON }, token);
   await new Promise((r) => setTimeout(r, 80));
   assert.equal((await call('GET', `/api/rides/${ride.id}`, undefined, token)).ride.status, 'cancelled');
@@ -288,6 +348,40 @@ test('wallet payment reference is captured only after a completed ride', async (
   const after = await api('GET', `/api/rides/${ride.id}`, undefined, rider);
   assert.equal(after.body.ride.paymentStatus, 'pending_review');
   assert.equal(after.body.ride.paymentReference, 'JC12345678');
+});
+
+test('driver and rider can negotiate a fare and only an accepted offer changes the fare', async () => {
+  const rider = await signupRider('Fare Rider');
+  const driver = await signupDriver('car', 'Fare Driver');
+  const created = await api('POST', '/api/rides', { vehicleType: 'car', pickup: SADDAR, dropoff: CLIFTON }, rider);
+  const rideId = created.body.ride.id;
+  const baseFare = created.body.ride.fare;
+  assert.equal(created.body.ride.baseFare, baseFare);
+  await api('POST', '/api/driver/status', { online: true, lat: SADDAR.lat, lng: SADDAR.lng }, driver);
+  assert.equal((await api('POST', `/api/rides/${rideId}/accept`, {}, driver)).status, 200);
+
+  const proposedFare = baseFare + 100;
+  const proposed = await api('POST', `/api/rides/${rideId}/fare-negotiation`, { action: 'propose', amount: proposedFare }, driver);
+  assert.equal(proposed.status, 200);
+  assert.equal(proposed.body.ride.fare, baseFare, 'fare must not change before rider approval');
+  assert.equal(proposed.body.ride.fareNegotiation.amount, proposedFare);
+  const riderView = await api('GET', `/api/rides/${rideId}`, undefined, rider);
+  assert.equal(riderView.body.ride.fareNegotiation.amount, proposedFare, 'rider sees driver offer');
+
+  const counterFare = baseFare + 50;
+  const counter = await api('POST', `/api/rides/${rideId}/fare-negotiation`, { action: 'counter', amount: counterFare }, rider);
+  assert.equal(counter.status, 200);
+  assert.equal(counter.body.ride.fare, baseFare);
+  assert.equal(counter.body.ride.fareNegotiation.offeredBy, 'rider');
+  const accepted = await api('POST', `/api/rides/${rideId}/fare-negotiation`, { action: 'accept' }, driver);
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.body.ride.fare, counterFare);
+  assert.equal(accepted.body.ride.earning, Math.round(counterFare * 0.95));
+  assert.equal(accepted.body.ride.fareNegotiation.status, 'accepted');
+
+  await api('POST', `/api/rides/${rideId}/arrived`, {}, driver);
+  const pin = (await api('GET', `/api/rides/${rideId}`, undefined, rider)).body.ride.pin;
+  assert.equal((await api('POST', `/api/rides/${rideId}/start`, { pin }, driver)).status, 200);
 });
 
 test('riders can manage trusted contacts and share a private live location during a ride', async () => {
@@ -326,4 +420,45 @@ test('riders can manage trusted contacts and share a private live location durin
   assert.equal((await api('POST', `/api/rides/${rideId}/share/stop`, {}, rider)).status, 200);
   assert.equal((await api('GET', `/api/public/ride-share/${token}`)).body.active, false);
   assert.equal((await api('POST', `/api/me/trusted-contacts/${contact.id}/delete`, {}, rider)).body.contacts.length, 0);
+});
+
+test('login accepts formatted CNIC and verified-email password recovery is one-time', async () => {
+  const { hashPassword } = require('../src/auth');
+  const recoveryStore = new Store(':memory:');
+  const recoveryPhone = '03009990000';
+  const recoveryCnic = '4210101234567';
+  const email = 'recovery@example.test';
+  const { createHash, randomBytes } = require('node:crypto');
+  const rawToken = randomBytes(32).toString('base64url');
+  recoveryStore.data.users.push({
+    id: '00000000-0000-4000-8000-000000000123', role: 'rider', name: 'Recovery User',
+    phone: recoveryPhone, cnicNumber: recoveryCnic, email, emailVerified: true,
+    passwordHash: hashPassword('oldpass1'), createdAt: new Date().toISOString(),
+    passwordResetTokenHash: createHash('sha256').update(rawToken).digest('hex'),
+    passwordResetExpiresAt: Date.now() + 30 * 60 * 1000,
+  });
+  const recoveryServer = http.createServer(createApp(recoveryStore, { geo: createOfflineGeo() }));
+  await new Promise((resolve) => recoveryServer.listen(0, resolve));
+  const recoveryBase = `http://127.0.0.1:${recoveryServer.address().port}`;
+  async function recoveryApi(method, path, body) {
+    const response = await fetch(recoveryBase + path, {
+      method, headers: { 'Content-Type': 'application/json' },
+      body: method === 'GET' ? undefined : JSON.stringify(body || {}),
+    });
+    return { status: response.status, body: await response.json() };
+  }
+  try {
+    const cnicLogin = await recoveryApi('POST', '/api/auth/login', { identity: '42101-0123456-7', password: 'oldpass1' });
+    assert.equal(cnicLogin.status, 200);
+    const reset = await recoveryApi('POST', '/api/auth/password/email-reset', { token: rawToken, newPassword: 'newpass2' });
+    assert.equal(reset.status, 200);
+    assert.equal(recoveryStore.data.passwordRecoveryEvents.length, 1);
+    assert.equal(recoveryStore.data.users[0].passwordResetCount, 1);
+    assert.equal((await recoveryApi('POST', '/api/auth/password/email-reset', { token: rawToken, newPassword: 'anotherpass' })).status, 401);
+    assert.equal((await recoveryApi('POST', '/api/auth/login', { identity: recoveryPhone, password: 'oldpass1' })).status, 401);
+    assert.equal((await recoveryApi('POST', '/api/auth/login', { identity: recoveryPhone, password: 'newpass2' })).status, 200);
+    const unverified = await recoveryApi('POST', '/api/auth/password/forgot/start', { email: 'notverified@example.test' });
+    assert.equal(unverified.status, 200);
+    assert.match(unverified.body.message, /If this verified email is registered/);
+  } finally { await new Promise((resolve) => recoveryServer.close(resolve)); }
 });
