@@ -20,6 +20,8 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: FCM_SERVICE_ACCOUNT_JSON
+        sync: false
       - key: SUPABASE_KYC_BUCKET
         value: pryder-driver-kyc
       - key: OPENAI_API_KEY
