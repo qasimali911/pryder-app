@@ -170,10 +170,18 @@ class PushService {
       );
       return;
     }
-    if (message.data['type'] != 'new_request') return;
+    // Render ride acceptance, fare negotiation, arrival, cancellation and
+    // completion updates while foregrounded; Android handles notification
+    // payload display automatically when this app is backgrounded.
+    final type = message.data['type'];
+    if (type != 'new_request' && type != 'ride_update' && type != 'support_escalation') return;
 
-    final title = message.notification?.title ?? 'New PRYDER ride request';
-    final body = message.notification?.body ?? 'A nearby rider is requesting a trip. Tap to view the request.';
+    final title = message.notification?.title ??
+        (type == 'new_request' ? 'New PRYDER ride request' : 'PRYDER ride update');
+    final body = message.notification?.body ??
+        (type == 'new_request'
+            ? 'A nearby rider is requesting a trip. Tap to view the request.'
+            : 'There is an update to your PRYDER ride. Tap to view it.');
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         _channelId,
