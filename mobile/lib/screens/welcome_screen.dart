@@ -7,7 +7,6 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -16,10 +15,10 @@ class WelcomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              Icon(Icons.local_taxi, size: 72, color: scheme.primary),
+              Center(child: ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.asset('assets/pryder_app_icon.png', width: 96, height: 96))),
               const SizedBox(height: 16),
               Text(
-                'Ride',
+                'PRYDER',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold),
               ),

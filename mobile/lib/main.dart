@@ -36,7 +36,7 @@ class RideApp extends StatelessWidget {
     );
 
     return MaterialApp(
-      title: 'Ride',
+      title: 'PRYDER',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,

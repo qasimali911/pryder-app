@@ -107,7 +107,7 @@ class LocationService {
         intervalDuration: const Duration(seconds: 10),
         foregroundNotificationConfig: background
             ? const ForegroundNotificationConfig(
-                notificationTitle: 'Ride app — location sharing active',
+                notificationTitle: 'PRYDER — location sharing active',
                 notificationText: 'Your location is shared with the platform while you are online.',
                 enableWakeLock: true,
               )

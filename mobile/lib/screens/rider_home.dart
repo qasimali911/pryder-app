@@ -411,10 +411,10 @@ class _RiderHomeState extends State<RiderHome> {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          Container(width: 34, height: 34, decoration: BoxDecoration(color: const Color(0xFF173B35), borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.route_rounded, color: Color(0xFF31D6A0), size: 20)),
+          ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.asset('assets/pryder_app_icon.png', width: 34, height: 34)),
           const SizedBox(width: 10),
           const Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('RIDE', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+            Text('PRYDER', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
             Text('RIDER SPACE', style: TextStyle(fontSize: 9, color: Color(0xFF8FA3B9), letterSpacing: 1.6, fontWeight: FontWeight.w700)),
           ]),
         ]),
