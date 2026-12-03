@@ -1,221 +1,84 @@
-import 'dart:async';
-
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import 'api.dart';
-import 'realtime.dart';
-
-/// FCM push plus a high-importance Android ride-alert channel. FCM displays
-/// notification messages while the app is backgrounded/terminated; the local
-/// notification plugin displays the same distinctive alert while foregrounded.
+/// Device-local notifications. This mode intentionally uses no Firebase/FCM.
+/// Alerts are generated while PRYDER is running and receiving its Render WebSocket events.
 class PushService {
-  static const String _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
-  static const String _appId = String.fromEnvironment('FIREBASE_APP_ID');
-  static const String _senderId = String.fromEnvironment('FIREBASE_SENDER_ID');
-  static const String _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
-
-  static const String _channelId = 'pryder_ride_requests';
-  static const String _channelName = 'PRYDER Ride Requests';
-  static const String _channelDescription = 'Urgent alerts for nearby ride requests while you are online.';
-  static const String _approachChannelId = 'pryder_driver_approaching';
+  static const String _rideChannelId = 'pryder_ride_alerts_v2';
+  static const String _rideChannelName = 'PRYDER Ride Alerts';
+  static const String _approachChannelId = 'pryder_approach_v2';
   static const String _approachChannelName = 'PRYDER Driver Approaching';
-  static const String _callChannelId = 'pryder_private_calls';
-  static const String _callChannelName = 'PRYDER Private Calls';
-
-  static bool get configured =>
-      !kIsWeb && _apiKey.isNotEmpty && _appId.isNotEmpty && _senderId.isNotEmpty && _projectId.isNotEmpty;
 
   static final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
-  static String? _token;
-  static StreamSubscription<String>? _refreshSub;
-  static StreamSubscription<RemoteMessage>? _foregroundSub;
-  static StreamSubscription<RemoteMessage>? _openedSub;
 
-  /// Asks permission, creates the sound channel, gets this phone's token and registers it.
-  /// Call after login. Safe to call repeatedly; never blocks sign-in on push setup failure.
   static Future<void> init() async {
-    if (!configured || _ready) return;
+    if (kIsWeb || _ready) return;
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp(
-          options: const FirebaseOptions(
-            apiKey: _apiKey,
-            appId: _appId,
-            messagingSenderId: _senderId,
-            projectId: _projectId,
-          ),
-        );
-      }
-
-      await _initializeLocalNotifications();
-      final messaging = FirebaseMessaging.instance;
-      final settings = await messaging.requestPermission(alert: true, badge: true, sound: true);
-      if (settings.authorizationStatus == AuthorizationStatus.denied) {
-        debugPrint('PRYDER push notifications were denied by the user.');
-        return;
-      }
-
-      // Ask Android to display heads-up alerts and use the custom channel sound.
-      await messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
-      final token = await messaging.getToken();
-      if (token == null) return;
-      _ready = true;
-      await _register(token);
-
-      _refreshSub = messaging.onTokenRefresh.listen(_register);
-      _foregroundSub = FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
-      _openedSub = FirebaseMessaging.onMessageOpenedApp.listen((_) => Realtime.instance.nudge());
-      final initialMessage = await messaging.getInitialMessage();
-      if (initialMessage != null) Realtime.instance.nudge();
-    } catch (e) {
-      debugPrint('Push notifications not started: $e');
-    }
-  }
-
-  static Future<void> _initializeLocalNotifications() async {
-    const initialization = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(),
-    );
-    await _local.initialize(
-      initialization,
-      onDidReceiveNotificationResponse: (_) => Realtime.instance.nudge(),
-    );
-
-    final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await android?.createNotificationChannel(
-      const AndroidNotificationChannel(
-        _channelId,
-        _channelName,
-        description: _channelDescription,
-        importance: Importance.max,
-        playSound: true,
+      const settings = InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(requestAlertPermission: true, requestBadgePermission: true, requestSoundPermission: true),
+      );
+      await _local.initialize(
+        settings,
+        onDidReceiveNotificationResponse: (_) {},
+      );
+      final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      await android?.requestNotificationsPermission();
+      await android?.createNotificationChannel(const AndroidNotificationChannel(
+        _rideChannelId, _rideChannelName,
+        description: 'New ride requests and ride status updates.',
+        importance: Importance.max, playSound: true,
         sound: RawResourceAndroidNotificationSound('pryder_ride_alert'),
         enableVibration: true,
-      ),
-    );
-    await android?.createNotificationChannel(
-      const AndroidNotificationChannel(
-        _approachChannelId,
-        _approachChannelName,
-        description: 'A distinct alert when your assigned driver is close to pickup.',
-        importance: Importance.max,
-        playSound: true,
+      ));
+      await android?.createNotificationChannel(const AndroidNotificationChannel(
+        _approachChannelId, _approachChannelName,
+        description: 'Your driver is approaching the pickup point.',
+        importance: Importance.max, playSound: true,
         sound: RawResourceAndroidNotificationSound('pryder_driver_approaching'),
         enableVibration: true,
-      ),
-    );
-    await android?.createNotificationChannel(
-      const AndroidNotificationChannel(
-        _callChannelId,
-        _callChannelName,
-        description: 'Incoming rider-driver internet voice calls.',
-        importance: Importance.max,
-        playSound: true,
-        enableVibration: true,
-      ),
-    );
-  }
-
-  static Future<void> _handleForegroundMessage(RemoteMessage message) async {
-    Realtime.instance.nudge();
-    if (message.data['type'] == 'ride_call') {
-      await _local.show(
-        message.hashCode,
-        message.notification?.title ?? 'Incoming PRYDER call',
-        message.notification?.body ?? 'Open your active ride and tap Private call to answer.',
-        const NotificationDetails(
-          android: AndroidNotificationDetails(
-            _callChannelId,
-            _callChannelName,
-            importance: Importance.max,
-            priority: Priority.max,
-            category: AndroidNotificationCategory.call,
-            playSound: true,
-            enableVibration: true,
-          ),
-          iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
-        ),
-        payload: message.data['rideId'],
-      );
-      return;
-    }
-    if (message.data['type'] == 'driver_approaching') {
-      // iOS foreground presentation is already enabled above; APNs supplies the
-      // bundled custom sound there. Avoid showing a duplicate local notification.
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) return;
-      await _local.show(
-        message.hashCode,
-        message.notification?.title ?? 'Your driver is approaching',
-        message.notification?.body ?? 'Your driver is less than 500 metres from your pickup location.',
-        const NotificationDetails(
-          android: AndroidNotificationDetails(
-            _approachChannelId,
-            _approachChannelName,
-            importance: Importance.max,
-            priority: Priority.max,
-            visibility: NotificationVisibility.public,
-            playSound: true,
-            sound: RawResourceAndroidNotificationSound('pryder_driver_approaching'),
-            enableVibration: true,
-            category: AndroidNotificationCategory.navigation,
-          ),
-          iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true, sound: 'pryder_driver_approaching.wav'),
-        ),
-        payload: message.data['rideId'],
-      );
-      return;
-    }
-    if (message.data['type'] != 'new_request') return;
-
-    final title = message.notification?.title ?? 'New PRYDER ride request';
-    final body = message.notification?.body ?? 'A nearby rider is requesting a trip. Tap to view the request.';
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _channelId,
-        _channelName,
-        channelDescription: _channelDescription,
-        importance: Importance.max,
-        priority: Priority.max,
-        visibility: NotificationVisibility.public,
-        playSound: true,
-        sound: RawResourceAndroidNotificationSound('pryder_ride_alert'),
-        enableVibration: true,
-        category: AndroidNotificationCategory.message,
-        ticker: 'New PRYDER ride request',
-      ),
-      iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
-    );
-    final id = DateTime.now().millisecondsSinceEpoch.remainder(2147483647);
-    await _local.show(id, title, body, details, payload: message.data['rideId']);
-  }
-
-  static Future<void> _register(String token) async {
-    _token = token;
-    try {
-      await Api.registerDevice(token, defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android');
-    } on ApiException catch (e) {
-      debugPrint('Could not register this phone for push: $e');
+      ));
+      _ready = true;
+    } catch (e) {
+      debugPrint('PRYDER local notifications could not initialize: $e');
     }
   }
 
-  /// Stops notifications for the logged-in account. Call on logout while the auth token is valid.
-  static Future<void> unregister() async {
+  static Future<void> showNewRide({required String rideId, required String title, required String body}) async {
+    await _show(rideId.hashCode, title, body, payload: rideId);
+  }
+
+  static Future<void> showRideStatus({required String rideId, required String title, required String body, bool approaching = false}) async {
+    await _show(rideId.hashCode ^ title.hashCode, title, body, approaching: approaching, payload: rideId);
+  }
+
+  static Future<void> _show(int id, String title, String body, {bool approaching = false, String? payload}) async {
+    if (!_ready) await init();
     if (!_ready) return;
-    final token = _token;
-    _ready = false;
-    _token = null;
-    await _refreshSub?.cancel();
-    await _foregroundSub?.cancel();
-    await _openedSub?.cancel();
-    _refreshSub = _foregroundSub = _openedSub = null;
-    try {
-      if (token != null) await Api.removeDevice(token);
-      await FirebaseMessaging.instance.deleteToken();
-    } catch (_) {}
+    final channelId = approaching ? _approachChannelId : _rideChannelId;
+    final channelName = approaching ? _approachChannelName : _rideChannelName;
+    final sound = approaching ? 'pryder_driver_approaching' : 'pryder_ride_alert';
+    await _local.show(
+      id, title, body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          channelId, channelName,
+          importance: Importance.max, priority: Priority.max,
+          category: AndroidNotificationCategory.message,
+          visibility: NotificationVisibility.public,
+          playSound: true,
+          sound: RawResourceAndroidNotificationSound(sound),
+          enableVibration: true,
+          ticker: title,
+        ),
+        iOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+      ),
+      payload: payload,
+    );
+  }
+
+  static Future<void> unregister() async {
+    // There is no remote token to unregister in local-notification mode.
   }
 }
