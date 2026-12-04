@@ -362,6 +362,20 @@ class Api {
     return Ride.fromJson(r['ride'] as Map<String, dynamic>);
   }
 
+  static Future<CommissionDetails> commissionDetails() async {
+    final r = await _request('GET', '/api/driver/commission');
+    return CommissionDetails.fromJson(r);
+  }
+
+  static Future<String> payCommission({required int amount, required String method, required String reference}) async {
+    final r = await _request('POST', '/api/driver/commission/payment', body: {
+      'amount': amount,
+      'method': method,
+      'reference': reference,
+    });
+    return (r['message'] ?? 'Payment submitted.') as String;
+  }
+
   static Future<void> confirmCashPayment(String id) async {
     await _request('POST', '/api/rides/$id/cash-payment');
   }
