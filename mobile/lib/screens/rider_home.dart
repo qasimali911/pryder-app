@@ -23,6 +23,7 @@ import 'trusted_contacts_screen.dart';
 import 'ride_chat_screen.dart';
 import 'ride_call_screen.dart';
 import 'place_picker.dart';
+import 'switch_mode.dart';
 
 class RiderHome extends StatefulWidget {
   const RiderHome({super.key});
@@ -477,6 +478,8 @@ class _RiderHomeState extends State<RiderHome> {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
       children: [
         _riderWelcome(firstName),
+        const SizedBox(height: 14),
+        const EarnWithPryderCard(),
         const SizedBox(height: 18),
         _sectionLabel('YOUR JOURNEY', 'Choose your pickup and destination'),
         const SizedBox(height: 10),

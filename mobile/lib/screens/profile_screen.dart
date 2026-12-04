@@ -7,6 +7,7 @@ import '../api.dart';
 import '../models.dart';
 import '../state.dart';
 import '../widgets.dart';
+import 'switch_mode.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -102,6 +103,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _info('Verification', user.verificationStatus.replaceAll('_', ' ').toUpperCase()),
           _info('Rating', user.ratingCount == 0 ? 'No ratings yet' : '${user.rating.toStringAsFixed(1)} (${user.ratingCount} rides)'),
         ],
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          onPressed: () => switchAccountMode(context, toDriver: !user.isDriver),
+          icon: Icon(user.isDriver ? Icons.hail_rounded : Icons.local_taxi_rounded),
+          label: Text(user.isDriver ? 'Switch to rider mode' : (user.hasDriverProfile ? 'Switch to driver mode' : 'Start earning as a driver')),
+        ),
         if (_error != null) ...[const SizedBox(height: 12), ErrorText(_error)],
         const SizedBox(height: 20),
         FilledButton(onPressed: _saving ? null : _save, child: _saving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Save profile')),
