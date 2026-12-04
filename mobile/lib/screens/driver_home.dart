@@ -25,6 +25,7 @@ import 'ride_call_screen.dart';
 import 'driver_documents_screen.dart';
 import 'commission_screen.dart';
 import 'switch_mode.dart';
+import '../keep_alive.dart';
 import 'place_picker.dart';
 
 class DriverHome extends StatefulWidget {
@@ -272,6 +273,7 @@ class _DriverHomeState extends State<DriverHome> {
       appState.updateUser(u);
       if (value) { await _startGps(background: true); } else { await _gpsSub?.cancel(); _gpsSub = null; }
       _poll();
+      if (value && mounted) await KeepAlive.offerWhenGoingOnline(context);
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message);
     } finally {
