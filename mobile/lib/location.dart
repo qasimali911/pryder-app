@@ -107,9 +107,12 @@ class LocationService {
         intervalDuration: const Duration(seconds: 10),
         foregroundNotificationConfig: background
             ? const ForegroundNotificationConfig(
-                notificationTitle: 'PRYDER — location sharing active',
-                notificationText: 'Your location is shared with the platform while you are online.',
+                notificationTitle: 'PRYDER — You are online',
+                notificationText: 'Waiting for ride requests. Keep this notification: it stops Android from putting PRYDER to sleep.',
+                notificationChannelName: 'PRYDER online status',
                 enableWakeLock: true,
+                enableWifiLock: true,
+                setOngoing: true,
               )
             : null,
       );
