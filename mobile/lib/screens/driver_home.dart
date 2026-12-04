@@ -23,6 +23,7 @@ import 'ride_chat_screen.dart';
 import 'ride_call_screen.dart';
 import 'driver_documents_screen.dart';
 import 'commission_screen.dart';
+import 'switch_mode.dart';
 import 'place_picker.dart';
 
 class DriverHome extends StatefulWidget {
@@ -423,6 +424,7 @@ class _DriverHomeState extends State<DriverHome> {
           ]),
         ]),
         actions: [
+          IconButton(icon: const Icon(Icons.swap_horiz_rounded), tooltip: 'Switch to rider mode', onPressed: _busy ? null : () => switchAccountMode(context, toDriver: false)),
           IconButton(icon: const Icon(Icons.support_agent_rounded), tooltip: 'Support chat', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen()))),
           IconButton(icon: const Icon(Icons.person_outline_rounded), tooltip: 'My profile', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()))),
           IconButton(

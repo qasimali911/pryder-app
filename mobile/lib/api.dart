@@ -176,6 +176,28 @@ class Api {
     return AppUser.fromJson(r['user'] as Map<String, dynamic>);
   }
 
+  /// Saves vehicle details on a rider's account so it can switch to driver mode.
+  static Future<AppUser> saveDriverProfile({
+    required String vehicleType,
+    required String vehicleNumber,
+    required String vehicleModel,
+    required String licenseNumber,
+  }) async {
+    final r = await _request('POST', '/api/me/driver-profile', body: {
+      'vehicleType': vehicleType,
+      'vehicleNumber': vehicleNumber,
+      'vehicleModel': vehicleModel,
+      'licenseNumber': licenseNumber,
+    });
+    return AppUser.fromJson(r['user'] as Map<String, dynamic>);
+  }
+
+  /// Switches the account between 'rider' and 'driver' mode.
+  static Future<AppUser> switchMode(String mode) async {
+    final r = await _request('POST', '/api/me/mode', body: {'mode': mode});
+    return AppUser.fromJson(r['user'] as Map<String, dynamic>);
+  }
+
   // ---- shared ----
 
   static Future<List<Place>> places() async {

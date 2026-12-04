@@ -321,7 +321,7 @@ async function persistRide(ride) {
   // ---------- response shapes ----------
 
   function ownProfile(u) {
-    const out = { id: u.id, name: u.name, phone: u.phone, email: u.email || null, emailVerified: u.emailVerified === true, role: u.role, gender: u.gender || null, profilePhotoData: u.profilePhotoData || null, createdAt: u.createdAt, phoneVerified: !!u.phoneVerified };
+    const out = { id: u.id, name: u.name, phone: u.phone, email: u.email || null, emailVerified: u.emailVerified === true, role: u.role, gender: u.gender || null, profilePhotoData: u.profilePhotoData || null, createdAt: u.createdAt, phoneVerified: !!u.phoneVerified, hasDriverProfile: !!u.vehicleType, driverVerificationStatus: u.vehicleType ? (u.verificationStatus || 'pending') : null };
     if (u.role === 'driver') {
       Object.assign(out, {
         vehicleType: u.vehicleType,
@@ -1042,6 +1042,47 @@ route('POST', '/api/admin/sos/:id/resolve', { role: 'admin' }, async ({ user, pa
   });
 
   route('GET', '/api/me', { auth: true }, ({ user }) => ({ user: ownProfile(user) }));
+
+  // ---------- one account, two modes: riders can start driving ----------
+
+  // Adds vehicle details to a rider's account. KYC documents are then uploaded in driver mode, as for any new driver.
+  route('POST', '/api/me/driver-profile', { auth: true }, async ({ user, body }) => {
+    if (user.role !== 'rider' && user.role !== 'driver') throw new HttpError(403, 'Only rider or driver accounts can do this');
+    if (user.vehicleType && user.verificationStatus === 'approved') {
+      throw new HttpError(409, 'Your vehicle is already verified. Contact support to change it.');
+    }
+    if (!cfg.VEHICLE_TYPES.includes(body.vehicleType)) throw new HttpError(400, 'Choose a vehicle type: bike, rickshaw or car');
+    user.vehicleType = body.vehicleType;
+    user.vehicleNumber = v.cleanString(body.vehicleNumber, 'Vehicle number', 3, 15).toUpperCase();
+    user.vehicleModel = body.vehicleModel ? v.cleanString(body.vehicleModel, 'Vehicle model', 1, 40) : '';
+    user.licenseNumber = v.cleanString(body.licenseNumber, 'License number', 5, 25);
+    user.verificationStatus ||= 'pending';
+    user.online = false;
+    user.location ||= null;
+    user.rating ??= 0;
+    user.ratingCount ??= 0;
+    if (coreRepository) await coreRepository.saveUser(user);
+    store.save();
+    return { user: ownProfile(user) };
+  });
+
+  // Flips the account between rider and driver mode. All role checks use the current mode.
+  route('POST', '/api/me/mode', { auth: true }, async ({ user, body }) => {
+    if (user.role !== 'rider' && user.role !== 'driver') throw new HttpError(403, 'Only rider or driver accounts can do this');
+    if (body.mode !== 'rider' && body.mode !== 'driver') throw new HttpError(400, 'Mode must be rider or driver');
+    if (body.mode === user.role) return { user: ownProfile(user) };
+    if (body.mode === 'driver') {
+      if (!user.vehicleType) throw new HttpError(409, 'Add your vehicle details before switching to driver mode.');
+      if (riderActiveRide(user.id)) throw new HttpError(409, 'Finish or cancel your current ride before switching to driver mode.');
+    } else {
+      if (driverActiveRide(user.id)) throw new HttpError(409, 'Finish your current ride before switching to rider mode.');
+      user.online = false;
+    }
+    user.role = body.mode;
+    if (coreRepository) await coreRepository.saveUser(user);
+    store.save();
+    return { user: ownProfile(user) };
+  });
 
  route('POST', '/api/me/profile', { auth: true }, async ({ user, body }) => {
     if (body.name !== undefined) user.name = v.cleanString(body.name, 'Name', 2, 60);

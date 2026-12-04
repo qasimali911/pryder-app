@@ -136,6 +136,7 @@ class AppUser {
   final bool documentsSubmitted;
   final bool phoneVerified;
   final Commission commission;
+  final bool hasDriverProfile; // vehicle details saved, so the account can switch to driver mode
 
   const AppUser({
     required this.id,
@@ -154,6 +155,7 @@ class AppUser {
     this.documentsSubmitted = false,
     this.phoneVerified = false,
     this.commission = const Commission(),
+    this.hasDriverProfile = false,
   });
 
   bool get isDriver => role == 'driver';
@@ -175,6 +177,7 @@ class AppUser {
         documentsSubmitted: (j['documentsSubmitted'] ?? false) as bool,
         phoneVerified: (j['phoneVerified'] ?? false) as bool,
         commission: Commission.fromJson(j['commission'] as Map<String, dynamic>?),
+        hasDriverProfile: (j['hasDriverProfile'] ?? false) as bool,
       );
 }
 
