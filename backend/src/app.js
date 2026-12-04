@@ -1589,7 +1589,18 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
   });
 
 route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) => {
+    // A driver who already cancelled this ride (double tap, slow network, retry) gets success, not "Ride not found".
+    const existing = db.rides.find((r) => r.id === params.id);
+    if (existing && user.role !== 'rider' && existing.driverId !== user.id && (existing.excludedDrivers || []).includes(user.id)) {
+      return { ok: true, status: existing.status, alreadyCancelled: true };
+    }
     const ride = getParticipantRide(params.id, user);
+    ride.excludedDrivers ||= [];
+    // Remember the old state so a failed save leaves the ride exactly as it was.
+    const before = {
+      status: ride.status, driverId: ride.driverId, acceptedAt: ride.acceptedAt, arrivedAt: ride.arrivedAt,
+      cancelledBy: ride.cancelledBy, cancelledAt: ride.cancelledAt, excludedDrivers: [...ride.excludedDrivers],
+    };
     if (user.role === 'rider') {
       if (!['requested', 'accepted', 'arrived'].includes(ride.status)) {
         throw new HttpError(409, 'This ride can no longer be cancelled');
@@ -1608,8 +1619,18 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) 
       ride.acceptedAt = null;
       ride.arrivedAt = null;
     }
-    await persistRide(ride);
-    onCancelled(ride, user.role);
+    try {
+      await persistRide(ride);
+    } catch (error) {
+      Object.assign(ride, before);
+      throw error;
+    }
+    // The ride is cancelled and saved. A failing notification must never turn that into an error for the user.
+    try {
+      onCancelled(ride, user.role);
+    } catch (error) {
+      console.error('Cancel notifications failed:', error.message);
+    }
     return { ok: true, status: ride.status };
   });
 

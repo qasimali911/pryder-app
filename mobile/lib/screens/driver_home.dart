@@ -49,6 +49,7 @@ class _DriverHomeState extends State<DriverHome> {
 
   bool _togglingOnline = false;
   bool _busy = false;
+  int _localChange = 0; // bumped by every action the driver takes, so a slow poll cannot bring back stale data
   Timer? _timer;
   StreamSubscription<RealtimeEvent>? _events;
   bool _polling = false;
@@ -146,6 +147,7 @@ class _DriverHomeState extends State<DriverHome> {
     }
     _polling = true;
     _lastPoll = DateTime.now();
+    final changeAtStart = _localChange;
     try {
       final ride = await Api.activeRide();
       var requests = const <RideRequest>[];
@@ -163,6 +165,12 @@ class _DriverHomeState extends State<DriverHome> {
         _lastProfileRefresh = DateTime.now();
       }
       if (!mounted) return;
+      if (changeAtStart != _localChange) {
+        // The driver did something (for example cancelled) while this was loading: the answer is
+        // already out of date. Drop it and load again instead of showing a ride that is gone.
+        _pollAgain = true;
+        return;
+      }
       final lostRide = _ride != null && ride == null;
       final newRequests = _requestsLoaded ? requests.where((r) => !_knownRequestIds.contains(r.id)).toList() : const <RideRequest>[];
       final hasNewRequest = newRequests.isNotEmpty;
@@ -381,12 +389,26 @@ class _DriverHomeState extends State<DriverHome> {
       no: 'Keep ride',
     );
     if (!ok || !mounted) return;
+    setState(() => _busy = true); // blocks a second tap while the server answers (it can be slow)
+    _localChange++;
     try {
       await Api.cancelRide(ride.id);
-      if (mounted) setState(() => _ride = null);
-      _poll();
+      _localChange++;
+      if (mounted) {
+        setState(() => _ride = null);
+        showSnack(context, 'Ride cancelled. The rider is being matched with another driver.');
+      }
     } on ApiException catch (e) {
-      if (mounted) showSnack(context, e.message);
+      _localChange++;
+      // 404/409 means the ride is already gone from this driver (cancelled earlier, or the rider cancelled).
+      final alreadyGone = e.status == 404 || e.status == 409;
+      if (mounted) {
+        if (alreadyGone) setState(() => _ride = null);
+        showSnack(context, alreadyGone ? 'This ride is no longer assigned to you.' : e.message);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      _poll(); // always re-sync with the server, whatever happened
     }
   }
 
@@ -782,7 +804,7 @@ class _DriverHomeState extends State<DriverHome> {
             onPressed: _busy ? null : () => _act(() => Api.markArrived(ride.id)),
             child: const Text("I've arrived at the pickup"),
           ),
-          TextButton(onPressed: () => _cancel(ride), child: const Text('Cancel ride')),
+          TextButton(onPressed: _busy ? null : () => _cancel(ride), child: const Text('Cancel ride')),
         ];
 
       case 'arrived':
@@ -808,7 +830,7 @@ class _DriverHomeState extends State<DriverHome> {
             onPressed: _busy || ride.fareNegotiation?['status'] == 'pending' ? null : () => _start(ride),
             child: const Text('Start trip'),
           ),
-          TextButton(onPressed: () => _cancel(ride), child: const Text('Cancel ride')),
+          TextButton(onPressed: _busy ? null : () => _cancel(ride), child: const Text('Cancel ride')),
         ];
 
       default: // started
