@@ -11,6 +11,7 @@ import '../config.dart';
 import '../location.dart';
 import '../map_widget.dart';
 import '../models.dart';
+import '../push.dart';
 import '../realtime.dart';
 import '../state.dart';
 import '../widgets.dart';
@@ -162,7 +163,8 @@ class _DriverHomeState extends State<DriverHome> {
       }
       if (!mounted) return;
       final lostRide = _ride != null && ride == null;
-      final hasNewRequest = _requestsLoaded && requests.any((r) => !_knownRequestIds.contains(r.id));
+      final newRequests = _requestsLoaded ? requests.where((r) => !_knownRequestIds.contains(r.id)).toList() : const <RideRequest>[];
+      final hasNewRequest = newRequests.isNotEmpty;
       _knownRequestIds = requests.map((r) => r.id).toSet();
       _requestsLoaded = true;
       setState(() {
@@ -171,8 +173,17 @@ class _DriverHomeState extends State<DriverHome> {
         _earnings = earnings;
       });
       if (hasNewRequest) {
-        // Sound and vibration so a driver with the app open does not miss a new request.
-        SystemSound.play(SystemSoundType.alert);
+        // A real notification with the PRYDER ride-alert sound, so it rings with the app open,
+        // in the background, or with the screen locked (while the app is still running).
+        final r = newRequests.first;
+        final more = newRequests.length > 1 ? ' (+${newRequests.length - 1} more)' : '';
+        final shown = await PushService.showNewRide(
+          rideId: r.id,
+          title: 'New ride request$more',
+          body: '${r.pickup.name} to ${r.dropoff.name} · ${pkr(r.fare)} · ${r.distanceKm.toStringAsFixed(1)} km',
+        );
+        // Notifications blocked on this phone: still beep and vibrate while the app is open.
+        if (!shown) SystemSound.play(SystemSoundType.alert);
         HapticFeedback.heavyImpact();
       }
       if (lostRide) showSnack(context, 'The rider cancelled this ride.');

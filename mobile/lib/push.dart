@@ -45,17 +45,27 @@ class PushService {
     }
   }
 
-  static Future<void> showNewRide({required String rideId, required String title, required String body}) async {
-    await _show(rideId.hashCode, title, body, payload: rideId);
+  /// Returns true when the system notification (with its sound) was posted, so callers can
+  /// fall back to a plain beep if notifications are blocked on this phone.
+  static Future<bool> showNewRide({required String rideId, required String title, required String body}) {
+    return _show(rideId.hashCode, title, body, payload: rideId);
   }
 
   static Future<void> showRideStatus({required String rideId, required String title, required String body, bool approaching = false}) async {
     await _show(rideId.hashCode ^ title.hashCode, title, body, approaching: approaching, payload: rideId);
   }
 
-  static Future<void> _show(int id, String title, String body, {bool approaching = false, String? payload}) async {
+  static Future<bool> _show(int id, String title, String body, {bool approaching = false, String? payload}) async {
     if (!_ready) await init();
-    if (!_ready) return;
+    if (!_ready) return false;
+    try {
+      final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null && await android.areNotificationsEnabled() == false) {
+        // Android 13+ lets the user deny notifications; ask again, and give up quietly if still denied.
+        await android.requestNotificationsPermission();
+        if (await android.areNotificationsEnabled() == false) return false;
+      }
+    } catch (_) {/* keep going: showing is still attempted below */}
     final channelId = approaching ? _approachChannelId : _rideChannelId;
     final channelName = approaching ? _approachChannelName : _rideChannelName;
     final sound = approaching ? 'pryder_driver_approaching' : 'pryder_ride_alert';
@@ -76,6 +86,7 @@ class PushService {
       ),
       payload: payload,
     );
+    return true;
   }
 
   static Future<void> unregister() async {
