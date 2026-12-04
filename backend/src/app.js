@@ -299,6 +299,19 @@ async function persistRide(ride) {
   const riderActiveRide = (uid) => db.rides.find((r) => r.riderId === uid && isActive(r));
   const driverActiveRide = (uid) => db.rides.find((r) => r.driverId === uid && isActive(r));
   const earningOf = (fare) => Math.round(fare * (1 - cfg.COMMISSION_RATE));
+  // Cash commission: on cash rides the driver collects the full fare and owes the platform its share.
+  const commissionOf = (fare) => Math.max(0, Math.round(fare) - earningOf(fare));
+  const owedOf = (u) => Math.max(0, Math.round(Number(u.commissionOwed) || 0));
+  const commissionBlocked = (u) => owedOf(u) >= cfg.COMMISSION_DEBT_LIMIT;
+  const commissionBlockedError = (u) => new HttpError(402, `You owe PRYDER PKR ${owedOf(u)} in cash-ride commission. Pay it to go online again (limit PKR ${cfg.COMMISSION_DEBT_LIMIT}).`);
+  const pendingCommissionPayments = (u) => (u.commissionPayments || []).filter((p) => p.status === 'pending_review');
+  const commissionSummary = (u) => ({
+    owed: owedOf(u),
+    limit: cfg.COMMISSION_DEBT_LIMIT,
+    rate: cfg.COMMISSION_RATE,
+    blocked: commissionBlocked(u),
+    pendingReview: pendingCommissionPayments(u).reduce((s, p) => s + p.amount, 0),
+  });
   const pktDay = (iso) => new Date(Date.parse(iso) + PKT_OFFSET_MS).toISOString().slice(0, 10);
 
   // Driver KYC is mandatory: all four documents must be present before admin approval.
@@ -321,6 +334,7 @@ async function persistRide(ride) {
         ratingCount: u.ratingCount,
         verificationStatus: u.verificationStatus || 'pending',
         documentsSubmitted: hasAllDriverDocuments(u),
+        commission: commissionSummary(u),
       });
     }
     return out;
@@ -901,6 +915,7 @@ async function expireStaleRequests() {
     online: !!u.online, location: u.location || null, rating: u.rating ?? null, ratingCount: u.ratingCount ?? 0,
     phoneVerified: !!u.phoneVerified, cnicNumber: u.cnicNumber || null, documentsSubmitted: hasAllDriverDocuments(u),
     verificationStatus: u.role === 'driver' ? (u.verificationStatus || 'pending') : null,
+    commission: u.role === 'driver' ? { ...commissionSummary(u), pending: pendingCommissionPayments(u) } : null,
   })) }));
 
   route('GET', '/api/admin/rides', { role: 'admin' }, () => ({ rides: [...db.rides].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map((r) => {
@@ -926,6 +941,58 @@ async function expireStaleRequests() {
 
      store.save();
      return { ok: true, paymentStatus: ride.paymentStatus };
+  });
+
+  // Commission owed by drivers for cash rides.
+  route('GET', '/api/admin/commission', { role: 'admin' }, () => ({
+    limit: cfg.COMMISSION_DEBT_LIMIT,
+    drivers: db.users
+      .filter((u) => u.role === 'driver' && (owedOf(u) > 0 || pendingCommissionPayments(u).length))
+      .map((u) => ({ id: u.id, name: u.name, phone: u.phone, ...commissionSummary(u), pending: pendingCommissionPayments(u) }))
+      .sort((a, b) => b.owed - a.owed),
+  }));
+
+  // Apply a payment to a driver's balance (shared by "confirm submitted payment" and "record manual payment").
+  async function applyCommissionPayment(driver, amount, entry) {
+    const applied = Math.min(amount, owedOf(driver));
+    driver.commissionOwed = owedOf(driver) - applied;
+    driver.commissionPayments ||= [];
+    driver.commissionPayments.push({ ...entry, amount: applied });
+    if (coreRepository) await coreRepository.saveUser(driver);
+    store.save();
+    return applied;
+  }
+
+  route('POST', '/api/admin/drivers/:id/commission-payments/:pid', { role: 'admin' }, async ({ params, body }) => {
+    const driver = findUser(params.id);
+    if (!driver || driver.role !== 'driver') throw new HttpError(404, 'Driver not found');
+    const payment = (driver.commissionPayments || []).find((p) => p.id === params.pid);
+    if (!payment) throw new HttpError(404, 'Payment not found');
+    if (payment.status !== 'pending_review') throw new HttpError(409, 'This payment was already reviewed');
+    if (!['confirmed', 'rejected'].includes(body.status)) throw new HttpError(400, 'Status must be confirmed or rejected');
+    payment.status = body.status;
+    payment.reviewedAt = nowIso();
+    payment.note = typeof body.note === 'string' ? body.note.trim().slice(0, 240) : '';
+    if (body.status === 'confirmed') {
+      payment.amount = Math.min(payment.amount, owedOf(driver));
+      driver.commissionOwed = owedOf(driver) - payment.amount;
+    }
+    if (coreRepository) await coreRepository.saveUser(driver);
+    store.save();
+    ping(driver.id, 'profile_changed');
+    return { ok: true, commission: commissionSummary(driver) };
+  });
+
+  route('POST', '/api/admin/drivers/:id/commission-settle', { role: 'admin' }, async ({ params, body }) => {
+    const driver = findUser(params.id);
+    if (!driver || driver.role !== 'driver') throw new HttpError(404, 'Driver not found');
+    const amount = Math.round(Number(body.amount));
+    if (!Number.isFinite(amount) || amount < 1) throw new HttpError(400, 'Enter a payment amount in PKR');
+    if (owedOf(driver) <= 0) throw new HttpError(409, 'This driver owes nothing');
+    const note = typeof body.note === 'string' ? body.note.trim().slice(0, 240) : '';
+    await applyCommissionPayment(driver, amount, { id: crypto.randomUUID(), method: 'manual', reference: note || 'recorded by admin', status: 'confirmed', createdAt: nowIso(), reviewedAt: nowIso(), note });
+    ping(driver.id, 'profile_changed');
+    return { ok: true, commission: commissionSummary(driver) };
   });
 
   route('POST', '/api/admin/drivers/:id/verification', { role: 'admin' }, async ({ params, body }) => {
@@ -1593,6 +1660,7 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     if (online && !hasAllDriverDocuments(user)) {
       throw new HttpError(403, 'Upload all required KYC documents and wait for admin approval before going online.');
     }
+    if (online && commissionBlocked(user)) throw commissionBlockedError(user);
     if (!online && driverActiveRide(user.id)) {
       throw new HttpError(409, 'Finish your current ride before going offline');
     }
@@ -1622,7 +1690,7 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
   });
 
   route('GET', '/api/driver/requests', { role: 'driver' }, ({ user }) => {
-    if (!user.online || driverActiveRide(user.id)) return { requests: [] };
+    if (!user.online || commissionBlocked(user) || driverActiveRide(user.id)) return { requests: [] };
     const requests = db.rides
       .filter(
         (r) =>
@@ -1654,6 +1722,41 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     return { requests };
   });
 
+  // ---------- driver commission (cash rides) ----------
+
+  route('GET', '/api/driver/commission', { role: 'driver' }, ({ user }) => ({
+    ...commissionSummary(user),
+    payTo: {
+      jazzcash: process.env.JAZZCASH_RECEIVER || '',
+      easypaisa: process.env.EASYPAISA_RECEIVER || '',
+      accountName: process.env.PAYMENT_ACCOUNT_NAME || '',
+    },
+    payments: (user.commissionPayments || []).slice(-10).reverse(),
+  }));
+
+  // The driver sends the amount and wallet reference; an admin verifies it before the balance drops.
+  route('POST', '/api/driver/commission/payment', { role: 'driver' }, async ({ user, body }) => {
+    const owed = owedOf(user);
+    if (owed <= 0) throw new HttpError(409, 'You do not owe any commission.');
+    const method = body.method;
+    if (!['jazzcash', 'easypaisa'].includes(method)) throw new HttpError(400, 'Choose JazzCash or Easypaisa');
+    const amount = Math.round(Number(body.amount));
+    if (!Number.isFinite(amount) || amount < 1) throw new HttpError(400, 'Enter the amount you paid in PKR');
+    const pendingTotal = pendingCommissionPayments(user).reduce((s, p) => s + p.amount, 0);
+    if (amount + pendingTotal > owed) throw new HttpError(400, `You only owe PKR ${owed}${pendingTotal ? ` (PKR ${pendingTotal} is already waiting for review)` : ''}.`);
+    const reference = typeof body.reference === 'string' ? body.reference.trim() : '';
+    if (!/^[A-Za-z0-9-]{6,80}$/.test(reference)) throw new HttpError(400, 'Enter a valid wallet transaction reference (6–80 letters or numbers)');
+    if (db.users.some((u) => (u.commissionPayments || []).some((p) => p.reference.toLowerCase() === reference.toLowerCase() && p.status !== 'rejected'))) {
+      throw new HttpError(409, 'This transaction reference was already submitted.');
+    }
+    user.commissionPayments ||= [];
+    user.commissionPayments.push({ id: crypto.randomUUID(), amount, method, reference, status: 'pending_review', createdAt: nowIso() });
+    if (user.commissionPayments.length > 100) user.commissionPayments.splice(0, user.commissionPayments.length - 100);
+    if (coreRepository) await coreRepository.saveUser(user);
+    store.save();
+    return { ok: true, commission: commissionSummary(user), message: 'Payment submitted. Your balance drops once PRYDER verifies the transfer.' };
+  });
+
   route('GET', '/api/driver/earnings', { role: 'driver' }, ({ user }) => {
     const done = db.rides.filter((r) => r.driverId === user.id && r.status === 'completed');
     const today = pktDay(nowIso());
@@ -1662,12 +1765,13 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
       gross: list.reduce((s, r) => s + r.fare, 0),
       net: list.reduce((s, r) => s + earningOf(r.fare), 0),
     });
-    return { today: sum(done.filter((r) => pktDay(r.completedAt) === today)), total: sum(done) };
+    return { today: sum(done.filter((r) => pktDay(r.completedAt) === today)), total: sum(done), commission: commissionSummary(user) };
   });
 
  route('POST', '/api/rides/:id/accept', { role: 'driver' }, async ({ user, params }) => {
     const ride = db.rides.find((r) => r.id === params.id);
     if (!ride) throw new HttpError(404, 'Ride not found');
+    if (commissionBlocked(user)) throw commissionBlockedError(user);
     if (!user.online) throw new HttpError(409, 'Go online before accepting rides');
     if (driverActiveRide(user.id)) throw new HttpError(409, 'You already have an active ride');
     if (ride.status !== 'requested') throw new HttpError(409, 'This ride is no longer available');
@@ -1710,9 +1814,18 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     ride.completedAt = nowIso();
     if (ride.locationShare) { ride.locationShare.active = false; ride.locationShare.stoppedAt = nowIso(); }
     ride.paymentStatus = ride.paymentMethod === 'cash' ? 'due' : 'awaiting_reference';
+    // Cash ride: the driver holds the whole fare, so the platform's 5% is added to what they owe.
+    if (ride.paymentMethod === 'cash' && !ride.commissionAccrued) {
+      ride.commissionAmount = commissionOf(ride.fare);
+      ride.commissionAccrued = true;
+      user.commissionOwed = owedOf(user) + ride.commissionAmount;
+      // At the limit the driver is taken offline once this trip is over.
+      if (commissionBlocked(user)) user.online = false;
+      if (coreRepository) await coreRepository.saveUser(user);
+    }
     await persistRide(ride);
     onCompleted(ride);
-    return { ride: rideView(ride, user) };
+    return { ride: rideView(ride, user), commission: commissionSummary(user) };
   });
 
  route('POST', '/api/rides/:id/cash-payment', { role: 'driver' }, async ({ user, params }) => {

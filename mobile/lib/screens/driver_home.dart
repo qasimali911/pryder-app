@@ -22,6 +22,7 @@ import 'support_screen.dart';
 import 'ride_chat_screen.dart';
 import 'ride_call_screen.dart';
 import 'driver_documents_screen.dart';
+import 'commission_screen.dart';
 import 'place_picker.dart';
 
 class DriverHome extends StatefulWidget {
@@ -85,6 +86,8 @@ class _DriverHomeState extends State<DriverHome> {
   }
 
   bool get _online => appState.user?.online ?? false;
+  // Cash commission owed to PRYDER. The earnings poll is the freshest copy.
+  Commission get _commission => _earnings?.commission ?? appState.user?.commission ?? const Commission();
   LatLng? get _here => _gps ?? _area?.latLng;
 
   // ---- GPS ----
@@ -151,6 +154,11 @@ class _DriverHomeState extends State<DriverHome> {
         _lastProfileRefresh = DateTime.now();
         appState.updateUser(refreshedProfile);
       }
+      if (earnings.commission.blocked && _online) {
+        // The server took this driver offline at the limit; pick that up now.
+        appState.updateUser(await Api.me());
+        _lastProfileRefresh = DateTime.now();
+      }
       if (!mounted) return;
       final lostRide = _ride != null && ride == null;
       final hasNewRequest = _requestsLoaded && requests.any((r) => !_knownRequestIds.contains(r.id));
@@ -205,7 +213,24 @@ class _DriverHomeState extends State<DriverHome> {
     } on ApiException catch (e) { if (mounted) showSnack(context, e.message); }
   }
 
+  Future<void> _openCommission() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const CommissionScreen()));
+    try { appState.updateUser(await Api.me()); } on ApiException { /* next poll will refresh */ }
+    if (mounted) _poll();
+  }
+
   Future<void> _toggleOnline(bool value) async {
+    if (value && _commission.blocked) {
+      final pay = await confirm(
+        context,
+        'Pay your commission first',
+        'You owe PRYDER ${pkr(_commission.owed)} from cash rides. You cannot go online until you pay it.',
+        yes: 'Pay now',
+        no: 'Later',
+      );
+      if (pay && mounted) await _openCommission();
+      return;
+    }
     if (value) {
       final permissionError = await LocationService.ensureBackgroundPermission();
       if (permissionError != null) {
@@ -300,12 +325,18 @@ class _DriverHomeState extends State<DriverHome> {
       final done = await Api.completeRide(ride.id);
       if (!mounted) return;
       setState(() => _ride = null);
+      // The cash commission was just added to the balance (and the driver may have been taken offline).
+      try { appState.updateUser(await Api.me()); } on ApiException { /* next poll will refresh */ }
+      if (!mounted) return;
+      final owedNow = appState.user?.commission ?? const Commission();
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Trip complete'),
           content: Text(done.paymentMethod == 'cash'
-              ? 'Collect ${pkr(done.fare)} in cash. You earn ${pkr(done.earning)} after commission.'
+              ? 'Collect ${pkr(done.fare)} in cash. You earn ${pkr(done.earning)} after commission.\n\n'
+                  '${pkr(done.fare - done.earning)} commission was added to what you owe PRYDER. Total owed: ${pkr(owedNow.owed)}.'
+                  '${owedNow.blocked ? '\n\nYou reached the ${pkr(owedNow.limit)} limit, so you are now offline. Pay PRYDER to go online again.' : ''}'
               : 'The rider selected ${done.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'}. Ask them to submit their transaction reference. Do not collect cash for this fare unless support instructs you.'),
           actions: [
             if (done.paymentMethod == 'cash') TextButton(onPressed: () async {
@@ -505,7 +536,7 @@ class _DriverHomeState extends State<DriverHome> {
               const SizedBox(width: 9),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_online ? 'You are online' : 'You are offline', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF3F7FC))),
-                Text(hasRide ? 'Complete your active trip before going offline' : (_online ? 'Ready to receive ${vehicle.label.toLowerCase()} requests' : (verified ? 'Go online when you are ready to drive' : (user.documentsSubmitted ? 'KYC approval pending · online access unlocks after approval' : 'KYC documents required · online access unlocks after approval'))), style: const TextStyle(fontSize: 11, color: Color(0xFFB8C9D6))),
+                Text(hasRide ? 'Complete your active trip before going offline' : (_online ? 'Ready to receive ${vehicle.label.toLowerCase()} requests' : (verified ? (_commission.blocked ? 'Pay ${pkr(_commission.owed)} commission to PRYDER to go online' : 'Go online when you are ready to drive') : (user.documentsSubmitted ? 'KYC approval pending · online access unlocks after approval' : 'KYC documents required · online access unlocks after approval'))), style: const TextStyle(fontSize: 11, color: Color(0xFFB8C9D6))),
               ])),
               if (_togglingOnline) const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
               else Switch.adaptive(value: _online, onChanged: (hasRide || !verified) ? null : _toggleOnline),
@@ -559,7 +590,46 @@ class _DriverHomeState extends State<DriverHome> {
           Expanded(child: _earningTile('TOTAL EARNINGS', pkr(e.totalNet), '${e.totalRides} trips', Icons.account_balance_wallet_outlined)),
         ]),
       ],
+      if (verified) ...[
+        const SizedBox(height: 10),
+        _commissionCard(),
+      ],
     ]);
+  }
+
+  /// What the driver owes PRYDER for cash rides, with the block warning.
+  Widget _commissionCard() {
+    final c = _commission;
+    final ratio = c.limit == 0 ? 0.0 : (c.owed / c.limit).clamp(0.0, 1.0);
+    final color = c.blocked ? Colors.redAccent : (ratio >= 0.7 ? Colors.orangeAccent : const Color(0xFF31D6A0));
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: _openCommission,
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(color: const Color(0xFF111C2C), borderRadius: BorderRadius.circular(18), border: Border.all(color: c.blocked ? Colors.redAccent : const Color(0xFF26384D))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(Icons.payments_outlined, size: 16, color: color),
+            const SizedBox(width: 7),
+            const Expanded(child: Text('OWED TO PRYDER (CASH COMMISSION)', style: TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w900, color: Color(0xFF9BAEC4)))),
+            Text(c.owed > 0 ? 'PAY' : 'DETAILS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: color)),
+            Icon(Icons.chevron_right, size: 16, color: color),
+          ]),
+          const SizedBox(height: 9),
+          Text(pkr(c.owed), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: c.owed > 0 ? color : const Color(0xFFF3F7FC))),
+          const SizedBox(height: 8),
+          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: ratio, minHeight: 6, color: color, backgroundColor: const Color(0xFF26384D))),
+          const SizedBox(height: 6),
+          Text(
+            c.blocked
+                ? 'Limit of ${pkr(c.limit)} reached. Pay PRYDER to go online again.'
+                : '${(c.rate * 100).round()}% of cash fares. You cannot go online once this reaches ${pkr(c.limit)}.',
+            style: TextStyle(fontSize: 11, color: c.blocked ? Colors.redAccent : const Color(0xFF9BAEC4)),
+          ),
+        ]),
+      ),
+    );
   }
 
   Widget _earningTile(String label, String value, String sub, IconData icon) => Container(
