@@ -400,11 +400,12 @@ class Api {
     return CommissionDetails.fromJson(r);
   }
 
-  static Future<String> payCommission({required int amount, required String method, required String reference}) async {
+  static Future<String> payCommission({required int amount, required String method, required String reference, required String proof}) async {
     final r = await _request('POST', '/api/driver/commission/payment', body: {
       'amount': amount,
       'method': method,
       'reference': reference,
+      'proof': proof,
     });
     return (r['message'] ?? 'Payment submitted.') as String;
   }

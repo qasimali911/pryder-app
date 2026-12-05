@@ -12,6 +12,8 @@ const { createOfflineGeo } = require('../src/geo');
 const SADDAR = { name: 'Saddar', lat: 24.8546, lng: 67.0207 };
 const CLIFTON = { name: 'Clifton', lat: 24.8138, lng: 67.03 };
 const TEST_DOC = 'data:image/png;base64,aGVsbG8=';
+const PROOF = 'data:image/png;base64,aGVsbG8=';
+const PDF_PROOF = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4 test').toString('base64');
 const LIMIT = 40;
 let server, base, adminToken, n = 0;
 
@@ -112,18 +114,30 @@ test('at the limit the driver is forced offline, cannot go online or accept, unt
   assert.match(goOnline.body.error, /owe PRYDER/);
 
   // driver submits a wallet payment for the full amount; still blocked until the admin verifies it
-  const pay = await api('POST', '/api/driver/commission/payment', { method: 'easypaisa', amount: owed, reference: 'TXN123456' }, driver.token);
+  const pay = await api('POST', '/api/driver/commission/payment', { method: 'easypaisa', amount: owed, reference: 'TXN123456', proof: PDF_PROOF }, driver.token);
   assert.equal(pay.status, 200);
   assert.equal(pay.body.commission.pendingReview, owed);
   assert.equal((await api('POST', '/api/driver/status', { online: true }, driver.token)).status, 402);
 
   // same reference cannot be reused; cannot pay more than owed
-  assert.equal((await api('POST', '/api/driver/commission/payment', { method: 'easypaisa', amount: 1, reference: 'TXN123456' }, driver.token)).status, 400);
+  assert.equal((await api('POST', '/api/driver/commission/payment', { method: 'easypaisa', amount: 1, reference: 'TXN123456', proof: PROOF }, driver.token)).status, 400);
+
+  // proof is mandatory, must be an image or PDF, and is never exposed by path
+  assert.equal((await api('POST', '/api/driver/commission/payment', { method: 'easypaisa', amount: 1, reference: 'NOPROOF01' }, driver.token)).status, 400);
+  assert.equal((await api('POST', '/api/driver/commission/payment', { method: 'easypaisa', amount: 1, reference: 'BADPROOF1', proof: 'data:text/html;base64,aGVsbG8=' }, driver.token)).status, 400);
 
   const list = (await api('GET', '/api/admin/commission', undefined, adminToken)).body;
   const row = list.drivers.find((d) => d.id === driver.id);
   assert.equal(row.owed, owed);
   assert.equal(row.pending.length, 1);
+
+  assert.equal(row.pending[0].hasProof, true);
+  assert.equal(row.pending[0].proof, undefined);
+  const proofRes = await api('GET', `/api/admin/drivers/${driver.id}/commission-payments/${row.pending[0].id}/proof`, undefined, adminToken);
+  assert.equal(proofRes.status, 200);
+  assert.equal(proofRes.body.mimeType, 'application/pdf');
+  assert.match(proofRes.body.dataUrl, /^data:application\/pdf;base64,/);
+  assert.equal((await api('GET', `/api/admin/drivers/${driver.id}/commission-payments/${row.pending[0].id}/proof`, undefined, driver.token)).status, 403);
 
   assert.equal((await api('POST', `/api/admin/drivers/${driver.id}/commission-payments/${row.pending[0].id}`, { status: 'confirmed' }, adminToken)).status, 200);
   assert.equal((await api('POST', `/api/admin/drivers/${driver.id}/commission-payments/${row.pending[0].id}`, { status: 'confirmed' }, adminToken)).status, 409, 'cannot confirm twice');
@@ -142,7 +156,7 @@ test('rejected payment leaves the balance; admin can record a partial manual pay
   const owed = r.done.body.commission.owed;
   assert.ok(owed > 1);
 
-  await api('POST', '/api/driver/commission/payment', { method: 'jazzcash', amount: owed, reference: 'REJ-000001' }, driver.token);
+  await api('POST', '/api/driver/commission/payment', { method: 'jazzcash', amount: owed, reference: 'REJ-000001', proof: PROOF }, driver.token);
   const pid = (await api('GET', '/api/driver/commission', undefined, driver.token)).body.payments[0].id;
   assert.equal((await api('POST', `/api/admin/drivers/${driver.id}/commission-payments/${pid}`, { status: 'rejected' }, adminToken)).status, 200);
   assert.equal((await api('GET', '/api/driver/commission', undefined, driver.token)).body.owed, owed);
@@ -152,7 +166,7 @@ test('rejected payment leaves the balance; admin can record a partial manual pay
   assert.equal(settle.body.commission.owed, owed - 1);
 
   // validation and role guard
-  assert.equal((await api('POST', '/api/driver/commission/payment', { method: 'jazzcash', amount: owed + 5, reference: 'TOO-MUCH-1' }, driver.token)).status, 400);
-  assert.equal((await api('POST', '/api/driver/commission/payment', { method: 'cash', amount: 1, reference: 'ABCDEF12' }, driver.token)).status, 400);
+  assert.equal((await api('POST', '/api/driver/commission/payment', { method: 'jazzcash', amount: owed + 5, reference: 'TOO-MUCH-1', proof: PROOF }, driver.token)).status, 400);
+  assert.equal((await api('POST', '/api/driver/commission/payment', { method: 'cash', amount: 1, reference: 'ABCDEF12', proof: PROOF }, driver.token)).status, 400);
   assert.equal((await api('GET', '/api/driver/commission', undefined, rider.token)).status, 403);
 });

@@ -513,6 +513,21 @@ async function expireStaleRequests() {
     return { bytes, mimeType: `image/${match[1]}`, extension: match[1] === 'jpeg' ? 'jpg' : match[1] };
   }
 
+  // Proof of a commission transfer: a screenshot/photo or a PDF receipt, up to 2 MB.
+  function decodeProof(dataUrl) {
+    if (typeof dataUrl !== 'string') throw new HttpError(400, 'Upload a screenshot, photo or PDF of your transaction as proof');
+    const match = /^data:(image\/jpeg|image\/png|image\/webp|application\/pdf);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!match) throw new HttpError(400, 'Proof must be a JPEG, PNG or WebP image or a PDF');
+    const bytes = Buffer.from(match[2], 'base64');
+    if (!bytes.length || bytes.length > 2 * 1024 * 1024) throw new HttpError(400, 'Proof must be smaller than 2 MB');
+    if (match[1] === 'application/pdf' && bytes.subarray(0, 5).toString('latin1') !== '%PDF-') throw new HttpError(400, 'That file is not a valid PDF');
+    const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[match[1]];
+    return { bytes, mimeType: match[1], extension };
+  }
+
+  // Never expose storage paths; clients only learn whether proof exists.
+  const publicCommissionPayment = ({ proof, ...p }) => ({ ...p, hasProof: !!proof });
+
   // ---------- public routes ----------
 
   route('GET', '/api/health', () => ({ ok: true, time: nowIso() }));
@@ -921,7 +936,7 @@ async function expireStaleRequests() {
     online: !!u.online, location: u.location || null, rating: u.rating ?? null, ratingCount: u.ratingCount ?? 0,
     phoneVerified: !!u.phoneVerified, cnicNumber: u.cnicNumber || null, documentsSubmitted: hasAllDriverDocuments(u),
     verificationStatus: u.role === 'driver' ? (u.verificationStatus || 'pending') : null,
-    commission: u.role === 'driver' ? { ...commissionSummary(u), pending: pendingCommissionPayments(u) } : null,
+    commission: u.role === 'driver' ? { ...commissionSummary(u), pending: pendingCommissionPayments(u).map(publicCommissionPayment) } : null,
   })) }));
 
   route('GET', '/api/admin/rides', { role: 'admin' }, () => ({ rides: [...db.rides].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map((r) => {
@@ -954,7 +969,7 @@ async function expireStaleRequests() {
     limit: cfg.COMMISSION_DEBT_LIMIT,
     drivers: db.users
       .filter((u) => u.role === 'driver' && (owedOf(u) > 0 || pendingCommissionPayments(u).length))
-      .map((u) => ({ id: u.id, name: u.name, phone: u.phone, ...commissionSummary(u), pending: pendingCommissionPayments(u) }))
+      .map((u) => ({ id: u.id, name: u.name, phone: u.phone, ...commissionSummary(u), pending: pendingCommissionPayments(u).map(publicCommissionPayment) }))
       .sort((a, b) => b.owed - a.owed),
   }));
 
@@ -987,6 +1002,24 @@ async function expireStaleRequests() {
     store.save();
     ping(driver.id, 'profile_changed');
     return { ok: true, commission: commissionSummary(driver) };
+  });
+
+  // The admin opens the driver's uploaded proof (image or PDF) before verifying a payment.
+  route('GET', '/api/admin/drivers/:id/commission-payments/:pid/proof', { role: 'admin' }, async ({ params }) => {
+    const driver = findUser(params.id);
+    if (!driver || driver.role !== 'driver') throw new HttpError(404, 'Driver not found');
+    const payment = (driver.commissionPayments || []).find((p) => p.id === params.pid);
+    if (!payment) throw new HttpError(404, 'Payment not found');
+    const meta = payment.proof;
+    if (!meta) throw new HttpError(404, 'This payment has no proof attached');
+    try {
+      const bytes = coreRepository?.downloadDriverDocument
+        ? await coreRepository.downloadDriverDocument(meta.storagePath || meta.file)
+        : fs.readFileSync(path.join(privateDocsDir, meta.file));
+      return { mimeType: meta.mimeType, uploadedAt: meta.uploadedAt, dataUrl: `data:${meta.mimeType};base64,${bytes.toString('base64')}` };
+    } catch {
+      throw new HttpError(404, 'The proof file could not be loaded');
+    }
   });
 
   route('POST', '/api/admin/drivers/:id/commission-settle', { role: 'admin' }, async ({ params, body }) => {
@@ -1823,7 +1856,7 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
       easypaisa: process.env.EASYPAISA_RECEIVER || '',
       accountName: process.env.PAYMENT_ACCOUNT_NAME || '',
     },
-    payments: (user.commissionPayments || []).slice(-10).reverse(),
+    payments: (user.commissionPayments || []).slice(-10).reverse().map(publicCommissionPayment),
   }));
 
   // The driver sends the amount and wallet reference; an admin verifies it before the balance drops.
@@ -1841,12 +1874,25 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     if (db.users.some((u) => (u.commissionPayments || []).some((p) => p.reference.toLowerCase() === reference.toLowerCase() && p.status !== 'rejected'))) {
       throw new HttpError(409, 'This transaction reference was already submitted.');
     }
+    const proofDoc = decodeProof(body.proof);
+    const paymentId = crypto.randomUUID();
+    let proof;
+    if (coreRepository?.uploadDriverDocument) {
+      const file = `commission-proofs/${user.id}/${paymentId}.${proofDoc.extension}`;
+      await coreRepository.uploadDriverDocument(file, proofDoc.bytes, proofDoc.mimeType);
+      proof = { file, storagePath: file, mimeType: proofDoc.mimeType, uploadedAt: nowIso() };
+    } else {
+      fs.mkdirSync(privateDocsDir, { recursive: true });
+      const file = `commission-${user.id}-${paymentId}.${proofDoc.extension}`;
+      fs.writeFileSync(path.join(privateDocsDir, file), proofDoc.bytes, { mode: 0o600 });
+      proof = { file, mimeType: proofDoc.mimeType, uploadedAt: nowIso() };
+    }
     user.commissionPayments ||= [];
-    user.commissionPayments.push({ id: crypto.randomUUID(), amount, method, reference, status: 'pending_review', createdAt: nowIso() });
+    user.commissionPayments.push({ id: paymentId, amount, method, reference, status: 'pending_review', createdAt: nowIso(), proof });
     if (user.commissionPayments.length > 100) user.commissionPayments.splice(0, user.commissionPayments.length - 100);
     if (coreRepository) await coreRepository.saveUser(user);
     store.save();
-    return { ok: true, commission: commissionSummary(user), message: 'Payment submitted. Your balance drops once PRYDER verifies the transfer.' };
+    return { ok: true, commission: commissionSummary(user), message: 'Payment and proof submitted. Your balance drops once PRYDER verifies the transfer.' };
   });
 
   route('GET', '/api/driver/earnings', { role: 'driver' }, ({ user }) => {
