@@ -27,7 +27,7 @@ The Supabase URL is the database/API gateway, **not** the PRYDER ride API. The F
    - `SUPABASE_SERVICE_ROLE_KEY` = obtain the project's server-side service-role key from Supabase Dashboard → Project Settings → API Keys. Keep it only in Render. If Supabase gives you a new `sb_secret_...` key, the current code expects the legacy `service_role` key format unless `backend/supabase.js` is updated to use the new secret key; use the service-role key compatible with this code for now.
    - `SUPABASE_KYC_BUCKET` = `pryder-driver-kyc`
    - `OPENAI_API_KEY` = optional; leave unset if not using AI support.
-4. Deploy. Wait for the service to become Live. Open `https://YOUR-SERVICE.onrender.com/api/health`; it must return JSON containing `ok: true`.
+4. Deploy. Wait for the service to become Live. Open `https://pryder-api-sg.onrender.com/api/health`; it must return JSON containing `ok: true`.
 5. Check Render logs for `Supabase core storage: connected` and `Ride API listening`. If it exits with `Supabase startup failed`, use the exact error in the Render logs to diagnose the database/key/table problem.
 
 ## Build the clients against the deployed API
@@ -35,8 +35,8 @@ Use the exact HTTPS URL from the Render service, not the Supabase URL:
 
 ```powershell
 cd mobile
-flutter build apk --release --dart-define=API_URL=https://YOUR-SERVICE.onrender.com
-flutter build web --release --dart-define=API_URL=https://YOUR-SERVICE.onrender.com
+flutter build apk --release --dart-define=API_URL=https://pryder-api-sg.onrender.com
+flutter build web --release --dart-define=API_URL=https://pryder-api-sg.onrender.com
 ```
 
 The APK is at `mobile/build/app/outputs/flutter-apk/app-release.apk`; the web build is in `mobile/build/web`.
