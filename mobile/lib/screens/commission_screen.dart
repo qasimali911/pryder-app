@@ -1,4 +1,8 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
 import '../models.dart';
@@ -20,6 +24,10 @@ class _CommissionScreenState extends State<CommissionScreen> {
   final _amount = TextEditingController();
   final _reference = TextEditingController();
   bool _sending = false;
+  String? _proof; // data URL of the screenshot / photo / PDF
+  String? _proofName;
+
+  static const _maxProofBytes = 2 * 1024 * 1024;
 
   @override
   void initState() {
@@ -49,6 +57,43 @@ class _CommissionScreenState extends State<CommissionScreen> {
     }
   }
 
+  Future<void> _pickProof() async {
+    final choice = await showModalBottomSheet<String>(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      ListTile(leading: const Icon(Icons.photo_library), title: const Text('Choose a screenshot or photo'), onTap: () => Navigator.pop(ctx, 'gallery')),
+      ListTile(leading: const Icon(Icons.camera_alt), title: const Text('Take a photo'), onTap: () => Navigator.pop(ctx, 'camera')),
+      ListTile(leading: const Icon(Icons.picture_as_pdf), title: const Text('Choose a PDF receipt'), onTap: () => Navigator.pop(ctx, 'pdf')),
+    ])));
+    if (choice == null) return;
+    String mime;
+    String name;
+    List<int> bytes;
+    try {
+      if (choice == 'pdf') {
+        final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf'], withData: true);
+        final file = result?.files.single;
+        if (file == null || file.bytes == null) return;
+        bytes = file.bytes!;
+        name = file.name;
+        mime = 'application/pdf';
+      } else {
+        final file = await ImagePicker().pickImage(source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery, imageQuality: 70, maxWidth: 1600);
+        if (file == null) return;
+        bytes = await file.readAsBytes();
+        name = file.name;
+        final lower = name.toLowerCase();
+        mime = lower.endsWith('.png') ? 'image/png' : (lower.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+      }
+    } catch (_) {
+      if (mounted) showSnack(context, 'Could not open that file. Please try another one.');
+      return;
+    }
+    if (bytes.length > _maxProofBytes) {
+      if (mounted) showSnack(context, 'That file is over 2 MB. Choose a smaller screenshot or PDF.');
+      return;
+    }
+    setState(() { _proof = 'data:$mime;base64,${base64Encode(bytes)}'; _proofName = name; });
+  }
+
   Future<void> _submit() async {
     final amount = int.tryParse(_amount.text.trim());
     if (amount == null || amount < 1) {
@@ -59,11 +104,17 @@ class _CommissionScreenState extends State<CommissionScreen> {
       showSnack(context, 'Enter the transaction ID from your JazzCash or Easypaisa receipt');
       return;
     }
+    if (_proof == null) {
+      showSnack(context, 'Upload a screenshot, photo or PDF of your transaction as proof');
+      return;
+    }
     setState(() => _sending = true);
     try {
-      final message = await Api.payCommission(amount: amount, method: _method, reference: _reference.text.trim());
+      final message = await Api.payCommission(amount: amount, method: _method, reference: _reference.text.trim(), proof: _proof!);
       _reference.clear();
       _amount.clear();
+      _proof = null;
+      _proofName = null;
       if (mounted) showSnack(context, message);
       try { appState.updateUser(await Api.me()); } on ApiException { /* refreshed on the next poll */ }
       await _load();
@@ -101,7 +152,7 @@ class _CommissionScreenState extends State<CommissionScreen> {
                     for (final p in d.payments)
                       Card(child: ListTile(
                         title: Text('${pkr(p.amount)} · ${p.method == 'jazzcash' ? 'JazzCash' : p.method == 'easypaisa' ? 'Easypaisa' : 'Recorded by PRYDER'}'),
-                        subtitle: Text('${p.reference}\n${_statusLabel(p.status)}'),
+                        subtitle: Text('${p.reference}\n${_statusLabel(p.status)}${p.hasProof ? ' · proof attached' : ''}'),
                         isThreeLine: true,
                       )),
                   ],
@@ -159,6 +210,14 @@ class _CommissionScreenState extends State<CommissionScreen> {
       TextField(controller: _amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount paid (PKR)', border: OutlineInputBorder())),
       const SizedBox(height: 10),
       TextField(controller: _reference, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Transaction ID', border: OutlineInputBorder())),
+      const SizedBox(height: 10),
+      OutlinedButton.icon(
+        onPressed: _sending ? null : _pickProof,
+        icon: Icon(_proof == null ? Icons.upload_file : Icons.check_circle, color: _proof == null ? null : const Color(0xFF31D6A0)),
+        label: Text(_proof == null ? 'Upload proof of transaction (image or PDF)' : 'Proof attached: ${_proofName ?? 'file'} · tap to change'),
+      ),
+      const SizedBox(height: 4),
+      const Text('Required. A screenshot, photo or PDF receipt of your JazzCash/Easypaisa transfer, up to 2 MB. PRYDER checks it before reducing what you owe.', style: TextStyle(fontSize: 11, color: Color(0xFF9BAEC4))),
       const SizedBox(height: 12),
       FilledButton(onPressed: _sending ? null : _submit, child: _sending ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Submit payment')),
       const SizedBox(height: 6),

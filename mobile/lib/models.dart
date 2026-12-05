@@ -87,7 +87,8 @@ class CommissionPayment {
   final String reference;
   final String status; // pending_review | confirmed | rejected
   final String createdAt;
-  const CommissionPayment(this.amount, this.method, this.reference, this.status, this.createdAt);
+  final bool hasProof;
+  const CommissionPayment(this.amount, this.method, this.reference, this.status, this.createdAt, [this.hasProof = false]);
 
   factory CommissionPayment.fromJson(Map<String, dynamic> j) => CommissionPayment(
         ((j['amount'] ?? 0) as num).toInt(),
@@ -95,6 +96,7 @@ class CommissionPayment {
         (j['reference'] ?? '') as String,
         (j['status'] ?? '') as String,
         (j['createdAt'] ?? '') as String,
+        (j['hasProof'] ?? false) as bool,
       );
 }
 
