@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -6,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../realtime.dart';
 import '../state.dart';
 import '../widgets.dart';
 
@@ -24,6 +26,8 @@ class _CommissionScreenState extends State<CommissionScreen> {
   final _amount = TextEditingController();
   final _reference = TextEditingController();
   bool _sending = false;
+  StreamSubscription<RealtimeEvent>? _events;
+  Timer? _refresh;
   String? _proof; // data URL of the screenshot / photo / PDF
   String? _proofName;
 
@@ -33,27 +37,42 @@ class _CommissionScreenState extends State<CommissionScreen> {
   void initState() {
     super.initState();
     _load();
+    // Reload the moment PRYDER verifies or rejects a payment, and every 15 s as a safety net.
+    _events = Realtime.instance.events.listen((_) => _load(silent: true));
+    _refresh = Timer.periodic(const Duration(seconds: 15), (_) => _load(silent: true));
   }
 
   @override
   void dispose() {
+    _events?.cancel();
+    _refresh?.cancel();
     _amount.dispose();
     _reference.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool silent = false}) async {
     try {
       final d = await Api.commissionDetails();
       if (!mounted) return;
+      final before = _details?.commission.owed;
       setState(() {
         _details = d;
         _error = null;
         final due = d.commission.owed - d.commission.pendingReview;
-        if (_amount.text.isEmpty && due > 0) _amount.text = '$due';
+        final typed = int.tryParse(_amount.text.trim());
+        if (due <= 0) {
+          _amount.clear();
+        } else if (_amount.text.isEmpty || (typed != null && typed > due)) {
+          _amount.text = '$due';
+        }
       });
+      // Keep the rest of the app (home banner, go-online block) in step with the new balance.
+      if (before != null && before != d.commission.owed) {
+        try { appState.updateUser(await Api.me()); } on ApiException { /* refreshed on the next poll */ }
+      }
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted && !silent) setState(() => _error = e.message);
     }
   }
 

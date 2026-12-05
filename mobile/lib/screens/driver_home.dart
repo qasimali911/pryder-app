@@ -63,7 +63,11 @@ class _DriverHomeState extends State<DriverHome> {
     _startGps(background: _online);
     _poll();
     // New requests arrive the moment a rider asks, no waiting for the next poll.
-    _events = Realtime.instance.events.listen((_) => _poll());
+    _events = Realtime.instance.events.listen((e) {
+      // Admin decisions (KYC, commission payment verified) must show at once, not after the 20 s throttle.
+      if (e.type == 'profile_changed' || e.type == 'nudge') _lastProfileRefresh = DateTime.fromMillisecondsSinceEpoch(0);
+      _poll();
+    });
     _timer = Timer.periodic(AppConfig.pollInterval, (_) => _onTick());
   }
 

@@ -1001,6 +1001,9 @@ async function expireStaleRequests() {
     if (coreRepository) await coreRepository.saveUser(driver);
     store.save();
     ping(driver.id, 'profile_changed');
+    notify(driver.id, body.status === 'confirmed'
+      ? { title: 'Payment verified', body: `PRYDER verified your PKR ${payment.amount} payment. You now owe PKR ${owedOf(driver)}.`, data: { type: 'profile_changed' } }
+      : { title: 'Payment not accepted', body: 'PRYDER could not verify your commission payment. Open the app for details.', data: { type: 'profile_changed' } });
     return { ok: true, commission: commissionSummary(driver) };
   });
 
