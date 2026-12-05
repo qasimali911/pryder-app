@@ -5,7 +5,7 @@
 - Launcher artwork: `mobile/assets/pryder_app_icon.png`
 - Launcher icon generation: `mobile/setup.sh` runs `dart run flutter_launcher_icons` after generating the native Android/iOS folders.
 
-The Dart package name remains `ride_app` intentionally so existing `package:ride_app/...` imports and tests continue to work. The Android application ID remains `com.example.ride_app` until a production package identifier is chosen; changing that identifier can affect Firebase registration and installed-app upgrades.
+The Dart package name remains `ride_app` intentionally so existing `package:ride_app/...` imports and tests continue to work. The Android application ID is now `com.pryder.app` (Google Play rejects `com.example.*`). Register this exact ID in Firebase, and uninstall any old `com.example.ride_app` build before testing, because Android treats it as a different app.
 
 ## Build
 

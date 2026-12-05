@@ -1,4 +1,4 @@
-package com.example.ride_app
+package com.pryder.app
 
 import android.content.Intent
 import android.net.Uri

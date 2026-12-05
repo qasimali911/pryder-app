@@ -6,7 +6,7 @@ It is free. Until you finish the steps below the app works exactly as before (al
 
 ## 1. Create the Firebase project (about 10 minutes)
 1. https://console.firebase.google.com > **Add project** (name it PRYDER; Analytics can be off).
-2. **Project settings (gear) > General > Your apps > Android**. Package name: `com.example.ride_app`
+2. **Project settings (gear) > General > Your apps > Android**. Package name: `com.pryder.app`
    (change it if you changed `applicationId`). Register the app. You do **not** need to add the SDK or
    use `google-services.json`; just note these four values (they are all inside the downloaded
    `google-services.json` if you prefer to open it):

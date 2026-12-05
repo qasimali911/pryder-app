@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.ride_app"
+    namespace = "com.pryder.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.ride_app"
+        applicationId = "com.pryder.app"
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

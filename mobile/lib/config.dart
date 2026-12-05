@@ -28,7 +28,7 @@ class AppConfig {
   static const Duration safetyPollInterval = Duration(seconds: 30);
 
   /// Identifies this app to OpenStreetMap's tile servers (required by their usage policy).
-  static const String tileUserAgent = 'com.example.ride_app';
+  static const String tileUserAgent = 'com.pryder.app';
 
   /// OpenStreetMap's public tiles are fine for development and small pilots only.
   /// For a real launch use a paid tile provider (MapTiler, Stadia, Mapbox, Geoapify...)
