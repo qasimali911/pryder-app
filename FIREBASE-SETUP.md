@@ -28,7 +28,7 @@ It is free. Until you finish the steps below the app works exactly as before (al
 ## 3. Build the app with the four values
 ```
 flutter build apk --release ^
-  --dart-define=API_URL=https://YOUR-SERVICE.onrender.com ^
+  --dart-define=API_URL=https://pryder-api-sg.onrender.com ^
   --dart-define=FIREBASE_PROJECT_ID=... ^
   --dart-define=FIREBASE_MESSAGING_SENDER_ID=... ^
   --dart-define=FIREBASE_APP_ID=... ^

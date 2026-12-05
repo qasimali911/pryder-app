@@ -104,7 +104,7 @@ The mobile setup script copies both sound files into Android resources and the r
    flutter clean
    flutter pub get
    flutter build apk --release `
-     --dart-define=API_URL=https://pryder-api-f0w6.onrender.com `
+     --dart-define=API_URL=https://pryder-api-sg.onrender.com `
      --dart-define=FIREBASE_PROJECT_ID=YOUR_PROJECT_ID `
      --dart-define=FIREBASE_SENDER_ID=YOUR_PROJECT_NUMBER `
      --dart-define=FIREBASE_APP_ID=YOUR_MOBILESDK_APP_ID `
