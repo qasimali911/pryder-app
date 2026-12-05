@@ -32,7 +32,7 @@ test('FCM new-ride push uses the high-priority PRYDER sound channel', async () =
 
   const message = JSON.parse(requests[1].options.body).message;
   assert.equal(message.android.priority, 'HIGH');
-  assert.equal(message.android.notification.channel_id, 'pryder_ride_requests');
+  assert.equal(message.android.notification.channel_id, 'pryder_ride_alerts_v2');
   assert.equal(message.android.notification.sound, 'pryder_ride_alert');
   assert.equal(message.android.notification.priority, 'PRIORITY_MAX');
   assert.equal(message.android.notification.tag, 'pryder-ride-ride-123');
@@ -62,7 +62,7 @@ test('FCM driver-approaching push uses a separate rider sound channel', async ()
     data: { type: 'driver_approaching', rideId: 'ride-456' },
   }), 'ok');
   const message = JSON.parse(requests[1].options.body).message;
-  assert.equal(message.android.notification.channel_id, 'pryder_driver_approaching');
+  assert.equal(message.android.notification.channel_id, 'pryder_approach_v2');
   assert.equal(message.android.notification.sound, 'pryder_driver_approaching');
   assert.equal(message.apns.payload.aps.sound, 'pryder_driver_approaching.wav');
 });
