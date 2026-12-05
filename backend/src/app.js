@@ -332,6 +332,7 @@ async function persistRide(ride) {
         location: u.location,
         rating: u.rating,
         ratingCount: u.ratingCount,
+        completedRides: completedRidesOf(u.id),
         verificationStatus: u.verificationStatus || 'pending',
         documentsSubmitted: hasAllDriverDocuments(u),
         commission: commissionSummary(u),
@@ -339,6 +340,8 @@ async function persistRide(ride) {
     }
     return out;
   }
+
+  const completedRidesOf = (driverId) => db.rides.filter((r) => r.driverId === driverId && r.status === 'completed').length;
 
   const driverCard = (u, live = false) => ({
     name: u.name,
@@ -348,6 +351,7 @@ async function persistRide(ride) {
     vehicleModel: u.vehicleModel,
     rating: u.rating,
     ratingCount: u.ratingCount,
+    completedRides: completedRidesOf(u.id),
     location: live ? u.location : null,
   });
 
@@ -363,7 +367,7 @@ async function persistRide(ride) {
 
   function rideView(ride, viewer, { withRoute = true } = {}) {
     // eslint-disable-next-line no-unused-vars
-    const { riderId, driverId, pin, excludedDrivers, route: routePoints, ...rest } = ride;
+    const { riderId, driverId, pin, excludedDrivers, route: routePoints, riderRating, ...rest } = ride;
     const out = { ...rest };
     if (withRoute) out.route = routePoints || [];
     if (viewer.role === 'rider') {
@@ -376,8 +380,10 @@ async function persistRide(ride) {
       }
     } else {
       out.earning = earningOf(ride.fare);
+      // Ratings are private to the person who gave them: a driver sees only the rating they gave the rider.
+      out.rating = riderRating || null;
       const rider = findUser(riderId);
-      if (driverId === viewer.id && rider) out.rider = { name: rider.name, phone: '' };
+      if (driverId === viewer.id && rider) out.rider = { name: rider.name, phone: '', rating: rider.rating || 0, ratingCount: rider.ratingCount || 0 };
     }
     return out;
   }
@@ -1406,29 +1412,36 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
     return { ok: true, paymentStatus: ride.paymentStatus };
   });
 
-  route('POST', '/api/rides/:id/rate', { role: 'rider' }, async ({ user, params, body }) => {
+  // Both people on a trip can rate each other once it is completed: the rider rates the driver
+  // and the driver rates the rider. Each rating can carry a short comment.
+  route('POST', '/api/rides/:id/rate', { auth: true }, async ({ user, params, body }) => {
+    if (user.role !== 'rider' && user.role !== 'driver') throw new HttpError(403, 'Not allowed');
     const ride = getParticipantRide(params.id, user);
     if (ride.status !== 'completed') throw new HttpError(409, 'You can rate a ride after it is completed');
-    if (ride.rating) throw new HttpError(409, 'You already rated this ride');
     const stars = Number(body.stars);
     if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new HttpError(400, 'Stars must be 1 to 5');
-    const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 200) : '';
-    ride.rating = { stars, comment, at: nowIso() };
-    const driver = findUser(ride.driverId);
-    if (driver) {
-      driver.rating = Math.round(((driver.rating * driver.ratingCount + stars) / (driver.ratingCount + 1)) * 100) / 100;
-      driver.ratingCount += 1;
+    const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 300) : '';
+    const isRider = ride.riderId === user.id;
+    const target = findUser(isRider ? ride.driverId : ride.riderId);
+    if (isRider) {
+      if (ride.rating) throw new HttpError(409, 'You already rated this ride');
+      ride.rating = { stars, comment, at: nowIso() };
+    } else {
+      if (ride.riderRating) throw new HttpError(409, 'You already rated this ride');
+      ride.riderRating = { stars, comment, at: nowIso() };
     }
-  if (coreRepository) {
-    await coreRepository.saveRide(ride);
-
-    if (driver) {
-      await coreRepository.saveUser(driver);
+    if (target) {
+      const count = Number(target.ratingCount) || 0;
+      const avg = Number(target.rating) || 0;
+      target.rating = Math.round(((avg * count + stars) / (count + 1)) * 100) / 100;
+      target.ratingCount = count + 1;
     }
-  }
-
-  store.save();
-  return { ride: rideView(ride, user) };
+    if (coreRepository) {
+      await coreRepository.saveRide(ride);
+      if (target) await coreRepository.saveUser(target);
+    }
+    store.save();
+    return { ride: rideView(ride, user) };
   });
 
   // ---------- shared ride routes ----------
@@ -1458,7 +1471,19 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
     if (!ride.driverId || !['accepted', 'arrived', 'started'].includes(ride.status)) {
       throw new HttpError(409, 'Chat is available after a driver accepts and until the trip ends.');
     }
-    return { messages: db.rideMessages.filter((m) => m.rideId === ride.id).slice(-200) };
+    // Pictures are fetched one by one (see the /image route) so the message list stays small.
+    const messages = db.rideMessages
+      .filter((m) => m.rideId === ride.id)
+      .slice(-200)
+      .map(({ image, ...m }) => ({ ...m, hasImage: !!image }));
+    return { messages };
+  });
+
+  route('GET', '/api/rides/:id/messages/:mid/image', { auth: true }, ({ user, params }) => {
+    const ride = getParticipantRide(params.id, user);
+    const item = db.rideMessages.find((m) => m.id === params.mid && m.rideId === ride.id);
+    if (!item || !item.image) throw new HttpError(404, 'Picture not found');
+    return { image: item.image };
   });
 
   // Daily internet voice calling. The Daily API key stays on the backend;
@@ -1571,36 +1596,50 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
     return { ended: true };
   });
 
+  const CHAT_IMAGE_MAX_BYTES = 1.5 * 1024 * 1024;
+  const CHAT_IMAGES_PER_RIDE = 15;
   route('POST', '/api/rides/:id/messages', { auth: true }, async ({ user, params, body }) => {
     const ride = getParticipantRide(params.id, user);
     if (!ride.driverId || !['accepted', 'arrived', 'started'].includes(ride.status)) {
       throw new HttpError(409, 'Chat is available after a driver accepts and until the trip ends.');
     }
     const message = String(body.message || '').trim();
-    if (!message || message.length > 1000) throw new HttpError(400, 'Message must contain 1–1000 characters.');
+    let image = null;
+    if (body.image !== undefined && body.image !== null && body.image !== '') {
+      const match = typeof body.image === 'string' ? /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(body.image) : null;
+      if (!match) throw new HttpError(400, 'Pictures must be JPEG, PNG or WebP images.');
+      const size = Buffer.from(match[2], 'base64').length;
+      if (!size || size > CHAT_IMAGE_MAX_BYTES) throw new HttpError(400, 'Pictures must be smaller than 1.5 MB.');
+      if (db.rideMessages.filter((m) => m.rideId === ride.id && m.image).length >= CHAT_IMAGES_PER_RIDE) {
+        throw new HttpError(429, 'Picture limit reached for this ride.');
+      }
+      image = body.image;
+    }
+    if ((!message && !image) || message.length > 1000) throw new HttpError(400, 'Message must contain 1–1000 characters.');
     const item = { id: crypto.randomUUID(), rideId: ride.id, senderId: user.id, senderRole: user.role, senderName: user.name, message, createdAt: nowIso() };
+    if (image) item.image = image;
     db.rideMessages.push(item);
     if (db.rideMessages.length > 10000) db.rideMessages.splice(0, db.rideMessages.length - 10000);
     store.save();
     const otherId = user.id === ride.riderId ? ride.driverId : ride.riderId;
     ping(otherId, 'ride_chat', ride.id);
-    notify(otherId, { title: `New message from ${user.role === 'rider' ? 'your rider' : 'your driver'}`, body: 'Open PRYDER to read it.', data: { type: 'ride_chat', rideId: ride.id } });
-    return { message: item };
+    notify(otherId, { title: `New message from ${user.role === 'rider' ? 'your rider' : 'your driver'}`, body: image ? 'Sent you a picture. Open PRYDER to see it.' : 'Open PRYDER to read it.', data: { type: 'ride_chat', rideId: ride.id } });
+    const { image: _omit, ...publicItem } = item;
+    return { message: { ...publicItem, hasImage: !!image } };
   });
 
-route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) => {
-    // A driver who already cancelled this ride (double tap, slow network, retry) gets success, not "Ride not found".
-    const existing = db.rides.find((r) => r.id === params.id);
-    if (existing && user.role !== 'rider' && existing.driverId !== user.id && (existing.excludedDrivers || []).includes(user.id)) {
-      return { ok: true, status: existing.status, alreadyCancelled: true };
+  /** Chat pictures are only useful during the trip: free the space once it is over. */
+  function purgeChatImages(rideId) {
+    for (const m of db.rideMessages) {
+      if (m.rideId === rideId && m.image) {
+        delete m.image;
+        if (!m.message) m.message = '[Picture removed after the trip]';
+      }
     }
+  }
+
+route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) => {
     const ride = getParticipantRide(params.id, user);
-    ride.excludedDrivers ||= [];
-    // Remember the old state so a failed save leaves the ride exactly as it was.
-    const before = {
-      status: ride.status, driverId: ride.driverId, acceptedAt: ride.acceptedAt, arrivedAt: ride.arrivedAt,
-      cancelledBy: ride.cancelledBy, cancelledAt: ride.cancelledAt, excludedDrivers: [...ride.excludedDrivers],
-    };
     if (user.role === 'rider') {
       if (!['requested', 'accepted', 'arrived'].includes(ride.status)) {
         throw new HttpError(409, 'This ride can no longer be cancelled');
@@ -1608,6 +1647,7 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) 
       ride.status = 'cancelled';
       ride.cancelledBy = 'rider';
       ride.cancelledAt = nowIso();
+      purgeChatImages(ride.id);
     } else {
       if (!['accepted', 'arrived'].includes(ride.status)) {
         throw new HttpError(409, 'This ride can no longer be cancelled');
@@ -1619,18 +1659,8 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) 
       ride.acceptedAt = null;
       ride.arrivedAt = null;
     }
-    try {
-      await persistRide(ride);
-    } catch (error) {
-      Object.assign(ride, before);
-      throw error;
-    }
-    // The ride is cancelled and saved. A failing notification must never turn that into an error for the user.
-    try {
-      onCancelled(ride, user.role);
-    } catch (error) {
-      console.error('Cancel notifications failed:', error.message);
-    }
+    await persistRide(ride);
+    onCancelled(ride, user.role);
     return { ok: true, status: ride.status };
   });
 
@@ -1830,6 +1860,17 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     return { today: sum(done.filter((r) => pktDay(r.completedAt) === today)), total: sum(done), commission: commissionSummary(user) };
   });
 
+  // A driver does not want a request: hide it from them for good, other drivers still see it.
+  route('POST', '/api/rides/:id/decline', { role: 'driver' }, async ({ user, params }) => {
+    const ride = db.rides.find((r) => r.id === params.id);
+    if (!ride) throw new HttpError(404, 'Ride not found');
+    if (ride.status !== 'requested') throw new HttpError(409, 'This ride is no longer available');
+    if (ride.vehicleType !== user.vehicleType) throw new HttpError(403, 'This ride needs a different vehicle type');
+    if (!ride.excludedDrivers.includes(user.id)) ride.excludedDrivers.push(user.id);
+    await persistRide(ride);
+    return { ok: true };
+  });
+
  route('POST', '/api/rides/:id/accept', { role: 'driver' }, async ({ user, params }) => {
     const ride = db.rides.find((r) => r.id === params.id);
     if (!ride) throw new HttpError(404, 'Ride not found');
@@ -1874,6 +1915,7 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     const ride = getDriverRide(params.id, user, 'started', 'The trip has not started yet');
     ride.status = 'completed';
     ride.completedAt = nowIso();
+    purgeChatImages(ride.id);
     if (ride.locationShare) { ride.locationShare.active = false; ride.locationShare.stoppedAt = nowIso(); }
     ride.paymentStatus = ride.paymentMethod === 'cash' ? 'due' : 'awaiting_reference';
     // Cash ride: the driver holds the whole fare, so the platform's 5% is added to what they owe.

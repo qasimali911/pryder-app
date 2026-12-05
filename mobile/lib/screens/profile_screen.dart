@@ -8,7 +8,6 @@ import '../models.dart';
 import '../state.dart';
 import '../widgets.dart';
 import 'switch_mode.dart';
-import '../keep_alive.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -102,13 +101,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _info('Vehicle', '${vehicleById(user.vehicleType ?? 'car').label} · ${user.vehicleModel ?? ''}'),
           _info('Registration', user.vehicleNumber ?? 'Not provided'),
           _info('Verification', user.verificationStatus.replaceAll('_', ' ').toUpperCase()),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.battery_saver_rounded),
-            title: const Text('Keep PRYDER running'),
-            subtitle: const Text('Battery and autostart settings so ride requests keep arriving'),
-            onTap: () => KeepAlive.showKeepRunningDialog(context),
-          ),
           _info('Rating', user.ratingCount == 0 ? 'No ratings yet' : '${user.rating.toStringAsFixed(1)} (${user.ratingCount} rides)'),
         ],
         const SizedBox(height: 20),

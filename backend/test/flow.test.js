@@ -462,3 +462,123 @@ test('login accepts formatted CNIC and verified-email password recovery is one-t
     assert.match(unverified.body.message, /If this verified email is registered/);
   } finally { await new Promise((resolve) => recoveryServer.close(resolve)); }
 });
+
+// ---------- driver decline, two-way ratings with comments, chat pictures, completed-ride count ----------
+
+const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+async function completedTrip(vehicleType = 'bike') {
+  const rider = await signupRider('Rate Rider');
+  const driver = await signupDriver(vehicleType, 'Rate Driver');
+  await api('POST', '/api/driver/status', { online: true, lat: SADDAR.lat, lng: SADDAR.lng }, driver);
+  const { ride } = (await api('POST', '/api/rides', { vehicleType, pickup: SADDAR, dropoff: CLIFTON }, rider)).body;
+  const accepted = (await api('POST', `/api/rides/${ride.id}/accept`, {}, driver)).body.ride;
+  return { rider, driver, ride, accepted };
+}
+
+async function finishTrip({ rider, driver, ride }) {
+  const pin = (await api('GET', '/api/rides/active', undefined, rider)).body.ride.pin;
+  await api('POST', `/api/rides/${ride.id}/arrived`, {}, driver);
+  await api('POST', `/api/rides/${ride.id}/start`, { pin }, driver);
+  assert.equal((await api('POST', `/api/rides/${ride.id}/complete`, {}, driver)).status, 200);
+}
+
+test('driver can decline a request: it disappears for them but stays open for other drivers', async () => {
+  const rider = await signupRider();
+  const first = await signupDriver('rickshaw', 'Decliner');
+  const second = await signupDriver('rickshaw', 'Taker');
+  await api('POST', '/api/driver/status', { online: true }, first);
+  await api('POST', '/api/driver/status', { online: true }, second);
+  const { ride } = (await api('POST', '/api/rides', { vehicleType: 'rickshaw', pickup: SADDAR, dropoff: CLIFTON }, rider)).body;
+  assert.equal((await api('GET', '/api/driver/requests', undefined, first)).body.requests.some((r) => r.id === ride.id), true);
+
+  assert.equal((await api('POST', `/api/rides/${ride.id}/decline`, {}, rider)).status, 403); // riders cannot decline
+  assert.equal((await api('POST', `/api/rides/${ride.id}/decline`, {}, first)).status, 200);
+  assert.equal((await api('GET', '/api/driver/requests', undefined, first)).body.requests.some((r) => r.id === ride.id), false);
+  assert.equal((await api('GET', '/api/driver/requests', undefined, second)).body.requests.some((r) => r.id === ride.id), true);
+  assert.equal((await api('POST', `/api/rides/${ride.id}/accept`, {}, first)).status, 403);
+  assert.equal((await api('POST', `/api/rides/${ride.id}/accept`, {}, second)).status, 200);
+  assert.equal((await api('POST', `/api/rides/${ride.id}/decline`, {}, second)).status, 409); // already taken
+});
+
+test('rider sees how many rides the driver has completed', async () => {
+  const trip = await completedTrip();
+  const before = (await api('GET', '/api/rides/active', undefined, trip.rider)).body.ride;
+  assert.equal(before.driver.completedRides, 0);
+  await finishTrip(trip);
+
+  const rider2 = await signupRider('Second Rider');
+  await api('POST', '/api/driver/status', { online: true, lat: SADDAR.lat, lng: SADDAR.lng }, trip.driver);
+  const next = (await api('POST', '/api/rides', { vehicleType: 'bike', pickup: SADDAR, dropoff: CLIFTON }, rider2)).body.ride;
+  await api('POST', `/api/rides/${next.id}/accept`, {}, trip.driver);
+  const view = (await api('GET', '/api/rides/active', undefined, rider2)).body.ride;
+  assert.equal(view.driver.completedRides, 1);
+});
+
+test('driver can rate the rider with a comment; both ratings are private and update averages', async () => {
+  const trip = await completedTrip();
+  // cannot rate before the trip is completed
+  assert.equal((await api('POST', `/api/rides/${trip.ride.id}/rate`, { stars: 5 }, trip.driver)).status, 409);
+  await finishTrip(trip);
+
+  assert.equal((await api('POST', `/api/rides/${trip.ride.id}/rate`, { stars: 0 }, trip.driver)).status, 400);
+  const stranger = await signupRider('Stranger');
+  assert.equal((await api('POST', `/api/rides/${trip.ride.id}/rate`, { stars: 5 }, stranger)).status, 404);
+
+  const driverRated = await api('POST', `/api/rides/${trip.ride.id}/rate`, { stars: 4, comment: '  Polite and on time  ' }, trip.driver);
+  assert.equal(driverRated.status, 200);
+  assert.equal(driverRated.body.ride.rating.stars, 4);
+  assert.equal(driverRated.body.ride.rating.comment, 'Polite and on time');
+  assert.equal((await api('POST', `/api/rides/${trip.ride.id}/rate`, { stars: 1 }, trip.driver)).status, 409); // only once
+
+  const riderRated = await api('POST', `/api/rides/${trip.ride.id}/rate`, { stars: 5, comment: 'Smooth ride' }, trip.rider);
+  assert.equal(riderRated.status, 200);
+  assert.equal(riderRated.body.ride.rating.comment, 'Smooth ride');
+  assert.equal('riderRating' in riderRated.body.ride, false, 'a rider never sees what the driver wrote about them');
+  assert.equal((await api('POST', `/api/rides/${trip.ride.id}/rate`, { stars: 1 }, trip.rider)).status, 409);
+
+  // each side only sees the rating they gave
+  const driverView = (await api('GET', `/api/rides/${trip.ride.id}`, undefined, trip.driver)).body.ride;
+  assert.equal(driverView.rating.comment, 'Polite and on time');
+
+  assert.equal((await api('GET', '/api/me', undefined, trip.driver)).body.user.rating, 5); // rated by rider
+  assert.equal((await api('GET', '/api/me', undefined, trip.driver)).body.user.completedRides, 1);
+  // the rider's own average is now available to the next driver
+  const rider2Driver = await signupDriver('bike', 'Next Driver');
+  await api('POST', '/api/driver/status', { online: true, lat: SADDAR.lat, lng: SADDAR.lng }, rider2Driver);
+  const again = (await api('POST', '/api/rides', { vehicleType: 'bike', pickup: SADDAR, dropoff: CLIFTON }, trip.rider)).body.ride;
+  const accepted = (await api('POST', `/api/rides/${again.id}/accept`, {}, rider2Driver)).body.ride;
+  assert.equal(accepted.rider.rating, 4);
+  assert.equal(accepted.rider.ratingCount, 1);
+});
+
+test('ride chat accepts pictures, rejects bad ones, and removes them after the trip', async () => {
+  const trip = await completedTrip();
+  const url = `/api/rides/${trip.ride.id}/messages`;
+
+  assert.equal((await api('POST', url, { image: 'data:text/html;base64,AAAA' }, trip.rider)).status, 400);
+  assert.equal((await api('POST', url, { image: 'not-an-image' }, trip.rider)).status, 400);
+  const huge = 'data:image/png;base64,' + Buffer.alloc(2 * 1024 * 1024, 1).toString('base64');
+  assert.equal((await api('POST', url, { image: huge }, trip.rider)).status, 400);
+
+  const sent = await api('POST', url, { message: 'I am by the blue gate', image: TINY_PNG }, trip.rider);
+  assert.equal(sent.status, 200);
+  assert.equal(sent.body.message.hasImage, true);
+  assert.equal('image' in sent.body.message, false);
+  const pictureOnly = await api('POST', url, { image: TINY_PNG }, trip.driver);
+  assert.equal(pictureOnly.status, 200);
+
+  const list = (await api('GET', url, undefined, trip.driver)).body.messages;
+  assert.equal(list.length, 2);
+  assert.ok(list.every((m) => m.hasImage === true && !('image' in m)), 'the list never carries picture data');
+
+  const one = await api('GET', `${url}/${sent.body.message.id}/image`, undefined, trip.driver);
+  assert.equal(one.status, 200);
+  assert.equal(one.body.image, TINY_PNG);
+  const stranger = await signupRider('Nosy');
+  assert.equal((await api('GET', `${url}/${sent.body.message.id}/image`, undefined, stranger)).status, 404);
+
+  await finishTrip(trip);
+  // chat is closed once the trip is over
+  assert.equal((await api('GET', url, undefined, trip.driver)).status, 409);
+});

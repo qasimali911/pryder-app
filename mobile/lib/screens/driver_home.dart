@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -13,6 +12,7 @@ import '../map_widget.dart';
 import '../models.dart';
 import '../push.dart';
 import '../realtime.dart';
+import '../sound.dart';
 import '../state.dart';
 import '../widgets.dart';
 import '../components/fare_negotiation_panel.dart';
@@ -25,7 +25,6 @@ import 'ride_call_screen.dart';
 import 'driver_documents_screen.dart';
 import 'commission_screen.dart';
 import 'switch_mode.dart';
-import '../keep_alive.dart';
 import 'place_picker.dart';
 
 class DriverHome extends StatefulWidget {
@@ -49,7 +48,6 @@ class _DriverHomeState extends State<DriverHome> {
 
   bool _togglingOnline = false;
   bool _busy = false;
-  int _localChange = 0; // bumped by every action the driver takes, so a slow poll cannot bring back stale data
   Timer? _timer;
   StreamSubscription<RealtimeEvent>? _events;
   bool _polling = false;
@@ -57,7 +55,6 @@ class _DriverHomeState extends State<DriverHome> {
   DateTime _lastPoll = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastProfileRefresh = DateTime.fromMillisecondsSinceEpoch(0);
   Set<String> _knownRequestIds = {};
-  bool _requestsLoaded = false;
   final _pin = TextEditingController();
 
   @override
@@ -75,6 +72,7 @@ class _DriverHomeState extends State<DriverHome> {
     _timer?.cancel();
     _events?.cancel();
     _gpsSub?.cancel();
+    AlertSound.instance.stopRinging();
     _pin.dispose();
     super.dispose();
   }
@@ -147,7 +145,6 @@ class _DriverHomeState extends State<DriverHome> {
     }
     _polling = true;
     _lastPoll = DateTime.now();
-    final changeAtStart = _localChange;
     try {
       final ride = await Api.activeRide();
       var requests = const <RideRequest>[];
@@ -165,35 +162,18 @@ class _DriverHomeState extends State<DriverHome> {
         _lastProfileRefresh = DateTime.now();
       }
       if (!mounted) return;
-      if (changeAtStart != _localChange) {
-        // The driver did something (for example cancelled) while this was loading: the answer is
-        // already out of date. Drop it and load again instead of showing a ride that is gone.
-        _pollAgain = true;
-        return;
-      }
       final lostRide = _ride != null && ride == null;
-      final newRequests = _requestsLoaded ? requests.where((r) => !_knownRequestIds.contains(r.id)).toList() : const <RideRequest>[];
-      final hasNewRequest = newRequests.isNotEmpty;
+      final newRequests = requests.where((r) => !_knownRequestIds.contains(r.id)).toList();
       _knownRequestIds = requests.map((r) => r.id).toSet();
-      _requestsLoaded = true;
       setState(() {
         _ride = ride;
         _requests = requests;
         _earnings = earnings;
       });
-      if (hasNewRequest) {
-        // A real notification with the PRYDER ride-alert sound, so it rings with the app open,
-        // in the background, or with the screen locked (while the app is still running).
-        final r = newRequests.first;
-        final more = newRequests.length > 1 ? ' (+${newRequests.length - 1} more)' : '';
-        final shown = await PushService.showNewRide(
-          rideId: r.id,
-          title: 'New ride request$more',
-          body: '${r.pickup.name} to ${r.dropoff.name} · ${pkr(r.fare)} · ${r.distanceKm.toStringAsFixed(1)} km',
-        );
-        // Notifications blocked on this phone: still beep and vibrate while the app is open.
-        if (!shown) SystemSound.play(SystemSoundType.alert);
-        HapticFeedback.heavyImpact();
+      if (newRequests.isNotEmpty) {
+        _alertNewRequest(newRequests.first, newRequests.length);
+      } else if (requests.isEmpty || ride != null) {
+        AlertSound.instance.stopRinging(); // nothing left to answer
       }
       if (lostRide) showSnack(context, 'The rider cancelled this ride.');
     } on ApiException catch (e) {
@@ -281,7 +261,6 @@ class _DriverHomeState extends State<DriverHome> {
       appState.updateUser(u);
       if (value) { await _startGps(background: true); } else { await _gpsSub?.cancel(); _gpsSub = null; }
       _poll();
-      if (value && mounted) await KeepAlive.offerWhenGoingOnline(context);
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message);
     } finally {
@@ -297,9 +276,46 @@ class _DriverHomeState extends State<DriverHome> {
     if (_online) _pushLocation(force: true);
   }
 
+  /// Makes sure the driver notices a new request: the PRYDER alert sound while the app is open,
+  /// a notification with the same sound when the app is in the background.
+  void _alertNewRequest(RideRequest first, int count) {
+    final state = WidgetsBinding.instance.lifecycleState;
+    final inForeground = state == null || state == AppLifecycleState.resumed;
+    if (inForeground) {
+      AlertSound.instance.startRinging();
+    } else {
+      PushService.showNewRide(
+        rideId: first.id,
+        title: count > 1 ? '$count new ride requests' : 'New ride request',
+        body: '${first.pickup.name} to ${first.dropoff.name}. You earn ${pkr(first.earning)}.',
+      );
+    }
+  }
+
   // ---- ride actions ----
 
+  /// "No thanks": the request disappears for this driver only; other drivers can still take it.
+  Future<void> _decline(RideRequest r) async {
+    AlertSound.instance.stopRinging();
+    setState(() => _busy = true);
+    try {
+      await Api.declineRide(r.id);
+      if (mounted) {
+        setState(() => _requests = _requests.where((x) => x.id != r.id).toList());
+        showSnack(context, 'Request declined');
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        showSnack(context, e.message);
+        _poll();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _accept(RideRequest r) async {
+    AlertSound.instance.stopRinging();
     setState(() => _busy = true);
     try {
       final ride = await Api.acceptRide(r.id);
@@ -372,6 +388,7 @@ class _DriverHomeState extends State<DriverHome> {
           ],
         ),
       );
+      if (mounted) await _rateRider(ride);
       _poll();
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message);
@@ -380,35 +397,39 @@ class _DriverHomeState extends State<DriverHome> {
     }
   }
 
+  /// After the trip the driver can rate the rider and leave a comment.
+  Future<void> _rateRider(Ride ride) async {
+    final name = ride.rider?.name ?? 'the rider';
+    final result = await showRatingDialog(
+      context,
+      title: 'Rate $name',
+      subtitle: 'How was your experience with this rider?',
+      hint: 'Add a comment about the rider (optional)',
+    );
+    if (result == null || !mounted) return;
+    try {
+      await Api.rateRide(ride.id, result.stars, comment: result.comment);
+      if (mounted) showSnack(context, 'Thanks! Your rating was saved.');
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    }
+  }
+
   Future<void> _cancel(Ride ride) async {
     final ok = await confirm(
       context,
       'Cancel this ride?',
-      'The rider will be matched with another driver. Frequent cancellations can get your account suspended.',
+      'You will not get this ride and it will go to another driver. Frequent cancellations can get your account suspended.',
       yes: 'Cancel ride',
       no: 'Keep ride',
     );
     if (!ok || !mounted) return;
-    setState(() => _busy = true); // blocks a second tap while the server answers (it can be slow)
-    _localChange++;
     try {
       await Api.cancelRide(ride.id);
-      _localChange++;
-      if (mounted) {
-        setState(() => _ride = null);
-        showSnack(context, 'Ride cancelled. The rider is being matched with another driver.');
-      }
+      if (mounted) setState(() => _ride = null);
+      _poll();
     } on ApiException catch (e) {
-      _localChange++;
-      // 404/409 means the ride is already gone from this driver (cancelled earlier, or the rider cancelled).
-      final alreadyGone = e.status == 404 || e.status == 409;
-      if (mounted) {
-        if (alreadyGone) setState(() => _ride = null);
-        showSnack(context, alreadyGone ? 'This ride is no longer assigned to you.' : e.message);
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-      _poll(); // always re-sync with the server, whatever happened
+      if (mounted) showSnack(context, e.message);
     }
   }
 
@@ -764,7 +785,15 @@ class _DriverHomeState extends State<DriverHome> {
                     Text('You earn ${pkr(r.earning)}', style: TextStyle(color: Colors.green.shade800)),
                   ],
                 ),
-                FilledButton(onPressed: _busy ? null : () => _accept(r), child: const Text('Accept')),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  OutlinedButton(
+                    onPressed: _busy ? null : () => _decline(r),
+                    style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+                    child: const Text('Decline'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(onPressed: _busy ? null : () => _accept(r), child: const Text('Accept')),
+                ]),
               ],
             ),
           ],
@@ -804,7 +833,7 @@ class _DriverHomeState extends State<DriverHome> {
             onPressed: _busy ? null : () => _act(() => Api.markArrived(ride.id)),
             child: const Text("I've arrived at the pickup"),
           ),
-          TextButton(onPressed: _busy ? null : () => _cancel(ride), child: const Text('Cancel ride')),
+          _cancelButton(ride),
         ];
 
       case 'arrived':
@@ -830,7 +859,7 @@ class _DriverHomeState extends State<DriverHome> {
             onPressed: _busy || ride.fareNegotiation?['status'] == 'pending' ? null : () => _start(ride),
             child: const Text('Start trip'),
           ),
-          TextButton(onPressed: _busy ? null : () => _cancel(ride), child: const Text('Cancel ride')),
+          _cancelButton(ride),
         ];
 
       default: // started
@@ -854,6 +883,20 @@ class _DriverHomeState extends State<DriverHome> {
         ];
     }
   }
+
+  /// Driver does not want this ride after all: clearly visible, but asks to confirm first.
+  Widget _cancelButton(Ride ride) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: OutlinedButton.icon(
+      icon: const Icon(Icons.cancel_outlined),
+      label: const Text('Cancel this ride'),
+      onPressed: _busy ? null : () => _cancel(ride),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.error,
+        side: BorderSide(color: Theme.of(context).colorScheme.error),
+      ),
+    ),
+  );
 
   Widget _rideContactActions(Ride ride) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),

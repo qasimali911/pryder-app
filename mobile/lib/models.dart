@@ -191,6 +191,7 @@ class Party {
   final double rating;
   final int ratingCount;
   final LatLng? location; // the driver's live position while the ride is active
+  final int? completedRides; // rider's view: how many trips this driver has finished
 
   const Party({
     required this.name,
@@ -201,6 +202,7 @@ class Party {
     this.rating = 0,
     this.ratingCount = 0,
     this.location,
+    this.completedRides,
   });
 
   factory Party.fromJson(Map<String, dynamic> j) => Party(
@@ -212,6 +214,7 @@ class Party {
         rating: ((j['rating'] ?? 0) as num).toDouble(),
         ratingCount: ((j['ratingCount'] ?? 0) as num).toInt(),
         location: _parseLatLng(j['location']),
+        completedRides: (j['completedRides'] as num?)?.toInt(),
       );
 }
 
@@ -236,6 +239,7 @@ class Ride {
   final Party? driver;
   final Party? rider;
   final int? ratingStars;
+  final String? ratingComment; // the rating comment the signed-in person wrote for this ride
   final DateTime createdAt;
   final String? cancelledBy;
   final List<LatLng> route; // road route from pickup to drop-off
@@ -264,6 +268,7 @@ class Ride {
     this.driver,
     this.rider,
     this.ratingStars,
+    this.ratingComment,
     this.cancelledBy,
     this.route = const [],
     this.etaMin,
@@ -293,6 +298,7 @@ class Ride {
         driver: j['driver'] == null ? null : Party.fromJson(j['driver'] as Map<String, dynamic>),
         rider: j['rider'] == null ? null : Party.fromJson(j['rider'] as Map<String, dynamic>),
         ratingStars: j['rating'] == null ? null : ((j['rating'] as Map<String, dynamic>)['stars'] as num).toInt(),
+        ratingComment: j['rating'] == null ? null : (j['rating'] as Map<String, dynamic>)['comment'] as String?,
         createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
         cancelledBy: j['cancelledBy'] as String?,
         route: _parseRoute(j['route']),

@@ -54,6 +54,7 @@ class _RiderHomeState extends State<RiderHome> {
   Ride? _ride;
   int _stars = 5;
   bool _rated = false;
+  final _ratingComment = TextEditingController();
 
   Timer? _timer;
   Timer? _nearbyTimer;
@@ -86,6 +87,7 @@ class _RiderHomeState extends State<RiderHome> {
     _events?.cancel();
     _shareLocationSub?.cancel();
     _paymentReferenceController.dispose();
+    _ratingComment.dispose();
     super.dispose();
   }
 
@@ -172,6 +174,7 @@ class _RiderHomeState extends State<RiderHome> {
       if (next != null && current == null) {
         _stars = 5;
         _rated = false;
+        _ratingComment.clear();
       }
       setState(() => _ride = next);
       if (next != null && next.status == 'started' && next.locationShareActive) {
@@ -262,6 +265,7 @@ class _RiderHomeState extends State<RiderHome> {
           _ride = ride;
           _stars = 5;
           _rated = false;
+          _ratingComment.clear();
           _paymentReferenceSubmitted = false;
           _paymentReferenceController.clear();
         });
@@ -296,7 +300,7 @@ class _RiderHomeState extends State<RiderHome> {
     final r = _ride;
     if (r == null) return;
     try {
-      await Api.rateRide(r.id, _stars);
+      await Api.rateRide(r.id, _stars, comment: _ratingComment.text);
       if (mounted) setState(() => _rated = true);
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message);
@@ -768,7 +772,19 @@ class _RiderHomeState extends State<RiderHome> {
                 children: [
                   Text(_rated ? 'Thanks for your rating!' : 'How was your ride?'),
                   StarRating(value: _stars, onChanged: _rated ? null : (v) => setState(() => _stars = v)),
-                  if (!_rated) FilledButton.tonal(onPressed: _submitRating, child: const Text('Submit rating')),
+                  if (!_rated) ...[
+                    const SizedBox(height: 4),
+                    TextField(
+                      controller: _ratingComment,
+                      maxLength: 300,
+                      minLines: 2,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(hintText: 'Add a comment about your driver (optional)'),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.tonal(onPressed: _submitRating, child: const Text('Submit rating')),
+                  ],
                 ],
               ),
             ),

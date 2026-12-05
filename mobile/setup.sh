@@ -117,7 +117,9 @@ if "NSAppTransportSecurity" not in text:
         "\t</dict>\n"
     )
 if "NSCameraUsageDescription" not in text:
-    additions += "\t<key>NSCameraUsageDescription</key>\n\t<string>Take photos of your CNIC, driving licence and vehicle registration for driver verification.</string>\n"
+    additions += "\t<key>NSCameraUsageDescription</key>\n\t<string>Take photos of your CNIC, driving licence and vehicle registration for driver verification, and send pictures to your rider or driver in ride chat.</string>\n"
+if "NSPhotoLibraryUsageDescription" not in text:
+    additions += "\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Choose a picture to send to your rider or driver in ride chat, for example to show where you are.</string>\n"
 if "NSMicrophoneUsageDescription" not in text:
     additions += "\t<key>NSMicrophoneUsageDescription</key>\n\t<string>PRYDER uses your microphone for private rider-driver voice calls during an active ride.</string>\n"
 if "NSLocationAlwaysAndWhenInUseUsageDescription" not in text:

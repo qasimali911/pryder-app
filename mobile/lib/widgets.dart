@@ -191,7 +191,9 @@ class PartyTile extends StatelessWidget {
       final label = vehicleById(party.vehicleType!).label;
       lines.add('$label${model.isEmpty ? '' : ' · $model'} · ${party.vehicleNumber ?? ''}');
     }
-    lines.add(party.phone);
+    final done = party.completedRides;
+    if (done != null) lines.add('$done ride${done == 1 ? '' : 's'} completed');
+    if (party.phone.isNotEmpty) lines.add(party.phone);
 
     return Card(
       child: ListTile(
@@ -199,7 +201,7 @@ class PartyTile extends StatelessWidget {
           child: Icon(showVehicle && party.vehicleType != null ? vehicleById(party.vehicleType!).icon : Icons.person),
         ),
         title: Text(party.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(lines.join('\n')),
+        subtitle: lines.isEmpty ? null : Text(lines.join('\n')),
         isThreeLine: lines.length > 1,
         trailing: party.ratingCount > 0
             ? Row(
@@ -234,6 +236,72 @@ class StarRating extends StatelessWidget {
       }),
     );
   }
+}
+
+/// What the person chose in [showRatingDialog].
+class RatingResult {
+  final int stars;
+  final String comment;
+  const RatingResult(this.stars, this.comment);
+}
+
+/// Stars plus an optional comment. Returns null when the person skips.
+Future<RatingResult?> showRatingDialog(
+  BuildContext context, {
+  required String title,
+  String? subtitle,
+  String hint = 'Add a comment (optional)',
+}) {
+  return showDialog<RatingResult>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => _RatingDialog(title: title, subtitle: subtitle, hint: hint),
+  );
+}
+
+class _RatingDialog extends StatefulWidget {
+  final String title;
+  final String? subtitle;
+  final String hint;
+  const _RatingDialog({required this.title, required this.subtitle, required this.hint});
+
+  @override
+  State<_RatingDialog> createState() => _RatingDialogState();
+}
+
+class _RatingDialogState extends State<_RatingDialog> {
+  int _stars = 5;
+  final _comment = TextEditingController();
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(widget.title),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (widget.subtitle != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(widget.subtitle!)),
+            FittedBox(fit: BoxFit.scaleDown, child: StarRating(value: _stars, onChanged: (v) => setState(() => _stars = v))),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _comment,
+              maxLength: 300,
+              minLines: 2,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(hintText: widget.hint),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Skip')),
+          FilledButton(onPressed: () => Navigator.pop(context, RatingResult(_stars, _comment.text.trim())), child: const Text('Submit')),
+        ],
+      );
 }
 
 class ErrorText extends StatelessWidget {
