@@ -65,7 +65,9 @@ async function signupDriver(vehicleType, name = 'Driver One', gender = 'male') {
 }
 
 test('health and meta', async () => {
-  assert.equal((await api('GET', '/api/health')).body.ok, true);
+  const health = (await api('GET', '/api/health')).body;
+  assert.equal(health.ok, true);
+  assert.equal(typeof health.push, 'boolean');
   const meta = (await api('GET', '/api/meta')).body;
   assert.deepEqual(meta.vehicleTypes.map((t) => t.id).sort(), ['bike', 'car', 'rickshaw']);
   assert.ok(meta.places.length > 5);
