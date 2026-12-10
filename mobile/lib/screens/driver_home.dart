@@ -610,6 +610,21 @@ class _DriverHomeState extends State<DriverHome> {
             if (_gps == null) IconButton(onPressed: _pickArea, icon: const Icon(Icons.edit_location_alt_outlined, size: 19), tooltip: 'Set area'),
             if (_gps == null) IconButton(onPressed: () => _startGps(background: _online), icon: const Icon(Icons.refresh, size: 19), tooltip: 'Retry GPS'),
           ]),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<String>(
+            valueListenable: PushService.status,
+            builder: (context, value, _) {
+              final on = value.startsWith('ON');
+              return InkWell(
+                onTap: on ? null : () => PushService.init(),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(on ? Icons.notifications_active_rounded : Icons.notifications_off_rounded, size: 17, color: on ? const Color(0xFF31D6A0) : Theme.of(context).colorScheme.error),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('Background alerts: $value${on ? '' : '  (tap to retry)'}', style: const TextStyle(fontSize: 12, color: Color(0xFFC0CEDB)))),
+                ]),
+              );
+            },
+          ),
         ]),
       ),
       if (!verified) ...[
