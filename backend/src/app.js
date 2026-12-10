@@ -530,7 +530,8 @@ async function expireStaleRequests() {
 
   // ---------- public routes ----------
 
-  route('GET', '/api/health', () => ({ ok: true, time: nowIso() }));
+  // push=false means FCM_SERVICE_ACCOUNT_JSON is missing or unreadable on this server (no secrets are exposed).
+  route('GET', '/api/health', () => ({ ok: true, time: nowIso(), push: !!push.enabled }));
 
   route('GET', '/api/meta', () => ({
     currency: 'PKR',
