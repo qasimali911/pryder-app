@@ -28,6 +28,10 @@ class PushService {
 
   /// True once this phone has a push token registered with the server.
   static bool remoteActive = false;
+
+  /// Human-readable state of background alerts, shown to the driver so a missing setup is obvious.
+  static final ValueNotifier<String> status = ValueNotifier<String>('Checking background alerts…');
+  static void _setStatus(String value) => status.value = value;
   static String? _token;
   static bool _listening = false;
 
@@ -43,7 +47,10 @@ class PushService {
 
   /// Call after every login. Sets up local alerts once, then (re)registers this phone for push.
   static Future<void> init() async {
-    if (kIsWeb) return;
+    if (kIsWeb) {
+      _setStatus('OFF: background alerts are not available in a web browser');
+      return;
+    }
     await _initLocal();
     await _registerRemote();
   }
@@ -88,7 +95,14 @@ class PushService {
 
   /// Registers this phone's FCM token for the signed-in user. Never throws.
   static Future<void> _registerRemote() async {
-    if (!firebaseConfigured || (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS)) return;
+    if (!firebaseConfigured) {
+      _setStatus('OFF: this app was built without the Firebase values. Rebuild with all four FIREBASE_ settings.');
+      return;
+    }
+    if (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS) {
+      _setStatus('OFF: not supported on this device');
+      return;
+    }
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
@@ -96,12 +110,22 @@ class PushService {
         );
       }
       final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission();
+      final permission = await messaging.requestPermission();
+      if (permission.authorizationStatus == AuthorizationStatus.denied) {
+        remoteActive = false;
+        _setStatus('OFF: notifications are blocked. Open phone Settings > Apps > PRYDER > Notifications and turn them on.');
+        return;
+      }
       final token = await messaging.getToken();
-      if (token == null) return;
+      if (token == null) {
+        remoteActive = false;
+        _setStatus('OFF: Google gave this phone no push token. Check the internet connection and Google Play services.');
+        return;
+      }
       _token = token;
       await Api.registerDevice(token, defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android');
       remoteActive = true;
+      _setStatus('ON: this phone will ring for new rides even when the app is closed');
       if (!_listening) {
         _listening = true;
         // FCM shows nothing while the app is open: refresh so the screens (and local alerts) react.
@@ -116,6 +140,8 @@ class PushService {
       }
     } catch (e) {
       remoteActive = false;
+      final reason = '$e'.replaceAll(RegExp(r'\s+'), ' ');
+      _setStatus('OFF: ${reason.length > 110 ? reason.substring(0, 110) : reason}');
       debugPrint('PRYDER push (FCM) is not active: $e');
     }
   }
