@@ -15,10 +15,18 @@ let server;
 let base;
 let phoneCounter = 0;
 let adminToken;
+const pushMessages = [];
 const TEST_DOC = 'data:image/png;base64,aGVsbG8=';
 
 test.before(async () => {
-  server = http.createServer(createApp(new Store(':memory:'), { geo: createOfflineGeo(), adminUsername: 'testadmin', adminPassword: 'a-very-long-test-password' }));
+  const push = {
+    enabled: true,
+    async send(token, message) {
+      pushMessages.push({ token, ...message });
+      return 'ok';
+    },
+  };
+  server = http.createServer(createApp(new Store(':memory:'), { geo: createOfflineGeo(), push, adminUsername: 'testadmin', adminPassword: 'a-very-long-test-password' }));
   await new Promise((r) => server.listen(0, r));
   base = `http://127.0.0.1:${server.address().port}`;
   adminToken = (await api('POST', '/api/admin/login', { username: 'testadmin', password: 'a-very-long-test-password' })).body.token;
@@ -350,6 +358,38 @@ test('wallet payment reference is captured only after a completed ride', async (
   const after = await api('GET', `/api/rides/${ride.id}`, undefined, rider);
   assert.equal(after.body.ride.paymentStatus, 'pending_review');
   assert.equal(after.body.ride.paymentReference, 'JC12345678');
+});
+
+test('driver receives one confirmation notification after an Easypaisa payment is verified', async () => {
+  pushMessages.length = 0;
+  const rider = await signupRider('Payment Rider');
+  const driver = await signupDriver('car', 'Payment Driver');
+  const deviceToken = 'test-fcm-token-driver-12345678901234567890';
+  assert.equal((await api('POST', '/api/devices', { token: deviceToken, platform: 'android' }, driver)).status, 200);
+
+  const created = await api('POST', '/api/rides', {
+    vehicleType: 'car', pickup: SADDAR, dropoff: CLIFTON, paymentMethod: 'easypaisa',
+  }, rider);
+  const rideId = created.body.ride.id;
+  await api('POST', '/api/driver/status', { online: true, lat: SADDAR.lat, lng: SADDAR.lng }, driver);
+  assert.equal((await api('POST', `/api/rides/${rideId}/accept`, {}, driver)).status, 200);
+  assert.equal((await api('POST', `/api/rides/${rideId}/arrived`, {}, driver)).status, 200);
+  const active = (await api('GET', `/api/rides/${rideId}`, undefined, rider)).body.ride;
+  assert.equal((await api('POST', `/api/rides/${rideId}/start`, { pin: active.pin }, driver)).status, 200);
+  assert.equal((await api('POST', `/api/rides/${rideId}/complete`, {}, driver)).status, 200);
+  assert.equal((await api('POST', `/api/rides/${rideId}/payment-reference`, { reference: 'EP12345678' }, rider)).status, 200);
+
+  const confirmed = await api('POST', `/api/admin/rides/${rideId}/payment`, { status: 'paid' }, adminToken);
+  assert.equal(confirmed.status, 200);
+  const paymentAlerts = pushMessages.filter((message) => message.token === deviceToken && message.data?.type === 'payment_confirmed');
+  assert.equal(paymentAlerts.length, 1);
+  assert.equal(paymentAlerts[0].title, 'Passenger payment confirmed');
+  assert.match(paymentAlerts[0].body, /Easypaisa payment of PKR/);
+  assert.match(paymentAlerts[0].body, /settled separately/);
+
+  // Repeated admin saves must not send duplicate success alerts.
+  assert.equal((await api('POST', `/api/admin/rides/${rideId}/payment`, { status: 'paid' }, adminToken)).status, 200);
+  assert.equal(pushMessages.filter((message) => message.token === deviceToken && message.data?.type === 'payment_confirmed').length, 1);
 });
 
 test('driver and rider can negotiate a fare and only an accepted offer changes the fare', async () => {
