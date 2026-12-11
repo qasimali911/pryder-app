@@ -1,0 +1,31 @@
+name: Phase 1 payment checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/phase1-payment-checks.yml"
+  push:
+    branches: ["feature/phase1-qr-payments"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/phase1-payment-checks.yml"
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm ci
+      - name: Run backend test suite
+        run: npm test

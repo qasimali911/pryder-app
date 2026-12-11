@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'config.dart';
 
@@ -134,7 +135,18 @@ class _RideMapState extends State<RideMap> {
                   ),
               ],
             ),
-            const SimpleAttributionWidget(source: Text('OpenStreetMap contributors')),
+            // OpenStreetMap's licence requires this credit, so it stays. The "flutter_map" label is not required.
+            Align(
+              alignment: Alignment.bottomRight,
+              child: GestureDetector(
+                onTap: () => launchUrl(Uri.parse('https://www.openstreetmap.org/copyright'), mode: LaunchMode.externalApplication),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: const BoxDecoration(color: Color(0xB3FFFFFF), borderRadius: BorderRadius.only(topLeft: Radius.circular(6))),
+                  child: const Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 10, color: Color(0xFF1A2A3A))),
+                ),
+              ),
+            ),
           ],
         ),
       ),

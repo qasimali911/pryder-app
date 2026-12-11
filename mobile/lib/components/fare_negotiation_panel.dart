@@ -13,33 +13,13 @@ class FareNegotiationPanel extends StatelessWidget {
 
   const FareNegotiationPanel({super.key, required this.ride, required this.isDriver, required this.onChanged});
 
-  Future<int?> _askAmount(BuildContext context) async {
-    final controller = TextEditingController();
-    final amount = await showDialog<int>(
+  Future<int?> _askAmount(BuildContext context) {
+    // The dialog owns (and disposes) its own text controller. Disposing it here,
+    // right after showDialog returns, crashes while the dialog is still animating out.
+    return showDialog<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Enter your fare offer'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(prefixText: 'PKR ', hintText: 'e.g. 650'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              final value = int.tryParse(controller.text.trim());
-              if (value == null || value <= 0) return;
-              Navigator.pop(dialogContext, value);
-            },
-            child: const Text('Send offer'),
-          ),
-        ],
-      ),
+      builder: (_) => const _FareAmountDialog(),
     );
-    controller.dispose();
-    return amount;
   }
 
   Future<void> _send(BuildContext context, String action, {int? amount}) async {
@@ -109,6 +89,47 @@ class FareNegotiationPanel extends StatelessWidget {
           ]
         ]),
       ),
+    );
+  }
+}
+
+class _FareAmountDialog extends StatefulWidget {
+  const _FareAmountDialog();
+
+  @override
+  State<_FareAmountDialog> createState() => _FareAmountDialogState();
+}
+
+class _FareAmountDialogState extends State<_FareAmountDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = int.tryParse(_controller.text.trim());
+    if (value == null || value <= 0) return;
+    Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Enter your fare offer'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(prefixText: 'PKR ', hintText: 'e.g. 650'),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(onPressed: _submit, child: const Text('Send offer')),
+      ],
     );
   }
 }

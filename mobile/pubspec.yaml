@@ -17,6 +17,7 @@ dependencies:
   geolocator_android: ^4.6.0
   geolocator_apple: ^2.3.8
   image_picker: ^1.1.2
+  file_picker: ^8.1.2
   url_launcher: ^6.3.1
   web_socket_channel: ^3.0.1
   firebase_core: ^3.8.0
@@ -24,6 +25,7 @@ dependencies:
   flutter_local_notifications: ^18.0.1
   daily_flutter: 0.39.0
   permission_handler: ^11.3.1
+  audioplayers: ^6.1.0
 
 dev_dependencies:
   flutter_test:
@@ -35,12 +37,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/pryder_splash.gif
+    - assets/pryder_app_icon.png
+    - assets/pryder_ride_alert.wav
 
 # Generate the Android and iOS launcher icons from the supplied PRYDER artwork.
 flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/pryder_app_icon.png"
-  adaptive_icon_background: "#000000"
+  adaptive_icon_background: "#05070D"
   adaptive_icon_foreground: "assets/pryder_app_icon.png"
   remove_alpha_ios: true

@@ -119,6 +119,6 @@ void main() {
   });
 
   test('push stays off until the Firebase values are provided', () {
-    expect(PushService.configured, false);
+    expect(PushService.firebaseConfigured, false);
   });
 }

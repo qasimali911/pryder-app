@@ -168,11 +168,33 @@ class Api {
     await _request('POST', '/api/rides/$rideId/share/stop');
   }
 
-  static Future<AppUser> updateProfile({required String name, required String gender, String? profilePhotoData}) async {
+  static Future<AppUser> updateProfile({required String name, String? profilePhotoData}) async {
     final r = await _request('POST', '/api/me/profile', body: {
-      'name': name, 'gender': gender,
+      'name': name,
       if (profilePhotoData != null) 'profilePhotoData': profilePhotoData,
     });
+    return AppUser.fromJson(r['user'] as Map<String, dynamic>);
+  }
+
+  /// Saves vehicle details on a rider's account so it can switch to driver mode.
+  static Future<AppUser> saveDriverProfile({
+    required String vehicleType,
+    required String vehicleNumber,
+    required String vehicleModel,
+    required String licenseNumber,
+  }) async {
+    final r = await _request('POST', '/api/me/driver-profile', body: {
+      'vehicleType': vehicleType,
+      'vehicleNumber': vehicleNumber,
+      'vehicleModel': vehicleModel,
+      'licenseNumber': licenseNumber,
+    });
+    return AppUser.fromJson(r['user'] as Map<String, dynamic>);
+  }
+
+  /// Switches the account between 'rider' and 'driver' mode.
+  static Future<AppUser> switchMode(String mode) async {
+    final r = await _request('POST', '/api/me/mode', body: {'mode': mode});
     return AppUser.fromJson(r['user'] as Map<String, dynamic>);
   }
 
@@ -205,8 +227,15 @@ class Api {
     return (r['messages'] as List).cast<Map<String, dynamic>>();
   }
 
-  static Future<void> sendRideMessage(String rideId, String message) async {
-    await _request('POST', '/api/rides/$rideId/messages', body: {'message': message});
+  /// Sends a chat message. [image] is an optional `data:image/...;base64,...` picture.
+  static Future<void> sendRideMessage(String rideId, String message, {String? image}) async {
+    await _request('POST', '/api/rides/$rideId/messages', body: {'message': message, if (image != null) 'image': image});
+  }
+
+  /// Chat pictures are loaded one at a time so the message list stays small.
+  static Future<String> rideMessageImage(String rideId, String messageId) async {
+    final r = await _request('GET', '/api/rides/$rideId/messages/$messageId/image');
+    return r['image'] as String;
   }
 
   static Future<Map<String, dynamic>> startOrJoinRideCall(String rideId) async =>
@@ -314,8 +343,9 @@ class Api {
   static Future<void> submitPaymentReference(String id, String reference) =>
       _request('POST', '/api/rides/$id/payment-reference', body: {'reference': reference});
 
-  static Future<void> rateRide(String id, int stars) =>
-      _request('POST', '/api/rides/$id/rate', body: {'stars': stars});
+  /// Rider rates the driver or driver rates the rider (the server knows which), with an optional comment.
+  static Future<void> rateRide(String id, int stars, {String comment = ''}) =>
+      _request('POST', '/api/rides/$id/rate', body: {'stars': stars, if (comment.trim().isNotEmpty) 'comment': comment.trim()});
 
   // ---- driver ----
 
@@ -342,6 +372,9 @@ class Api {
     return Earnings.fromJson(r);
   }
 
+  /// The driver does not want this request: it is hidden for them, other drivers still see it.
+  static Future<void> declineRide(String id) => _request('POST', '/api/rides/$id/decline');
+
   static Future<Ride> acceptRide(String id) async {
     final r = await _request('POST', '/api/rides/$id/accept');
     return Ride.fromJson(r['ride'] as Map<String, dynamic>);
@@ -360,6 +393,21 @@ class Api {
   static Future<Ride> completeRide(String id) async {
     final r = await _request('POST', '/api/rides/$id/complete');
     return Ride.fromJson(r['ride'] as Map<String, dynamic>);
+  }
+
+  static Future<CommissionDetails> commissionDetails() async {
+    final r = await _request('GET', '/api/driver/commission');
+    return CommissionDetails.fromJson(r);
+  }
+
+  static Future<String> payCommission({required int amount, required String method, required String reference, required String proof}) async {
+    final r = await _request('POST', '/api/driver/commission/payment', body: {
+      'amount': amount,
+      'method': method,
+      'reference': reference,
+      'proof': proof,
+    });
+    return (r['message'] ?? 'Payment submitted.') as String;
   }
 
   static Future<void> confirmCashPayment(String id) async {

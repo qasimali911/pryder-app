@@ -60,13 +60,23 @@ class LocationService {
     if (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS) return null;
     try {
       var permission = await Geolocator.checkPermission();
-      if (permission != LocationPermission.always) permission = await Geolocator.requestPermission();
+      // Android 11+ requires the user to grant Allow all the time from app settings.
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.deniedForever) {
+        return 'Location permission is blocked. Open Settings > Apps > PRYDER > Permissions > Location. Allow location access, then return to PRYDER.';
+      }
       if (permission != LocationPermission.always) {
-        return 'Background location permission is required while you are online. Open app settings and choose Allow all the time (Android) or Always (iPhone).';
+        if (defaultTargetPlatform == TargetPlatform.android) {
+          return 'To go online, open Settings > Apps > PRYDER > Permissions > Location and select Allow all the time. On Samsung phones, turn on Use precise location too. Then return to PRYDER and tap Go Online again.';
+        }
+        return 'Background location is required while you are online. Open PRYDER app settings and choose Always, then return and try again.';
       }
       return null;
-    } catch (_) {
-      return 'Could not enable background location. Check your device app permissions.';
+    } catch (error, stack) {
+      debugPrint('PRYDER background location permission check failed: $error\\n$stack');
+      return 'PRYDER could not verify background location permission. Open Settings > Apps > PRYDER > Permissions > Location and check the setting.';
     }
   }
 
@@ -92,8 +102,9 @@ class LocationService {
       return (point: null, error: kIsWeb
           ? 'Browser location permission is blocked. Allow location for this website and reload.'
           : 'PRYDER location permission is blocked. Allow location in phone settings.');
-    } catch (e) {
-      return (point: null, error: 'Could not get your position (${e.runtimeType}). Check location permission and try again, ideally outdoors.');
+    } catch (error, stack) {
+      debugPrint('PRYDER getCurrentPosition failed: $error\\n$stack');
+      return (point: null, error: 'GPS could not get a fix. Check that Location and Use precise location are on, then retry outdoors.');
     }
   }
 
@@ -107,9 +118,12 @@ class LocationService {
         intervalDuration: const Duration(seconds: 10),
         foregroundNotificationConfig: background
             ? const ForegroundNotificationConfig(
-                notificationTitle: 'Ride app — location sharing active',
-                notificationText: 'Your location is shared with the platform while you are online.',
+                notificationTitle: 'PRYDER — You are online',
+                notificationText: 'Waiting for ride requests. Keep this notification: it stops Android from putting PRYDER to sleep.',
+                notificationChannelName: 'PRYDER online status',
                 enableWakeLock: true,
+                enableWifiLock: true,
+                setOngoing: true,
               )
             : null,
       );

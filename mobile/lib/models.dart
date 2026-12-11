@@ -60,6 +60,67 @@ class Place {
   Map<String, dynamic> toJson() => {'name': name, 'lat': lat, 'lng': lng};
 }
 
+/// Commission a driver owes the platform for cash rides (the platform's 5% share).
+class Commission {
+  final int owed;
+  final int limit;
+  final int pendingReview;
+  final double rate;
+  final bool blocked;
+
+  const Commission({this.owed = 0, this.limit = 1000, this.pendingReview = 0, this.rate = 0.05, this.blocked = false});
+
+  factory Commission.fromJson(Map<String, dynamic>? j) => j == null
+      ? const Commission()
+      : Commission(
+          owed: ((j['owed'] ?? 0) as num).toInt(),
+          limit: ((j['limit'] ?? 1000) as num).toInt(),
+          pendingReview: ((j['pendingReview'] ?? 0) as num).toInt(),
+          rate: ((j['rate'] ?? 0.05) as num).toDouble(),
+          blocked: (j['blocked'] ?? false) as bool,
+        );
+}
+
+class CommissionPayment {
+  final int amount;
+  final String method;
+  final String reference;
+  final String status; // pending_review | confirmed | rejected
+  final String createdAt;
+  final bool hasProof;
+  const CommissionPayment(this.amount, this.method, this.reference, this.status, this.createdAt, [this.hasProof = false]);
+
+  factory CommissionPayment.fromJson(Map<String, dynamic> j) => CommissionPayment(
+        ((j['amount'] ?? 0) as num).toInt(),
+        (j['method'] ?? '') as String,
+        (j['reference'] ?? '') as String,
+        (j['status'] ?? '') as String,
+        (j['createdAt'] ?? '') as String,
+        (j['hasProof'] ?? false) as bool,
+      );
+}
+
+/// Commission balance plus where to send the money and recent payments.
+class CommissionDetails {
+  final Commission commission;
+  final String jazzcash;
+  final String easypaisa;
+  final String accountName;
+  final List<CommissionPayment> payments;
+  const CommissionDetails(this.commission, this.jazzcash, this.easypaisa, this.accountName, this.payments);
+
+  factory CommissionDetails.fromJson(Map<String, dynamic> j) {
+    final to = (j['payTo'] ?? const {}) as Map<String, dynamic>;
+    return CommissionDetails(
+      Commission.fromJson(j),
+      (to['jazzcash'] ?? '') as String,
+      (to['easypaisa'] ?? '') as String,
+      (to['accountName'] ?? '') as String,
+      ((j['payments'] ?? const []) as List).map((x) => CommissionPayment.fromJson(x as Map<String, dynamic>)).toList(),
+    );
+  }
+}
+
 class AppUser {
   final String id;
   final String name;
@@ -76,6 +137,8 @@ class AppUser {
   final String verificationStatus;
   final bool documentsSubmitted;
   final bool phoneVerified;
+  final Commission commission;
+  final bool hasDriverProfile; // vehicle details saved, so the account can switch to driver mode
 
   const AppUser({
     required this.id,
@@ -93,6 +156,8 @@ class AppUser {
     this.verificationStatus = 'pending',
     this.documentsSubmitted = false,
     this.phoneVerified = false,
+    this.commission = const Commission(),
+    this.hasDriverProfile = false,
   });
 
   bool get isDriver => role == 'driver';
@@ -113,6 +178,8 @@ class AppUser {
         verificationStatus: (j['verificationStatus'] ?? 'pending') as String,
         documentsSubmitted: (j['documentsSubmitted'] ?? false) as bool,
         phoneVerified: (j['phoneVerified'] ?? false) as bool,
+        commission: Commission.fromJson(j['commission'] as Map<String, dynamic>?),
+        hasDriverProfile: (j['hasDriverProfile'] ?? false) as bool,
       );
 }
 
@@ -126,6 +193,7 @@ class Party {
   final double rating;
   final int ratingCount;
   final LatLng? location; // the driver's live position while the ride is active
+  final int? completedRides; // rider's view: how many trips this driver has finished
 
   const Party({
     required this.name,
@@ -136,6 +204,7 @@ class Party {
     this.rating = 0,
     this.ratingCount = 0,
     this.location,
+    this.completedRides,
   });
 
   factory Party.fromJson(Map<String, dynamic> j) => Party(
@@ -147,6 +216,7 @@ class Party {
         rating: ((j['rating'] ?? 0) as num).toDouble(),
         ratingCount: ((j['ratingCount'] ?? 0) as num).toInt(),
         location: _parseLatLng(j['location']),
+        completedRides: (j['completedRides'] as num?)?.toInt(),
       );
 }
 
@@ -171,6 +241,7 @@ class Ride {
   final Party? driver;
   final Party? rider;
   final int? ratingStars;
+  final String? ratingComment; // the rating comment the signed-in person wrote for this ride
   final DateTime createdAt;
   final String? cancelledBy;
   final List<LatLng> route; // road route from pickup to drop-off
@@ -199,6 +270,7 @@ class Ride {
     this.driver,
     this.rider,
     this.ratingStars,
+    this.ratingComment,
     this.cancelledBy,
     this.route = const [],
     this.etaMin,
@@ -228,6 +300,7 @@ class Ride {
         driver: j['driver'] == null ? null : Party.fromJson(j['driver'] as Map<String, dynamic>),
         rider: j['rider'] == null ? null : Party.fromJson(j['rider'] as Map<String, dynamic>),
         ratingStars: j['rating'] == null ? null : ((j['rating'] as Map<String, dynamic>)['stars'] as num).toInt(),
+        ratingComment: j['rating'] == null ? null : (j['rating'] as Map<String, dynamic>)['comment'] as String?,
         createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
         cancelledBy: j['cancelledBy'] as String?,
         route: _parseRoute(j['route']),
@@ -315,16 +388,27 @@ class Earnings {
   final int todayNet;
   final int totalRides;
   final int totalNet;
-  const Earnings(this.todayRides, this.todayNet, this.totalRides, this.totalNet);
+  final Commission commission;
+  final int pendingPayout;
+  final int paidOut;
+  final int pendingPayoutRides;
+  final int paidOutRides;
+  const Earnings(this.todayRides, this.todayNet, this.totalRides, this.totalNet, [this.commission = const Commission(), this.pendingPayout = 0, this.paidOut = 0, this.pendingPayoutRides = 0, this.paidOutRides = 0]);
 
   factory Earnings.fromJson(Map<String, dynamic> j) {
     final t = j['today'] as Map<String, dynamic>;
     final all = j['total'] as Map<String, dynamic>;
+    final payouts = (j['payouts'] as Map<String, dynamic>?) ?? const <String, dynamic>{};
     return Earnings(
       (t['rides'] as num).toInt(),
       (t['net'] as num).toInt(),
       (all['rides'] as num).toInt(),
       (all['net'] as num).toInt(),
+      Commission.fromJson(j['commission'] as Map<String, dynamic>?),
+      ((payouts['pending'] ?? 0) as num).toInt(),
+      ((payouts['paid'] ?? 0) as num).toInt(),
+      ((payouts['pendingRides'] ?? 0) as num).toInt(),
+      ((payouts['paidRides'] ?? 0) as num).toInt(),
     );
   }
 }
