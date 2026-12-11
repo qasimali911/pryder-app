@@ -11,6 +11,7 @@ const { createGeo } = require('./geo');
 const { createRealtime } = require('./realtime');
 const { createPush } = require('./push');
 const { createSupportAI } = require('./support-ai');
+const { createAdminAI } = require('./admin-ai');
 const v = require('./validate');
 
 const PKT_OFFSET_MS = 5 * 60 * 60 * 1000; // Pakistan Standard Time, UTC+5, no DST
@@ -34,6 +35,7 @@ async function persistRide(ride) {
   store.save();
 }
   const supportAI = opts.supportAI || createSupportAI();
+  const adminAI = opts.adminAI || createAdminAI();
   const earningOf = (fare) => Math.round(fare * (1 - cfg.COMMISSION_RATE));
   // Payment state is stored on each ride until the PostgreSQL migration is completed.
   for (const ride of db.rides) {
@@ -78,6 +80,21 @@ async function persistRide(ride) {
       throw new HttpError(502, 'We could not send the email right now. Please try again later.');
     }
   }
+
+  async function sendAdminNotificationEmail(subject, message) {
+    const to = process.env.ADMIN_ALERT_EMAIL || '';
+    if (!to || !process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) return false;
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], subject: `PRYDER · ${String(subject).slice(0, 120)}`, html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px;color:#172033"><h2>PRYDER operations alert</h2><p>${escapeHtml(message)}</p><p style="color:#667085;font-size:12px">Open the authenticated PRYDER Control dashboard to review details. This email does not perform or authorize an account, payment or safety action.</p></div>` }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw new Error(`Admin email delivery failed (HTTP ${response.status})`);
+    return true;
+  }
+
   function emailLinkHtml(title, message) {
     return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:Arial,sans-serif;background:#10131a;color:#f5f5f5;padding:32px"><main style="max-width:480px;margin:auto;background:#1b202b;padding:28px;border-radius:16px"><h2>${title}</h2><p>${message}</p><p>You can close this page after completing the step.</p></main></body></html>`;
   }
@@ -777,6 +794,7 @@ async function expireStaleRequests() {
     const title = chat.priority === 'urgent' ? 'PRYDER urgent safety alert' : 'PRYDER support needs you';
     const body = `${chat.priority === 'urgent' ? 'URGENT · ' : ''}${chat.userRole}: ${chat.subject}`.slice(0, 160);
     await Promise.all(tokens.map(token => push.send(token, { title, body, data: { type: 'support_escalation', chatId: chat.id, priority: chat.priority || 'normal' } })));
+    sendAdminNotificationEmail(title, `${chat.priority || 'normal'} priority support conversation needs human review. Open the dashboard Support inbox.`).catch(error => console.warn('Admin support email failed:', error.message));
   }
   async function supportMessage(chat, user, text) {
     const clean = typeof text === 'string' ? text.trim() : '';
@@ -931,6 +949,62 @@ async function expireStaleRequests() {
       drivers, activeRides, openSos,
       alerts: alerts.sort((a, b) => (a.severity === 'critical' ? -1 : 1) - (b.severity === 'critical' ? -1 : 1) || Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0)),
     };
+  });
+
+
+  // Read-only AI briefing: the model receives aggregate counts only, never names, phones,
+  // transaction references, identity documents, precise locations or message contents.
+  function adminAiSnapshot() {
+    const completed = db.rides.filter(r => r.status === 'completed');
+    const collected = completed.filter(r => r.paymentStatus === 'paid');
+    const pendingPayments = completed.filter(r => ['due', 'awaiting_reference', 'pending_review'].includes(r.paymentStatus));
+    const drivers = db.users.filter(u => u.role === 'driver');
+    const openSos = db.sosAlerts.filter(a => a.status === 'open');
+    const pendingCommission = drivers.reduce((sum, driver) => sum + (driver.commissionPayments || []).filter(p => p.status === 'pending_review').length, 0);
+    const counts = {
+      users: db.users.length, drivers: drivers.length,
+      onlineDrivers: drivers.filter(d => d.online).length,
+      pendingDriverApprovals: drivers.filter(d => (d.verificationStatus || 'pending') === 'pending').length,
+      rides: db.rides.length, activeRides: db.rides.filter(r => cfg.ACTIVE_STATUSES.includes(r.status)).length,
+      completedRides: completed.length, cancelledRides: db.rides.filter(r => r.status === 'cancelled').length,
+      openSos: openSos.length, pendingPayments: pendingPayments.length,
+      pendingDriverCommissionReviews: pendingCommission,
+    };
+    const finance = {
+      completedFareTotal: completed.reduce((sum, r) => sum + Number(r.fare || 0), 0),
+      collectedFareTotal: collected.reduce((sum, r) => sum + Number(r.fare || 0), 0),
+      platformCommissionOnCollectedFares: collected.reduce((sum, r) => sum + Math.round(Number(r.fare || 0) * cfg.COMMISSION_RATE), 0),
+    };
+    const operationalFlags = [];
+    if (openSos.length) operationalFlags.push(`${openSos.length} open SOS alert(s) require human attention`);
+    if (pendingPayments.length) operationalFlags.push(`${pendingPayments.length} completed ride payment(s) await review or collection`);
+    if (pendingCommission) operationalFlags.push(`${pendingCommission} driver commission payment(s) await review`);
+    const unapprovedOnline = drivers.filter(d => d.online && (d.verificationStatus || 'pending') !== 'approved').length;
+    if (unapprovedOnline) operationalFlags.push(`${unapprovedOnline} unapproved driver(s) are marked online`);
+    return { generatedAt: nowIso(), counts, finance, operationalFlags };
+  }
+  route('POST', '/api/admin/ai/briefing', { role: 'admin' }, async () => {
+    const briefing = await adminAI.generate(adminAiSnapshot());
+    return { briefing };
+  });
+  route('POST', '/api/admin/ai/briefing/email', { role: 'admin' }, async () => {
+    const recipient = process.env.ADMIN_ALERT_EMAIL || '';
+    if (!recipient || !process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) {
+      throw new HttpError(503, 'Configure ADMIN_ALERT_EMAIL, RESEND_API_KEY and EMAIL_FROM on the backend to send admin email reports.');
+    }
+    const briefing = await adminAI.generate(adminAiSnapshot());
+    if (!briefing.enabled) throw new HttpError(503, 'Configure OPENAI_API_KEY to generate an AI briefing before emailing it.');
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const content = [`<p>${escapeHtml(briefing.summary)}</p>`,
+      '<h3>Priority items</h3><ul>' + briefing.priorities.map(p => `<li><b>${escapeHtml(p.severity.toUpperCase())} · ${escapeHtml(p.title)}</b> — ${escapeHtml(p.detail)}</li>`).join('') + '</ul>',
+      '<h3>Suggested human reviews</h3><ul>' + briefing.recommendations.map(x => `<li>${escapeHtml(x)}</li>`).join('') + '</ul>'].join('');
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [recipient], subject: 'PRYDER AI operations briefing', html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;padding:24px;color:#172033"><h2>PRYDER AI operations briefing</h2>${content}<p style="font-size:12px;color:#667085">AI recommendations are advisory only. Human approval remains required for payments, payouts, refunds, account enforcement and SOS resolution.</p></div>` }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw new HttpError(502, 'Admin briefing email could not be delivered.');
+    return { ok: true, recipient, generatedAt: briefing.generatedAt };
   });
 
   route('GET', '/api/admin/users', { role: 'admin' }, () => ({ users: db.users.map((u) => ({
@@ -1781,6 +1855,7 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) 
 
     db.sosAlerts.push(alert);
     store.save();
+    sendAdminNotificationEmail('Urgent SOS alert', 'A new SOS alert has been received. Open the authenticated PRYDER Control dashboard and respond using your safety procedures.').catch(error => console.warn('Admin SOS email failed:', error.message));
     if (ride) {
       const otherId = ride.riderId === user.id ? ride.driverId : ride.riderId;
       if (otherId) {
