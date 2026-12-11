@@ -168,6 +168,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> with _SubmitMixin<LoginScreen> {
   final _identity = TextEditingController();
+  bool _obscurePassword = true;
   final _password = TextEditingController();
 
   @override
@@ -200,8 +201,16 @@ class _LoginScreenState extends State<LoginScreen> with _SubmitMixin<LoginScreen
         ),
         TextFormField(
           controller: _password,
-          obscureText: true,
-          decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder()),
+          obscureText: _obscurePassword,
+          decoration: InputDecoration(
+            labelText: 'Password',
+            border: const OutlineInputBorder(),
+            suffixIcon: IconButton(
+              tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+              icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
+              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+            ),
+          ),
           validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
         ),
         Align(
