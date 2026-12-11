@@ -34,6 +34,7 @@ async function persistRide(ride) {
   store.save();
 }
   const supportAI = opts.supportAI || createSupportAI();
+  const earningOf = (fare) => Math.round(fare * (1 - cfg.COMMISSION_RATE));
   // Payment state is stored on each ride until the PostgreSQL migration is completed.
   for (const ride of db.rides) {
     ride.paymentMethod ||= 'cash';
@@ -300,7 +301,7 @@ async function persistRide(ride) {
   const findUser = (id) => id === '__admin__' ? adminUser : db.users.find((u) => u.id === id);
   const riderActiveRide = (uid) => db.rides.find((r) => r.riderId === uid && isActive(r));
   const driverActiveRide = (uid) => db.rides.find((r) => r.driverId === uid && isActive(r));
-  const earningOf = (fare) => Math.round(fare * (1 - cfg.COMMISSION_RATE));
+
   // Cash commission: on cash rides the driver collects the full fare and owes the platform its share.
   const commissionOf = (fare) => Math.max(0, Math.round(fare) - earningOf(fare));
   const owedOf = (u) => Math.max(0, Math.round(Number(u.commissionOwed) || 0));
