@@ -108,16 +108,16 @@ test('login works and wrong password is rejected', async () => {
   assert.equal((await api('GET', '/api/me', undefined, ok.body.token)).body.user.name, 'Sara Khan');
 });
 
-test('profiles can save gender and a validated profile photo', async () => {
+test('profiles keep registration gender unchanged and save a validated profile photo', async () => {
   const token = await signupRider('Profile Test');
   const photo = 'data:image/jpeg;base64,ZmFrZQ==';
   const saved = await api('POST', '/api/me/profile', { name: 'Profile Updated', gender: 'female', profilePhotoData: photo }, token);
   assert.equal(saved.status, 200);
   assert.equal(saved.body.user.name, 'Profile Updated');
-  assert.equal(saved.body.user.gender, 'female');
+  assert.equal(saved.body.user.gender, 'male');
   assert.equal(saved.body.user.profilePhotoData, photo);
   const me = await api('GET', '/api/me', undefined, token);
-  assert.equal(me.body.user.gender, 'female');
+  assert.equal(me.body.user.gender, 'male');
   assert.equal((await api('POST', '/api/me/profile', { profilePhotoData: 'not-an-image' }, token)).status, 400);
 });
 
@@ -367,8 +367,8 @@ test('driver receives one confirmation notification after JazzCash and Easypaisa
   assert.equal((await api('POST', '/api/devices', { token: deviceToken, platform: 'android' }, driver)).status, 200);
 
   for (const [paymentMethod, provider, reference] of [
-    ['easypaisa', 'Easypaisa', 'EP12345678'],
-    ['jazzcash', 'JazzCash', 'JC12345678'],
+    ['easypaisa', 'Easypaisa', 'EP12345679'],
+    ['jazzcash', 'JazzCash', 'JC12345679'],
   ]) {
     const rider = await signupRider(`${provider} Payment Rider`);
     const created = await api('POST', '/api/rides', {
