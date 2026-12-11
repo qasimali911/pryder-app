@@ -1154,11 +1154,6 @@ route('POST', '/api/admin/sos/:id/resolve', { role: 'admin' }, async ({ user, pa
 
  route('POST', '/api/me/profile', { auth: true }, async ({ user, body }) => {
     if (body.name !== undefined) user.name = v.cleanString(body.name, 'Name', 2, 60);
-    if (body.gender !== undefined) {
-      const gender = typeof body.gender === 'string' ? body.gender.toLowerCase() : '';
-      if (!['male', 'female'].includes(gender)) throw new HttpError(400, 'Choose male or female for your gender.');
-      user.gender = gender;
-    }
     if (body.profilePhotoData !== undefined) {
       const photo = body.profilePhotoData;
       if (photo === null || photo === '') user.profilePhotoData = null;

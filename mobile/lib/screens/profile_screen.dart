@@ -19,7 +19,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _name;
-  String? _gender;
   String? _photoData;
   bool _photoChanged = false;
   bool _saving = false;
@@ -30,7 +29,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     final user = appState.user!;
     _name = TextEditingController(text: user.name);
-    _gender = user.gender;
     _photoData = user.profilePhotoData;
   }
 
@@ -54,13 +52,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _save() async {
-    if (_name.text.trim().length < 2 || _gender == null) {
-      setState(() => _error = _gender == null ? 'Select your gender.' : 'Enter your full name.');
+    if (_name.text.trim().length < 2) {
+      setState(() => _error = 'Enter your full name.');
       return;
     }
     setState(() { _saving = true; _error = null; });
     try {
-      final updated = await Api.updateProfile(name: _name.text.trim(), gender: _gender!, profilePhotoData: _photoChanged ? _photoData : null);
+      final updated = await Api.updateProfile(name: _name.text.trim(), profilePhotoData: _photoChanged ? _photoData : null);
       appState.updateUser(updated);
       if (mounted) { showSnack(context, 'Profile updated successfully.'); Navigator.pop(context); }
     } on ApiException catch (e) {
@@ -94,7 +92,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 14),
         TextFormField(initialValue: user.phone, readOnly: true, decoration: const InputDecoration(labelText: 'Mobile number', border: OutlineInputBorder(), helperText: 'Contact support if you need to change your number.')),
         const SizedBox(height: 14),
-        DropdownButtonFormField<String>(value: _gender, decoration: const InputDecoration(labelText: 'Gender', border: OutlineInputBorder()), items: const [DropdownMenuItem(value: 'female', child: Text('Female')), DropdownMenuItem(value: 'male', child: Text('Male'))], onChanged: (v) => setState(() => _gender = v)),
+        _info('Gender', user.gender == null ? 'Not specified' : (user.gender == 'female' ? 'Female' : 'Male')),
+        const SizedBox(height: 4),
+        Text('Gender is fixed when you register. Contact support if it needs correction.', style: Theme.of(context).textTheme.bodySmall),
         if (user.isDriver) ...[
           const SizedBox(height: 20),
           Text('Driver details', style: Theme.of(context).textTheme.titleLarge),

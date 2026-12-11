@@ -168,9 +168,9 @@ class Api {
     await _request('POST', '/api/rides/$rideId/share/stop');
   }
 
-  static Future<AppUser> updateProfile({required String name, required String gender, String? profilePhotoData}) async {
+  static Future<AppUser> updateProfile({required String name, String? profilePhotoData}) async {
     final r = await _request('POST', '/api/me/profile', body: {
-      'name': name, 'gender': gender,
+      'name': name,
       if (profilePhotoData != null) 'profilePhotoData': profilePhotoData,
     });
     return AppUser.fromJson(r['user'] as Map<String, dynamic>);
