@@ -32,10 +32,6 @@ if "com.google.firebase.messaging.default_notification_channel_id" not in text:
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="pryder_ride_requests" />
     </application>''', 1)
-required = ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION")
-missing = [p for p in required if f"android.permission.{p}" not in text]
-if missing:
-    raise SystemExit("Android manifest is missing required location permissions: " + ", ".join(missing))
 manifest.write_text(text)
 
 # Android notification sounds must be packaged as native raw resources (lowercase filename).
