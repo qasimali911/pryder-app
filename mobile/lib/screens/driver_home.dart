@@ -664,6 +664,12 @@ class _DriverHomeState extends State<DriverHome> {
           const SizedBox(width: 10),
           Expanded(child: _earningTile('TOTAL EARNINGS', pkr(e.totalNet), '${e.totalRides} trips', Icons.account_balance_wallet_outlined)),
         ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _earningTile('PENDING PAYOUT', pkr(e.pendingPayout), '${e.pendingPayoutRides} collected rides', Icons.hourglass_bottom_rounded)),
+          const SizedBox(width: 10),
+          Expanded(child: _earningTile('PAID OUT', pkr(e.paidOut), '${e.paidOutRides} settled rides', Icons.check_circle_outline_rounded)),
+        ]),
       ],
       if (verified) ...[
         const SizedBox(height: 10),
