@@ -956,6 +956,7 @@ async function expireStaleRequests() {
     if (body.status === 'paid' && ride.paymentMethod !== 'cash' && !ride.paymentReference) {
       throw new HttpError(409, 'A wallet transaction reference is required before confirming payment');
     }
+    const wasAlreadyPaid = ride.paymentStatus === 'paid';
     ride.paymentStatus = body.status;
     ride.paymentConfirmedAt = body.status === 'paid' ? nowIso() : null;
     ride.paymentReviewedBy = body.status === 'paid' ? 'admin' : null;
@@ -969,6 +970,19 @@ async function expireStaleRequests() {
      }
 
      store.save();
+
+     // Notify the assigned driver only after an administrator verifies a wallet transfer.
+     // The money is collected by PRYDER's merchant account; driver settlement is separate.
+     if (body.status === 'paid' && !wasAlreadyPaid && ride.paymentMethod !== 'cash' && ride.driverId) {
+       const provider = ride.paymentMethod === 'jazzcash' ? 'JazzCash' : 'Easypaisa';
+       ping(ride.driverId, 'ride_update', ride.id);
+       notify(ride.driverId, {
+         title: 'Passenger payment confirmed',
+         body: `${provider} payment of PKR ${ride.fare} has been verified by PRYDER. Your driver earnings will be settled separately.`,
+         data: { type: 'payment_confirmed', rideId: ride.id },
+       });
+     }
+
      return { ok: true, paymentStatus: ride.paymentStatus, driverPayoutStatus: ride.driverPayoutStatus || 'not_applicable' };
   });
 
