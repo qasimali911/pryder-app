@@ -129,7 +129,28 @@ class PushService {
       if (!_listening) {
         _listening = true;
         // FCM shows nothing while the app is open: refresh so the screens (and local alerts) react.
-        FirebaseMessaging.onMessage.listen((_) => Realtime.instance.nudge());
+        FirebaseMessaging.onMessage.listen((message) {
+          Realtime.instance.nudge();
+          final type = message.data['type'];
+          if (type == 'new_request' || type == 'ride_update' ||
+              type == 'support_escalation' || type == 'payment_confirmed') {
+            final rideId = message.data['rideId']?.toString() ?? message.messageId ?? 'pryder-update';
+            final title = message.notification?.title ??
+                (type == 'new_request' ? 'New PRYDER ride request' :
+                 type == 'payment_confirmed' ? 'Passenger payment confirmed' : 'PRYDER ride update');
+            final body = message.notification?.body ??
+                (type == 'payment_confirmed'
+                    ? 'A passenger payment has been verified by PRYDER.'
+                    : type == 'new_request'
+                        ? 'A nearby rider is requesting a trip.'
+                        : 'There is an update to your PRYDER ride.');
+            if (type == 'new_request') {
+              showNewRide(rideId: rideId, title: title, body: body);
+            } else {
+              showRideStatus(rideId: rideId, title: title, body: body);
+            }
+          }
+        });
         FirebaseMessaging.onMessageOpenedApp.listen((_) => Realtime.instance.nudge());
         messaging.onTokenRefresh.listen((fresh) async {
           _token = fresh;
