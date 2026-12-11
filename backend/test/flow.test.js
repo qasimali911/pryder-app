@@ -595,8 +595,10 @@ test('manual Raast customer payment is verified by admin before driver payout', 
   const rideId = created.body.ride.id;
   const fare = created.body.ride.fare;
   assert.equal((await api('POST', `/api/rides/${rideId}/accept`, {}, driver)).status, 200);
+  const activeForRider = (await api('GET', '/api/rides/active', undefined, rider)).body.ride;
+  assert.ok(activeForRider.pin, 'rider receives the trip PIN after driver acceptance');
   assert.equal((await api('POST', `/api/rides/${rideId}/arrived`, {}, driver)).status, 200);
-  assert.equal((await api('POST', `/api/rides/${rideId}/start`, { pin: created.body.ride.pin }, driver)).status, 200);
+  assert.equal((await api('POST', `/api/rides/${rideId}/start`, { pin: activeForRider.pin }, driver)).status, 200);
   assert.equal((await api('POST', `/api/rides/${rideId}/complete`, {}, driver)).status, 200);
 
   const reference = 'RAAST12345678';
