@@ -584,3 +584,42 @@ test('ride chat accepts pictures, rejects bad ones, and removes them after the t
   // chat is closed once the trip is over
   assert.equal((await api('GET', url, undefined, trip.driver)).status, 409);
 });
+
+
+test('manual Raast customer payment is verified by admin before driver payout', async () => {
+  const rider = await signupRider('Raast Customer');
+  const driver = await signupDriver('bike', 'Raast Driver');
+  await api('POST', '/api/driver/status', { online: true, lat: SADDAR.lat, lng: SADDAR.lng }, driver);
+  const created = await api('POST', '/api/rides', { vehicleType: 'bike', pickup: SADDAR, dropoff: CLIFTON, paymentMethod: 'jazzcash' }, rider);
+  assert.equal(created.status, 201);
+  const rideId = created.body.ride.id;
+  const fare = created.body.ride.fare;
+  assert.equal((await api('POST', `/api/rides/${rideId}/accept`, {}, driver)).status, 200);
+  assert.equal((await api('POST', `/api/rides/${rideId}/arrived`, {}, driver)).status, 200);
+  assert.equal((await api('POST', `/api/rides/${rideId}/start`, { pin: created.body.ride.pin }, driver)).status, 200);
+  assert.equal((await api('POST', `/api/rides/${rideId}/complete`, {}, driver)).status, 200);
+
+  const reference = 'RAAST12345678';
+  const submitted = await api('POST', `/api/rides/${rideId}/payment-reference`, { reference }, rider);
+  assert.equal(submitted.status, 200);
+  assert.equal(submitted.body.paymentStatus, 'pending_review');
+  assert.equal((await api('GET', '/api/admin/rides', undefined, adminToken)).body.rides.find(r => r.id === rideId).paymentStatus, 'pending_review');
+
+  const verified = await api('POST', `/api/admin/rides/${rideId}/payment`, { status: 'paid', note: 'Verified in merchant account' }, adminToken);
+  assert.equal(verified.status, 200);
+  assert.equal(verified.body.driverPayoutStatus, 'pending');
+
+  const earnings = (await api('GET', '/api/driver/earnings', undefined, driver)).body;
+  assert.equal(earnings.payouts.pending, Math.round(fare * 0.95));
+  assert.equal(earnings.payouts.paid, 0);
+
+  const payout = await api('POST', `/api/admin/rides/${rideId}/payout`, { reference: 'DRVPAY123456' }, adminToken);
+  assert.equal(payout.status, 200);
+  assert.equal(payout.body.driverPayoutStatus, 'paid');
+  assert.equal(payout.body.amount, Math.round(fare * 0.95));
+  assert.equal((await api('POST', `/api/admin/rides/${rideId}/payout`, { reference: 'DRVPAY123456' }, adminToken)).status, 409);
+
+  const after = (await api('GET', '/api/driver/earnings', undefined, driver)).body;
+  assert.equal(after.payouts.pending, 0);
+  assert.equal(after.payouts.paid, Math.round(fare * 0.95));
+});
