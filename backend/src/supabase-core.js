@@ -95,6 +95,44 @@ function createSupabaseCoreRepository() {
       );
     },
 
+    async saveAdminAuditLog(entry) {
+      const row = {
+        id: entry.id,
+        admin_id: entry.adminId,
+        admin_username: entry.adminUsername,
+        action: entry.action,
+        target_type: entry.targetType,
+        target_id: entry.targetId || null,
+        summary: entry.summary,
+        reason: entry.reason || null,
+        metadata: entry.metadata || {},
+        created_at: entry.createdAt,
+      };
+      await check(await supabase.from('admin_audit_logs').insert(row));
+    },
+
+    async listAdminAuditLogs(limit = 100, before = null) {
+      let query = supabase
+        .from('admin_audit_logs')
+        .select('id,admin_id,admin_username,action,target_type,target_id,summary,reason,metadata,created_at')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (before) query = query.lt('created_at', before);
+      const rows = await check(await query);
+      return rows.map(row => ({
+        id: row.id,
+        adminId: row.admin_id,
+        adminUsername: row.admin_username,
+        action: row.action,
+        targetType: row.target_type,
+        targetId: row.target_id,
+        summary: row.summary,
+        reason: row.reason,
+        metadata: row.metadata || {},
+        createdAt: row.created_at,
+      }));
+    },
+
     async loadAll() {
       const [users, rides, sosAlerts] = await Promise.all([
         supabase.from('app_users').select('id,data'),
