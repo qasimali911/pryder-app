@@ -2290,6 +2290,7 @@ ping(ride.riderId, 'ride_update', ride.id);
             await persistAdminAudit(entry);
           } catch (auditError) {
             console.error('Admin activity log write failed:', auditError.message);
+            if (result && typeof result === 'object') result.auditLogWarning = true;
           }
         }
       }
