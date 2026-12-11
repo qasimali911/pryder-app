@@ -994,7 +994,7 @@ async function expireStaleRequests() {
       throw new HttpError(503, 'Configure ADMIN_ALERT_EMAIL, RESEND_API_KEY and EMAIL_FROM on the backend to send admin email reports.');
     }
     const briefing = await adminAI.generate(adminAiSnapshot());
-    if (!briefing.enabled) throw new HttpError(503, 'Configure OPENAI_API_KEY to generate an AI briefing before emailing it.');
+    if (!briefing.enabled) throw new HttpError(503, 'Configure GEMINI_API_KEY to generate an AI briefing before emailing it.');
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const content = [`<p>${escapeHtml(briefing.summary)}</p>`,
       '<h3>Priority items</h3><ul>' + briefing.priorities.map(p => `<li><b>${escapeHtml(p.severity.toUpperCase())} · ${escapeHtml(p.title)}</b> — ${escapeHtml(p.detail)}</li>`).join('') + '</ul>',
