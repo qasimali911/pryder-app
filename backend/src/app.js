@@ -790,10 +790,11 @@ async function expireStaleRequests() {
   }
   async function notifyHumanSupport(chat) {
     const tokens = (process.env.ADMIN_FCM_TOKENS || '').split(',').map(t => t.trim()).filter(Boolean);
-    if (!push.enabled || !tokens.length) return;
     const title = chat.priority === 'urgent' ? 'PRYDER urgent safety alert' : 'PRYDER support needs you';
     const body = `${chat.priority === 'urgent' ? 'URGENT · ' : ''}${chat.userRole}: ${chat.subject}`.slice(0, 160);
-    await Promise.all(tokens.map(token => push.send(token, { title, body, data: { type: 'support_escalation', chatId: chat.id, priority: chat.priority || 'normal' } })));
+    if (push.enabled && tokens.length) {
+      await Promise.all(tokens.map(token => push.send(token, { title, body, data: { type: 'support_escalation', chatId: chat.id, priority: chat.priority || 'normal' } })));
+    }
     sendAdminNotificationEmail(title, `${chat.priority || 'normal'} priority support conversation needs human review. Open the dashboard Support inbox.`).catch(error => console.warn('Admin support email failed:', error.message));
   }
   async function supportMessage(chat, user, text) {
