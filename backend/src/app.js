@@ -27,6 +27,53 @@ function createApp(store, opts = {}) {
   db.passwordRecoveryEvents ||= [];
   const supportRepository = opts.supportRepository || null;
 const coreRepository = opts.coreRepository || null;
+
+  db.adminAuditLogs ||= [];
+  function adminAuditEntry(pathname, params, body, user, result) {
+    let action, targetType, targetId = params.id || null, summary, metadata = {};
+    if (pathname.startsWith('/api/admin/rides/') && pathname.endsWith('/payment')) {
+      action = `ride.payment.${body.status}`; targetType = 'ride';
+      summary = `Ride payment marked ${body.status}.`; metadata = { status: body.status };
+    } else if (pathname.startsWith('/api/admin/rides/') && pathname.endsWith('/payout')) {
+      action = 'driver.payout.recorded'; targetType = 'ride';
+      summary = 'Driver payout recorded.'; metadata = { amount: Number(result?.amount || 0), currency: 'PKR' };
+    } else if (pathname.includes('/commission-payments/')) {
+      action = `driver.commission_payment.${body.status}`; targetType = 'driver_commission_payment';
+      targetId = params.pid || null; summary = `Driver commission payment ${body.status}.`;
+      metadata = { status: body.status, driverId: params.id };
+    } else if (pathname.startsWith('/api/admin/drivers/') && pathname.endsWith('/commission-settle')) {
+      action = 'driver.commission_settlement.recorded'; targetType = 'driver';
+      summary = 'Manual driver commission settlement recorded.';
+      metadata = { amount: Number(body.amount || 0), currency: 'PKR' };
+    } else if (pathname.startsWith('/api/admin/drivers/') && pathname.endsWith('/verification')) {
+      action = `driver.verification.${body.status}`; targetType = 'driver';
+      summary = `Driver verification status changed to ${body.status}.`;
+      metadata = { status: body.status };
+    } else if (pathname.startsWith('/api/admin/sos/') && pathname.endsWith('/resolve')) {
+      action = 'sos.resolved'; targetType = 'sos_alert';
+      summary = 'SOS alert marked resolved.';
+    } else if (pathname.startsWith('/api/admin/support/chats/') && pathname.endsWith('/messages')) {
+      action = 'support.reply_sent'; targetType = 'support_conversation';
+      summary = 'Admin sent a support reply.';
+    } else if (pathname.startsWith('/api/admin/support/chats/') && pathname.endsWith('/close')) {
+      action = 'support.conversation_closed'; targetType = 'support_conversation';
+      summary = 'Support conversation closed.';
+    } else {
+      return null;
+    }
+    const reason = typeof body.note === 'string' ? body.note.trim().slice(0, 240) : '';
+    return {
+      id: crypto.randomUUID(), adminId: user.id, adminUsername: user.username || 'admin',
+      action, targetType, targetId, summary, reason: reason || null, metadata,
+      createdAt: nowIso(),
+    };
+  }
+  async function persistAdminAudit(entry) {
+    if (!entry) return;
+    db.adminAuditLogs.unshift(entry);
+    if (db.adminAuditLogs.length > 500) db.adminAuditLogs.length = 500;
+    if (coreRepository?.saveAdminAuditLog) await coreRepository.saveAdminAuditLog(entry);
+  }
 async function persistRide(ride) {
   if (coreRepository) {
     await coreRepository.saveRide(ride);
@@ -859,6 +906,15 @@ async function expireStaleRequests() {
     if (!chat) throw new HttpError(404, 'Support conversation not found');
     chat.status = 'closed'; chat.needsHuman = false; chat.updatedAt = nowIso(); await persistSupportChat(chat); ping(chat.userId, 'support_update');
     return { chat: publicSupportChat(chat) };
+  });
+
+  route('GET', '/api/admin/audit-logs', { role: 'admin' }, async ({ query }) => {
+    const limit = Math.max(1, Math.min(200, Number.parseInt(query.limit || '100', 10) || 100));
+    const before = typeof query.before === 'string' && !Number.isNaN(Date.parse(query.before)) ? query.before : null;
+    const logs = coreRepository?.listAdminAuditLogs
+      ? await coreRepository.listAdminAuditLogs(limit, before)
+      : db.adminAuditLogs.filter(entry => !before || Date.parse(entry.createdAt) < Date.parse(before)).slice(0, limit);
+    return { logs, hasMore: logs.length === limit };
   });
 
   route('GET', '/api/admin/overview', { role: 'admin' }, () => {
@@ -2225,6 +2281,18 @@ ping(ride.riderId, 'ride_update', ride.id);
       const body = req.method === 'POST' ? await readBody(req) : {};
       const ctx = { user, params, query: Object.fromEntries(url.searchParams), body, status: 200 };
       const result = await matched.handler(ctx);
+      if (matched.role === 'admin' && req.method === 'POST' &&
+          !url.pathname.startsWith('/api/admin/login') &&
+          !url.pathname.startsWith('/api/admin/ai/')) {
+        const entry = adminAuditEntry(url.pathname, params, body, user, result);
+        if (entry) {
+          try {
+            await persistAdminAudit(entry);
+          } catch (auditError) {
+            console.error('Admin activity log write failed:', auditError.message);
+          }
+        }
+      }
       send(ctx.status, result);
     } catch (err) {
       if (err instanceof HttpError) return send(err.status, { error: err.message });
