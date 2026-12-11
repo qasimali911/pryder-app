@@ -220,7 +220,80 @@ class _LoginScreenState extends State<LoginScreen> with _SubmitMixin<LoginScreen
             child: const Text('Forgot password?'),
           ),
         ),
+        Column(
+          children: [
+            const Divider(height: 28),
+            const Text("New to PRYDER?"),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.person_add_alt_1),
+                label: const Text('Create an account'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const RegistrationRoleScreen()),
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
+    );
+  }
+}
+
+/// Lets a new user choose which type of PRYDER account to create.
+class RegistrationRoleScreen extends StatelessWidget {
+  const RegistrationRoleScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Create your PRYDER account')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text('How would you like to use PRYDER?',
+                style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            const Text('Choose the account type that matches you.'),
+            const SizedBox(height: 20),
+            Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                leading: Icon(Icons.person_pin_circle,
+                    size: 38, color: Theme.of(context).colorScheme.primary),
+                title: const Text('Register as a rider',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Book rides with PRYDER.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const RiderSignupScreen()),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                leading: Icon(Icons.drive_eta,
+                    size: 38, color: Theme.of(context).colorScheme.primary),
+                title: const Text('Register as a driver',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Drive and earn with PRYDER.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const DriverTypeScreen()),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
