@@ -15,10 +15,18 @@ let server;
 let base;
 let phoneCounter = 0;
 let adminToken;
+const pushMessages = [];
 const TEST_DOC = 'data:image/png;base64,aGVsbG8=';
 
 test.before(async () => {
-  server = http.createServer(createApp(new Store(':memory:'), { geo: createOfflineGeo(), adminUsername: 'testadmin', adminPassword: 'a-very-long-test-password' }));
+  const push = {
+    enabled: true,
+    async send(token, message) {
+      pushMessages.push({ token, ...message });
+      return 'ok';
+    },
+  };
+  server = http.createServer(createApp(new Store(':memory:'), { geo: createOfflineGeo(), push, adminUsername: 'testadmin', adminPassword: 'a-very-long-test-password' }));
   await new Promise((r) => server.listen(0, r));
   base = `http://127.0.0.1:${server.address().port}`;
   adminToken = (await api('POST', '/api/admin/login', { username: 'testadmin', password: 'a-very-long-test-password' })).body.token;
@@ -100,16 +108,16 @@ test('login works and wrong password is rejected', async () => {
   assert.equal((await api('GET', '/api/me', undefined, ok.body.token)).body.user.name, 'Sara Khan');
 });
 
-test('profiles can save gender and a validated profile photo', async () => {
+test('profiles keep registration gender unchanged and save a validated profile photo', async () => {
   const token = await signupRider('Profile Test');
   const photo = 'data:image/jpeg;base64,ZmFrZQ==';
   const saved = await api('POST', '/api/me/profile', { name: 'Profile Updated', gender: 'female', profilePhotoData: photo }, token);
   assert.equal(saved.status, 200);
   assert.equal(saved.body.user.name, 'Profile Updated');
-  assert.equal(saved.body.user.gender, 'female');
+  assert.equal(saved.body.user.gender, 'male');
   assert.equal(saved.body.user.profilePhotoData, photo);
   const me = await api('GET', '/api/me', undefined, token);
-  assert.equal(me.body.user.gender, 'female');
+  assert.equal(me.body.user.gender, 'male');
   assert.equal((await api('POST', '/api/me/profile', { profilePhotoData: 'not-an-image' }, token)).status, 400);
 });
 
@@ -352,6 +360,44 @@ test('wallet payment reference is captured only after a completed ride', async (
   assert.equal(after.body.ride.paymentReference, 'JC12345678');
 });
 
+test('driver receives one confirmation notification after JazzCash and Easypaisa payments are verified', async () => {
+  pushMessages.length = 0;
+  const driver = await signupDriver('car', 'Payment Driver');
+  const deviceToken = 'test-fcm-token-driver-12345678901234567890';
+  assert.equal((await api('POST', '/api/devices', { token: deviceToken, platform: 'android' }, driver)).status, 200);
+
+  for (const [paymentMethod, provider, reference] of [
+    ['easypaisa', 'Easypaisa', 'EP12345679'],
+    ['jazzcash', 'JazzCash', 'JC12345679'],
+  ]) {
+    const rider = await signupRider(`${provider} Payment Rider`);
+    const created = await api('POST', '/api/rides', {
+      vehicleType: 'car', pickup: SADDAR, dropoff: CLIFTON, paymentMethod,
+    }, rider);
+    const rideId = created.body.ride.id;
+    await api('POST', '/api/driver/status', { online: true, lat: SADDAR.lat, lng: SADDAR.lng }, driver);
+    assert.equal((await api('POST', `/api/rides/${rideId}/accept`, {}, driver)).status, 200);
+    assert.equal((await api('POST', `/api/rides/${rideId}/arrived`, {}, driver)).status, 200);
+    const active = (await api('GET', `/api/rides/${rideId}`, undefined, rider)).body.ride;
+    assert.equal((await api('POST', `/api/rides/${rideId}/start`, { pin: active.pin }, driver)).status, 200);
+    assert.equal((await api('POST', `/api/rides/${rideId}/complete`, {}, driver)).status, 200);
+    assert.equal((await api('POST', `/api/rides/${rideId}/payment-reference`, { reference }, rider)).status, 200);
+
+    const confirmed = await api('POST', `/api/admin/rides/${rideId}/payment`, { status: 'paid' }, adminToken);
+    assert.equal(confirmed.status, 200);
+    const alert = pushMessages.find((message) =>
+      message.token === deviceToken && message.data?.type === 'payment_confirmed' && message.data?.rideId === rideId);
+    assert.ok(alert, `${provider} confirmation must notify the assigned driver`);
+    assert.equal(alert.title, 'Passenger payment confirmed');
+    assert.match(alert.body, new RegExp(`${provider} payment of PKR`));
+    assert.match(alert.body, /settled separately/);
+
+    // Repeated admin saves must not send duplicate success alerts.
+    assert.equal((await api('POST', `/api/admin/rides/${rideId}/payment`, { status: 'paid' }, adminToken)).status, 200);
+    assert.equal(pushMessages.filter((message) =>
+      message.token === deviceToken && message.data?.type === 'payment_confirmed' && message.data?.rideId === rideId).length, 1);
+  }
+});
 test('driver and rider can negotiate a fare and only an accepted offer changes the fare', async () => {
   const rider = await signupRider('Fare Rider');
   const driver = await signupDriver('car', 'Fare Driver');
