@@ -389,17 +389,26 @@ class Earnings {
   final int totalRides;
   final int totalNet;
   final Commission commission;
-  const Earnings(this.todayRides, this.todayNet, this.totalRides, this.totalNet, [this.commission = const Commission()]);
+  final int pendingPayout;
+  final int paidOut;
+  final int pendingPayoutRides;
+  final int paidOutRides;
+  const Earnings(this.todayRides, this.todayNet, this.totalRides, this.totalNet, [this.commission = const Commission(), this.pendingPayout = 0, this.paidOut = 0, this.pendingPayoutRides = 0, this.paidOutRides = 0]);
 
   factory Earnings.fromJson(Map<String, dynamic> j) {
     final t = j['today'] as Map<String, dynamic>;
     final all = j['total'] as Map<String, dynamic>;
+    final payouts = (j['payouts'] as Map<String, dynamic>?) ?? const <String, dynamic>{};
     return Earnings(
       (t['rides'] as num).toInt(),
       (t['net'] as num).toInt(),
       (all['rides'] as num).toInt(),
       (all['net'] as num).toInt(),
       Commission.fromJson(j['commission'] as Map<String, dynamic>?),
+      ((payouts['pending'] ?? 0) as num).toInt(),
+      ((payouts['paid'] ?? 0) as num).toInt(),
+      ((payouts['pendingRides'] ?? 0) as num).toInt(),
+      ((payouts['paidRides'] ?? 0) as num).toInt(),
     );
   }
 }

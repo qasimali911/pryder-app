@@ -25,6 +25,10 @@ import 'ride_call_screen.dart';
 import 'place_picker.dart';
 import 'switch_mode.dart';
 
+// Merchant Raast QR decoded from the BASIT Shop QR supplied for PRYDER Phase 1.
+const String _basitShopRaastQrPngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAcgAAAHIAQAAAADi2kdHAAADkUlEQVR42u1cS5IsRwiTHL7/leUFiKS981tRYXXM9Cer2EAAQkBR+MPXX4hkJCMZyUhG8v8q+TcAsL4LAKj6Y/+EKPbV/lZ3Rrdn7WnTgShrAmg7jmkJ7juj28v2BMv/IPq7bNQ+9QnbptHtFySpZzlRoiiBEmTnjG4/4J9wXmRnSkAEK2W2Y0rR7VfsKYddtYc6AosVe/WuRLfnJUmSD+0Yx/qd5bHguzO6Peyf2gmUDW0NkXxKQfvO6PaiJIWpKx1fq/TkS6ouSqFXs0S3h+25yIT3UbSCXoXiG+tydHvYP2FIW/9zje2d7cIqcoHhh07bc3kmtBi+Z1D+sIHR7W1JgsJCuJUkizASUaQCmh5S+L77+LbCKNXhtH1Q5I8nuyaNbu/nTw6L8I60QrDD71g0uj0rWXYSAKms1pmzuQOB5oc0dUx0e5gfEsQiEQrGtuUkQdNdecRRdHsdDznQEmp+j90RXbZtYBTdHsdDr0ttHCT3VVSOqaHqx0Wj27v2NAdkYkjDDrn05DpJvXKdT7Dnye1Prd7Z5gT53Dm6vSspgjYnsFFRJVIU/C0UHP+8758mhega1NZ0eH0dFzXdEN0ezp9yiMUa4xNAJ805njAc3d6tV9TVyYwPzUyCJp/KsCh8331+yHazQTeuhWf7GgQr8ybX8+fv5PvPqMlqar8sm/x5nB8CBUkASVDF8alAkDhzuX2Y/HkbD9VIpvcbUAPUY0Xopy3q1Zbo9q5/Uu2TKlCkRj0Ea6qa0NAMwUPn8VA3TzSMUM+V9B4L3XF52Ci6PRxvh2+fXbL6nLHqh46m/xLdHpbsbEn3rAVVV7vqToFqHCRR8c8P1J/N3hKeFMIrYUgvPTDzYF+It4/E1RQoZdl/j1PXalJ0e71eeU2xDrx847euUeaO5M/zfELF0pnQ5BpZ0KpA+QY2o9vD+ZMFe0wA9Rh1U0aeKuKLudHt5Xi7JhBE/vinZvwWIvfCYHR7156g5w/M5ml2ydjVqI3J9FcOS85q2do1etN9mPXAPXkbvu8D+HaRCqYM3nr2boiKwUN3JSHNiHSzQT0VX+v1a8H+96qi27v5c56D8X7MfMKidpHnJ3wGD2HvaM/hzqs9FBY89DlJdi0q27Anwqo0Tf/zU5IaIOTOWBefLlCj2/P1yjwboRuf75GpDraz6DDPs4luz+Pbef85NK4d7w2+Pe6f0VAkIxnJSEYykv/p9Q+zlz+AnRqiIwAAAABJRU5ErkJggg==';
+const String _basitShopTillId = '985156678';
+
 class RiderHome extends StatefulWidget {
   const RiderHome({super.key});
 
@@ -742,24 +746,44 @@ class _RiderHomeState extends State<RiderHome> {
                   const SizedBox(height: 4),
                   Text(pkr(ride.fare), style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
-                  Text('Payment status: ${_paymentReferenceSubmitted ? 'pending admin review' : ride.paymentStatus.replaceAll('_', ' ')}'),
-                  if (ride.paymentMethod != 'cash' && ride.paymentStatus != 'paid' && !_paymentReferenceSubmitted) ...[
-                    const SizedBox(height: 8),
-                    Text(ride.paymentAccount?.isNotEmpty == true
-                        ? 'Transfer only PKR ${ride.fare} to ${ride.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'} account ${ride.paymentAccount}${ride.paymentAccountName?.isNotEmpty == true ? ' (${ride.paymentAccountName})' : ''}. This is a manual wallet transfer, not an automatic gateway payment.'
-                        : 'The business ${ride.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'} receiving account has not been configured. Do not send money. Contact support.',
-                      style: const TextStyle(fontWeight: FontWeight.w500)),
-                    const SizedBox(height: 8),
-                    TextField(controller: _paymentReferenceController, decoration: const InputDecoration(labelText: 'Wallet transaction reference', border: OutlineInputBorder())),
+                  Text('Payment status: ${_paymentReferenceSubmitted || ride.paymentStatus == 'pending_review' ? 'pending admin review' : ride.paymentStatus.replaceAll('_', ' ')}'),
+                  if (ride.paymentMethod != 'cash' && ride.paymentStatus != 'paid' && ride.paymentStatus != 'pending_review' && !_paymentReferenceSubmitted) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        const Text('Pay PRYDER · BASIT Shop', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        const SizedBox(height: 4),
+                        const Text('Scan this Raast merchant QR from your JazzCash app. Easypaisa users may use it only if their app supports Raast merchant QR scanning.'),
+                        const SizedBox(height: 10),
+                        Center(child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                          child: Image.memory(base64Decode(_basitShopRaastQrPngBase64), width: 220, height: 220, fit: BoxFit.contain, gaplessPlayback: true),
+                        )),
+                        const SizedBox(height: 10),
+                        const Center(child: Text('BASIT Shop · Raast', style: TextStyle(fontWeight: FontWeight.w700))),
+                        Center(child: SelectableText('Till ID: $_basitShopTillId', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+                        const SizedBox(height: 6),
+                        Text('Transfer exactly ${pkr(ride.fare)}. Add the ride ID or PRYDER as the payment note if your wallet allows it.', textAlign: TextAlign.center),
+                        if (ride.paymentMethod == 'jazzcash') const Padding(padding: EdgeInsets.only(top: 6), child: Text('JazzCash alternative: dial *786*10# and enter the Till ID.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
+                        if (ride.paymentMethod == 'easypaisa') const Padding(padding: EdgeInsets.only(top: 6), child: Text('If Easypaisa cannot scan this Raast QR, do not send the payment using a different account. Contact PRYDER support for an approved Easypaisa route.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
+                      ]),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(controller: _paymentReferenceController, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Wallet transaction reference / TID', helperText: 'Enter the transaction ID shown after successful payment.', border: OutlineInputBorder())),
                     const SizedBox(height: 8),
                     FilledButton.tonal(onPressed: () async {
                       try {
                         await Api.submitPaymentReference(ride.id, _paymentReferenceController.text.trim());
                         if (mounted) setState(() => _paymentReferenceSubmitted = true);
-                        if (mounted) showSnack(context, 'Reference submitted for admin review');
+                        if (mounted) showSnack(context, 'Reference submitted. Your payment is pending admin verification.');
                       } on ApiException catch (e) { if (mounted) showSnack(context, e.message); }
-                    }, child: const Text('Submit transaction reference')),
+                    }, child: const Text('Submit payment reference')),
                   ],
+                  if (ride.paymentStatus == 'pending_review' || _paymentReferenceSubmitted) const Padding(padding: EdgeInsets.only(top: 10), child: Text('Your transaction reference has been submitted. PRYDER will confirm your payment after checking the merchant account.', style: TextStyle(fontWeight: FontWeight.w600))),
+                  if (ride.paymentStatus == 'rejected') const Padding(padding: EdgeInsets.only(top: 10), child: Text('We could not verify the previous payment reference. Please check the transaction ID and submit it again.', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600))),
                 ],
               ),
             ),
