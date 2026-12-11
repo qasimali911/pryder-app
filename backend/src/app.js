@@ -40,6 +40,8 @@ async function persistRide(ride) {
     ride.paymentStatus ||= ride.status === 'completed' ? 'due' : 'unpaid';
     ride.paymentReference ??= null;
     ride.paymentConfirmedAt ??= null;
+    ride.driverPayoutStatus ??= ride.paymentMethod === 'cash' ? 'not_applicable' : ride.paymentStatus === 'paid' ? 'pending' : 'awaiting_collection';
+    ride.driverPayoutAmount ??= ride.paymentMethod === 'cash' ? 0 : earningOf(ride.fare);
   }
   const otpTickets = new Map();
   const otpStarts = new Map();
@@ -942,7 +944,7 @@ async function expireStaleRequests() {
 
   route('GET', '/api/admin/rides', { role: 'admin' }, () => ({ rides: [...db.rides].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map((r) => {
     const rider = findUser(r.riderId); const driver = r.driverId ? findUser(r.driverId) : null;
-    return { id: r.id, status: r.status, vehicleType: r.vehicleType, pickup: r.pickup?.name || '', dropoff: r.dropoff?.name || '', fare: r.fare, paymentMethod: r.paymentMethod || 'cash', paymentStatus: r.paymentStatus || 'unpaid', paymentReference: r.paymentReference || null, paymentConfirmedAt: r.paymentConfirmedAt || null, createdAt: r.createdAt, completedAt: r.completedAt || null, riderName: rider?.name || 'Unknown', riderPhone: rider?.phone || '', driverName: driver?.name || '', driverPhone: driver?.phone || '' };
+    return { id: r.id, status: r.status, vehicleType: r.vehicleType, pickup: r.pickup?.name || '', dropoff: r.dropoff?.name || '', fare: r.fare, paymentMethod: r.paymentMethod || 'cash', paymentStatus: r.paymentStatus || 'unpaid', paymentReference: r.paymentReference || null, paymentConfirmedAt: r.paymentConfirmedAt || null, driverPayoutStatus: r.driverPayoutStatus || (r.paymentMethod === 'cash' ? 'not_applicable' : 'awaiting_collection'), driverPayoutAmount: r.driverPayoutAmount || earningOf(r.fare), driverPayoutReference: r.driverPayoutReference || null, driverPayoutPaidAt: r.driverPayoutPaidAt || null, createdAt: r.createdAt, completedAt: r.completedAt || null, riderName: rider?.name || 'Unknown', riderPhone: rider?.phone || '', driverName: driver?.name || '', driverPhone: driver?.phone || '' };
   }) }));
 
   route('POST', '/api/admin/rides/:id/payment', { role: 'admin' }, async ({ params, body }) => {
@@ -957,12 +959,37 @@ async function expireStaleRequests() {
     ride.paymentConfirmedAt = body.status === 'paid' ? nowIso() : null;
     ride.paymentReviewedBy = body.status === 'paid' ? 'admin' : null;
     ride.paymentReviewNote = typeof body.note === 'string' ? body.note.trim().slice(0, 240) : '';
+    if (ride.paymentMethod !== 'cash') {
+      ride.driverPayoutAmount = body.status === 'paid' ? earningOf(ride.fare) : 0;
+      ride.driverPayoutStatus = body.status === 'paid' ? 'pending' : 'awaiting_collection';
+    }
     if (coreRepository) {
        await coreRepository.saveRide(ride);
      }
 
      store.save();
-     return { ok: true, paymentStatus: ride.paymentStatus };
+     return { ok: true, paymentStatus: ride.paymentStatus, driverPayoutStatus: ride.driverPayoutStatus || 'not_applicable' };
+  });
+
+  route('POST', '/api/admin/rides/:id/payout', { role: 'admin' }, async ({ params, body }) => {
+    const ride = db.rides.find((r) => r.id === params.id);
+    if (!ride) throw new HttpError(404, 'Ride not found');
+    if (ride.status !== 'completed' || ride.paymentMethod === 'cash' || ride.paymentStatus !== 'paid') throw new HttpError(409, 'Only collected, non-cash rides can be paid out to a driver');
+    if (!ride.driverId) throw new HttpError(409, 'This ride has no assigned driver');
+    if (ride.driverPayoutStatus === 'paid') throw new HttpError(409, 'Driver payout has already been recorded');
+    const reference = typeof body.reference === 'string' ? body.reference.trim() : '';
+    if (!/^[A-Za-z0-9-]{6,80}$/.test(reference)) throw new HttpError(400, 'Enter the payout transaction reference (6–80 letters or numbers)');
+    const duplicate = db.rides.find((r) => r.id !== ride.id && r.driverPayoutReference && r.driverPayoutReference.toLowerCase() === reference.toLowerCase());
+    if (duplicate) throw new HttpError(409, 'This payout reference has already been used');
+    ride.driverPayoutStatus = 'paid';
+    ride.driverPayoutAmount = earningOf(ride.fare);
+    ride.driverPayoutReference = reference;
+    ride.driverPayoutPaidAt = nowIso();
+    ride.driverPayoutReviewedBy = 'admin';
+    if (coreRepository) await coreRepository.saveRide(ride);
+    store.save();
+    ping(ride.driverId, 'ride_update', ride.id);
+    return { ok: true, driverPayoutStatus: ride.driverPayoutStatus, amount: ride.driverPayoutAmount };
   });
 
   // Commission owed by drivers for cash rides.
@@ -1436,6 +1463,8 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
     if (ride.paymentStatus === 'paid') throw new HttpError(409, 'This ride is already marked paid');
     const reference = typeof body.reference === 'string' ? body.reference.trim() : '';
     if (!/^[A-Za-z0-9-]{6,80}$/.test(reference)) throw new HttpError(400, 'Enter a valid wallet transaction reference (6–80 letters or numbers)');
+    const duplicate = db.rides.find((r) => r.id !== ride.id && r.paymentReference && r.paymentStatus !== 'rejected' && r.paymentReference.toLowerCase() === reference.toLowerCase());
+    if (duplicate) throw new HttpError(409, 'This transaction reference has already been submitted for another ride');
     ride.paymentReference = reference;
     ride.paymentStatus = 'pending_review';
     if (coreRepository) {
@@ -1925,7 +1954,16 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
       gross: list.reduce((s, r) => s + r.fare, 0),
       net: list.reduce((s, r) => s + earningOf(r.fare), 0),
     });
-    return { today: sum(done.filter((r) => pktDay(r.completedAt) === today)), total: sum(done), commission: commissionSummary(user) };
+    const collectedWallet = done.filter((r) => r.paymentMethod !== 'cash' && r.paymentStatus === 'paid');
+    const pendingPayout = collectedWallet.filter((r) => r.driverPayoutStatus !== 'paid');
+    const paidOut = collectedWallet.filter((r) => r.driverPayoutStatus === 'paid');
+    const payoutValue = (list) => list.reduce((s, r) => s + earningOf(r.fare), 0);
+    return {
+      today: sum(done.filter((r) => pktDay(r.completedAt) === today)),
+      total: sum(done),
+      payouts: { pending: payoutValue(pendingPayout), paid: payoutValue(paidOut), pendingRides: pendingPayout.length, paidRides: paidOut.length },
+      commission: commissionSummary(user),
+    };
   });
 
   // A driver does not want a request: hide it from them for good, other drivers still see it.
