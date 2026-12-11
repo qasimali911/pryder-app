@@ -20,6 +20,7 @@ test('admin dashboard is served and admin APIs are protected', async () => {
   const page = await fetch(base + '/admin'); assert.equal(page.status, 200); assert.match(await page.text(), /CONTROL/);
   assert.equal((await api('GET', '/api/admin/overview')).status, 401);
   assert.equal((await api('GET', '/api/admin/monitoring')).status, 401);
+  assert.equal((await api('GET', '/api/admin/audit-logs')).status, 401);
   assert.equal((await api('POST', '/api/admin/login', { username: 'opsadmin', password: 'wrong-password' })).status, 401);
   const login = await api('POST', '/api/admin/login', { username: 'opsadmin', password: 'a-very-long-test-password' });
   assert.equal(login.status, 200); assert.equal(login.body.admin.role, 'admin');
@@ -72,6 +73,14 @@ test('admin dashboard is served and admin APIs are protected', async () => {
   const resolved = await api('POST', `/api/admin/sos/${sos.body.alertId}/resolve`, { note: 'Test resolved' }, login.body.token);
   assert.equal(resolved.status, 200);
   assert.equal(resolved.body.alert.status, 'resolved');
+  const audit = await api('GET', '/api/admin/audit-logs', undefined, login.body.token);
+  assert.equal(audit.status, 200);
+  const sosAudit = audit.body.logs.find(entry => entry.action === 'sos.resolved');
+  assert.ok(sosAudit, 'successful SOS resolution is recorded');
+  assert.equal(sosAudit.adminUsername, 'opsadmin');
+  assert.equal(sosAudit.targetId, sos.body.alertId);
+  assert.equal(sosAudit.reason, 'Test resolved');
+  assert.equal('message' in sosAudit, false, 'audit record does not contain support or SOS message content');
   assert.equal((await api('GET', '/api/auth/otp/config')).body.enabled, false);
   assert.equal((await api('POST', '/api/auth/otp/start', { phone: '03001234569' })).status, 503);
 });
