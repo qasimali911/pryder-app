@@ -167,12 +167,13 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> with _SubmitMixin<LoginScreen> {
-  final _phone = TextEditingController();
+  final _identity = TextEditingController();
+  bool _obscurePassword = true;
   final _password = TextEditingController();
 
   @override
   void dispose() {
-    _phone.dispose();
+    _identity.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -185,23 +186,97 @@ class _LoginScreenState extends State<LoginScreen> with _SubmitMixin<LoginScreen
       loading: loading,
       error: error,
       buttonLabel: 'Log in',
-      onSubmit: () => submit((_) => Api.login(_phone.text, _password.text)),
+      onSubmit: () => submit((_) => Api.login(_identity.text.trim(), _password.text)),
       fields: [
         TextFormField(
-          controller: _phone,
-          keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(labelText: 'Mobile number', border: OutlineInputBorder()),
-          validator: _validatePhone,
+          controller: _identity,
+          keyboardType: TextInputType.text,
+          decoration: const InputDecoration(labelText: 'Mobile number or CNIC number', hintText: '0300 1234567 or 12345-1234567-1', border: OutlineInputBorder()),
+          validator: (value) {
+            final raw = (value ?? '').trim();
+            final digits = raw.replaceAll(RegExp(r'[\s-]'), '');
+            if (RegExp(r'^\d{13}$').hasMatch(digits)) return null;
+            return _validatePhone(raw);
+          },
         ),
         TextFormField(
           controller: _password,
-          obscureText: true,
-          decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder()),
+          obscureText: _obscurePassword,
+          decoration: InputDecoration(
+            labelText: 'Password',
+            border: const OutlineInputBorder(),
+            suffixIcon: IconButton(
+              tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+              icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
+              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+            ),
+          ),
           validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+            child: const Text('Forgot password?'),
+          ),
         ),
       ],
     );
   }
+}
+
+class ForgotPasswordScreen extends StatefulWidget {
+  const ForgotPasswordScreen({super.key});
+  @override
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  final _email = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  bool _busy = false;
+  bool _sent = false;
+  String? _error;
+  @override
+  void dispose() { _email.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Reset password')),
+    body: SafeArea(child: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(20), children: [
+      Text(_sent
+        ? 'If this verified email is registered, PRYDER has sent a password-reset link. Open your email and follow the instructions to create a new password.'
+        : 'Enter the email address you added to your PRYDER account. We will email you a secure password-reset link. You must verify your email before it can be used for recovery.',
+        style: Theme.of(context).textTheme.bodyLarge),
+      const SizedBox(height: 18),
+      if (!_sent) TextFormField(
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        autocorrect: false,
+        decoration: const InputDecoration(labelText: 'Registered email address', border: OutlineInputBorder()),
+        validator: (v) {
+          final value = (v ?? '').trim();
+          return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value) ? null : 'Enter a valid email address';
+        },
+      ),
+      if (_error != null) ...[const SizedBox(height: 10), ErrorText(_error)],
+      const SizedBox(height: 14),
+      if (!_sent) FilledButton(
+        onPressed: _busy ? null : () async {
+          if (!_formKey.currentState!.validate()) return;
+          setState(() { _busy = true; _error = null; });
+          try {
+            await Api.startPasswordRecovery(_email.text.trim());
+            if (mounted) setState(() => _sent = true);
+          } on ApiException catch (e) {
+            if (mounted) setState(() => _error = e.message);
+          } finally { if (mounted) setState(() => _busy = false); }
+        },
+        child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Send reset link'),
+      ),
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Back to login')),
+    ]))),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -218,6 +293,7 @@ class RiderSignupScreen extends StatefulWidget {
 class _RiderSignupScreenState extends State<RiderSignupScreen> with _SubmitMixin<RiderSignupScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _cnic = TextEditingController();
   final _password = TextEditingController();
   String? _gender;
@@ -226,6 +302,7 @@ class _RiderSignupScreenState extends State<RiderSignupScreen> with _SubmitMixin
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _email.dispose();
     _cnic.dispose();
     _password.dispose();
     super.dispose();
@@ -241,7 +318,7 @@ class _RiderSignupScreenState extends State<RiderSignupScreen> with _SubmitMixin
       error: error,
       buttonLabel: 'Sign up',
       onSubmit: () => submit(
-        (ticket) => Api.registerRider(name: _name.text.trim(), phone: _phone.text, password: _password.text, gender: _gender!, cnicNumber: _cnic.text, otpTicket: ticket),
+        (ticket) => Api.registerRider(name: _name.text.trim(), phone: _phone.text, email: _email.text.trim(), password: _password.text, gender: _gender!, cnicNumber: _cnic.text, otpTicket: ticket),
         phone: _phone.text, verifyPhone: true,
       ),
       fields: [
@@ -256,6 +333,13 @@ class _RiderSignupScreenState extends State<RiderSignupScreen> with _SubmitMixin
           keyboardType: TextInputType.phone,
           decoration: const InputDecoration(labelText: 'Mobile number', hintText: '0300 1234567', border: OutlineInputBorder()),
           validator: _validatePhone,
+        ),
+        TextFormField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          decoration: const InputDecoration(labelText: 'Email address (required for password recovery)', border: OutlineInputBorder()),
+          validator: (v) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch((v ?? '').trim()) ? null : 'Enter a valid email address',
         ),
         TextFormField(
           controller: _cnic,
@@ -333,6 +417,7 @@ class DriverSignupScreen extends StatefulWidget {
 class _DriverSignupScreenState extends State<DriverSignupScreen> with _SubmitMixin<DriverSignupScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _cnic = TextEditingController();
   final _password = TextEditingController();
   final _plate = TextEditingController();
@@ -342,7 +427,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> with _SubmitMix
 
   @override
   void dispose() {
-    for (final c in [_name, _phone, _cnic, _password, _plate, _model, _license]) {
+    for (final c in [_name, _phone, _email, _cnic, _password, _plate, _model, _license]) {
       c.dispose();
     }
     super.dispose();
@@ -362,7 +447,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> with _SubmitMix
         (ticket) => Api.registerDriver(
           name: _name.text.trim(), phone: _phone.text, password: _password.text,
           vehicleType: v.id, vehicleNumber: _plate.text.trim(), vehicleModel: _model.text.trim(),
-          licenseNumber: _license.text.trim(), gender: _gender!, cnicNumber: _cnic.text, otpTicket: ticket,
+          licenseNumber: _license.text.trim(), gender: _gender!, cnicNumber: _cnic.text, email: _email.text.trim(), otpTicket: ticket,
         ),
         phone: _phone.text, verifyPhone: true,
       ),
@@ -378,6 +463,13 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> with _SubmitMix
           keyboardType: TextInputType.phone,
           decoration: const InputDecoration(labelText: 'Mobile number', hintText: '0300 1234567', border: OutlineInputBorder()),
           validator: _validatePhone,
+        ),
+        TextFormField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          decoration: const InputDecoration(labelText: 'Email address (required for password recovery)', border: OutlineInputBorder()),
+          validator: (v) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch((v ?? '').trim()) ? null : 'Enter a valid email address',
         ),
         TextFormField(
           controller: _cnic,

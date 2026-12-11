@@ -14,11 +14,20 @@ import '../models.dart';
 import '../realtime.dart';
 import '../state.dart';
 import '../widgets.dart';
+import '../components/fare_negotiation_panel.dart';
+import '../components/draggable_sos_button.dart';
 import 'history_screen.dart';
 import 'profile_screen.dart';
 import 'support_screen.dart';
 import 'trusted_contacts_screen.dart';
+import 'ride_chat_screen.dart';
+import 'ride_call_screen.dart';
 import 'place_picker.dart';
+import 'switch_mode.dart';
+
+// Merchant Raast QR decoded from the BASIT Shop QR supplied for PRYDER Phase 1.
+const String _basitShopRaastQrPngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAcgAAAHIAQAAAADi2kdHAAADkUlEQVR42u1cS5IsRwiTHL7/leUFiKS981tRYXXM9Cer2EAAQkBR+MPXX4hkJCMZyUhG8v8q+TcAsL4LAKj6Y/+EKPbV/lZ3Rrdn7WnTgShrAmg7jmkJ7juj28v2BMv/IPq7bNQ+9QnbptHtFySpZzlRoiiBEmTnjG4/4J9wXmRnSkAEK2W2Y0rR7VfsKYddtYc6AosVe/WuRLfnJUmSD+0Yx/qd5bHguzO6Peyf2gmUDW0NkXxKQfvO6PaiJIWpKx1fq/TkS6ouSqFXs0S3h+25yIT3UbSCXoXiG+tydHvYP2FIW/9zje2d7cIqcoHhh07bc3kmtBi+Z1D+sIHR7W1JgsJCuJUkizASUaQCmh5S+L77+LbCKNXhtH1Q5I8nuyaNbu/nTw6L8I60QrDD71g0uj0rWXYSAKms1pmzuQOB5oc0dUx0e5gfEsQiEQrGtuUkQdNdecRRdHsdDznQEmp+j90RXbZtYBTdHsdDr0ttHCT3VVSOqaHqx0Wj27v2NAdkYkjDDrn05DpJvXKdT7Dnye1Prd7Z5gT53Dm6vSspgjYnsFFRJVIU/C0UHP+8758mhega1NZ0eH0dFzXdEN0ezp9yiMUa4xNAJ805njAc3d6tV9TVyYwPzUyCJp/KsCh8331+yHazQTeuhWf7GgQr8ybX8+fv5PvPqMlqar8sm/x5nB8CBUkASVDF8alAkDhzuX2Y/HkbD9VIpvcbUAPUY0Xopy3q1Zbo9q5/Uu2TKlCkRj0Ea6qa0NAMwUPn8VA3TzSMUM+V9B4L3XF52Ci6PRxvh2+fXbL6nLHqh46m/xLdHpbsbEn3rAVVV7vqToFqHCRR8c8P1J/N3hKeFMIrYUgvPTDzYF+It4/E1RQoZdl/j1PXalJ0e71eeU2xDrx847euUeaO5M/zfELF0pnQ5BpZ0KpA+QY2o9vD+ZMFe0wA9Rh1U0aeKuKLudHt5Xi7JhBE/vinZvwWIvfCYHR7156g5w/M5ml2ydjVqI3J9FcOS85q2do1etN9mPXAPXkbvu8D+HaRCqYM3nr2boiKwUN3JSHNiHSzQT0VX+v1a8H+96qi27v5c56D8X7MfMKidpHnJ3wGD2HvaM/hzqs9FBY89DlJdi0q27Anwqo0Tf/zU5IaIOTOWBefLlCj2/P1yjwboRuf75GpDraz6DDPs4luz+Pbef85NK4d7w2+Pe6f0VAkIxnJSEYykv/p9Q+zlz+AnRqiIwAAAABJRU5ErkJggg==';
+const String _basitShopTillId = '985156678';
 
 class RiderHome extends StatefulWidget {
   const RiderHome({super.key});
@@ -49,6 +58,7 @@ class _RiderHomeState extends State<RiderHome> {
   Ride? _ride;
   int _stars = 5;
   bool _rated = false;
+  final _ratingComment = TextEditingController();
 
   Timer? _timer;
   Timer? _nearbyTimer;
@@ -81,6 +91,7 @@ class _RiderHomeState extends State<RiderHome> {
     _events?.cancel();
     _shareLocationSub?.cancel();
     _paymentReferenceController.dispose();
+    _ratingComment.dispose();
     super.dispose();
   }
 
@@ -167,6 +178,7 @@ class _RiderHomeState extends State<RiderHome> {
       if (next != null && current == null) {
         _stars = 5;
         _rated = false;
+        _ratingComment.clear();
       }
       setState(() => _ride = next);
       if (next != null && next.status == 'started' && next.locationShareActive) {
@@ -250,12 +262,14 @@ class _RiderHomeState extends State<RiderHome> {
       _error = null;
     });
     try {
-      final ride = await Api.requestRide(vehicleType: _vehicle, pickup: p, dropoff: d, paymentMethod: _paymentMethod, preferredDriverGender: _preferredDriverGender);
+      final requestedGender = appState.user?.gender == 'female' ? _preferredDriverGender : 'any';
+      final ride = await Api.requestRide(vehicleType: _vehicle, pickup: p, dropoff: d, paymentMethod: _paymentMethod, preferredDriverGender: requestedGender);
       if (mounted) {
         setState(() {
           _ride = ride;
           _stars = 5;
           _rated = false;
+          _ratingComment.clear();
           _paymentReferenceSubmitted = false;
           _paymentReferenceController.clear();
         });
@@ -290,7 +304,7 @@ class _RiderHomeState extends State<RiderHome> {
     final r = _ride;
     if (r == null) return;
     try {
-      await Api.rateRide(r.id, _stars);
+      await Api.rateRide(r.id, _stars, comment: _ratingComment.text);
       if (mounted) setState(() => _rated = true);
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message);
@@ -406,10 +420,10 @@ class _RiderHomeState extends State<RiderHome> {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          Container(width: 34, height: 34, decoration: BoxDecoration(color: const Color(0xFF173B35), borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.route_rounded, color: Color(0xFF31D6A0), size: 20)),
+          ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.asset('assets/pryder_app_icon.png', width: 34, height: 34)),
           const SizedBox(width: 10),
           const Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('RIDE', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+            Text('PRYDER', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
             Text('RIDER SPACE', style: TextStyle(fontSize: 9, color: Color(0xFF8FA3B9), letterSpacing: 1.6, fontWeight: FontWeight.w700)),
           ]),
         ]),
@@ -425,18 +439,19 @@ class _RiderHomeState extends State<RiderHome> {
           IconButton(icon: const Icon(Icons.logout), tooltip: 'Log out', onPressed: _logout),
         ],
       ),
-      floatingActionButton: (ride != null && ride.isActive) ? FloatingActionButton.extended(
-        onPressed: () => _triggerSos(ride), backgroundColor: Colors.red.shade700, foregroundColor: Colors.white,
-        icon: const Icon(Icons.sos), label: const Text('SOS'),
-      ) : null,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 920),
-            child: ride == null ? _bookingForm() : _rideView(ride),
+      body: Stack(children: [
+        SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 920),
+              child: ride == null ? _bookingForm() : _rideView(ride),
+            ),
           ),
         ),
-      ),
+        if (ride != null && ride.isActive) Positioned.fill(child: DraggableSosButton(
+          storageKey: 'pryder_rider_sos_position', onPressed: () => _triggerSos(ride),
+        )),
+      ]),
     );
   }
 
@@ -471,6 +486,8 @@ class _RiderHomeState extends State<RiderHome> {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
       children: [
         _riderWelcome(firstName),
+        const SizedBox(height: 14),
+        const EarnWithPryderCard(),
         const SizedBox(height: 18),
         _sectionLabel('YOUR JOURNEY', 'Choose your pickup and destination'),
         const SizedBox(height: 10),
@@ -503,23 +520,23 @@ class _RiderHomeState extends State<RiderHome> {
           for (final v in vehicles) _vehicleOption(v, quote.options[v.id]),
           const SizedBox(height: 4),
           const SizedBox(height: 8),
-          Text('Driver preference', style: Theme.of(context).textTheme.titleMedium),
-          Card(child: Column(children: [
-            RadioListTile<String>(
-              value: 'any',
-              groupValue: _preferredDriverGender,
-              onChanged: (v) => setState(() => _preferredDriverGender = v!),
-              title: const Text('Any available driver'),
-            ),
-            const Divider(height: 1),
-            RadioListTile<String>(
-              value: 'female',
-              groupValue: _preferredDriverGender,
-              onChanged: (v) => setState(() => _preferredDriverGender = v!),
-              title: const Text('Female drivers only'),
-              subtitle: const Text('Your request will only be sent to eligible female drivers. If none are available, you can wait or cancel and choose any driver.'),
-            ),
-          ])),
+          if (appState.user?.gender == 'female') ...[
+            Text('Driver preference', style: Theme.of(context).textTheme.titleMedium),
+            Card(child: Column(children: [
+              RadioListTile<String>(
+                value: 'any', groupValue: _preferredDriverGender,
+                onChanged: (v) => setState(() => _preferredDriverGender = v!),
+                title: const Text('Any available driver'),
+              ),
+              const Divider(height: 1),
+              RadioListTile<String>(
+                value: 'female', groupValue: _preferredDriverGender,
+                onChanged: (v) => setState(() => _preferredDriverGender = v!),
+                title: const Text('Female drivers only'),
+                subtitle: const Text('Your request will only be sent to eligible female drivers. If none are available, you can wait or cancel.'),
+              ),
+            ])),
+          ],
           Text('Payment method', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           Card(child: Column(children: [
@@ -683,6 +700,8 @@ class _RiderHomeState extends State<RiderHome> {
           _rideMap(ride),
           const SizedBox(height: 12),
           if (ride.driver != null) PartyTile(party: ride.driver!, showVehicle: true),
+          if (ride.driver != null) _rideContactActions(ride),
+          FareNegotiationPanel(ride: ride, isDriver: false, onChanged: () => _poll()),
           if (ride.pin != null) _pinCard(ride.pin!),
           summary,
           const SizedBox(height: 8),
@@ -709,6 +728,7 @@ class _RiderHomeState extends State<RiderHome> {
           ]))),
           const SizedBox(height: 12),
           if (ride.driver != null) PartyTile(party: ride.driver!, showVehicle: true),
+          if (ride.driver != null) _rideContactActions(ride),
           summary,
         ]);
 
@@ -726,24 +746,44 @@ class _RiderHomeState extends State<RiderHome> {
                   const SizedBox(height: 4),
                   Text(pkr(ride.fare), style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
-                  Text('Payment status: ${_paymentReferenceSubmitted ? 'pending admin review' : ride.paymentStatus.replaceAll('_', ' ')}'),
-                  if (ride.paymentMethod != 'cash' && ride.paymentStatus != 'paid' && !_paymentReferenceSubmitted) ...[
-                    const SizedBox(height: 8),
-                    Text(ride.paymentAccount?.isNotEmpty == true
-                        ? 'Transfer only PKR ${ride.fare} to ${ride.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'} account ${ride.paymentAccount}${ride.paymentAccountName?.isNotEmpty == true ? ' (${ride.paymentAccountName})' : ''}. This is a manual wallet transfer, not an automatic gateway payment.'
-                        : 'The business ${ride.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'} receiving account has not been configured. Do not send money. Contact support.',
-                      style: const TextStyle(fontWeight: FontWeight.w500)),
-                    const SizedBox(height: 8),
-                    TextField(controller: _paymentReferenceController, decoration: const InputDecoration(labelText: 'Wallet transaction reference', border: OutlineInputBorder())),
+                  Text('Payment status: ${_paymentReferenceSubmitted || ride.paymentStatus == 'pending_review' ? 'pending admin review' : ride.paymentStatus.replaceAll('_', ' ')}'),
+                  if (ride.paymentMethod != 'cash' && ride.paymentStatus != 'paid' && ride.paymentStatus != 'pending_review' && !_paymentReferenceSubmitted) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        const Text('Pay PRYDER · BASIT Shop', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        const SizedBox(height: 4),
+                        const Text('Scan this Raast merchant QR from your JazzCash app. Easypaisa users may use it only if their app supports Raast merchant QR scanning.'),
+                        const SizedBox(height: 10),
+                        Center(child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                          child: Image.memory(base64Decode(_basitShopRaastQrPngBase64), width: 220, height: 220, fit: BoxFit.contain, gaplessPlayback: true),
+                        )),
+                        const SizedBox(height: 10),
+                        const Center(child: Text('BASIT Shop · Raast', style: TextStyle(fontWeight: FontWeight.w700))),
+                        Center(child: SelectableText('Till ID: $_basitShopTillId', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+                        const SizedBox(height: 6),
+                        Text('Transfer exactly ${pkr(ride.fare)}. Add the ride ID or PRYDER as the payment note if your wallet allows it.', textAlign: TextAlign.center),
+                        if (ride.paymentMethod == 'jazzcash') const Padding(padding: EdgeInsets.only(top: 6), child: Text('JazzCash alternative: dial *786*10# and enter the Till ID.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
+                        if (ride.paymentMethod == 'easypaisa') const Padding(padding: EdgeInsets.only(top: 6), child: Text('If Easypaisa cannot scan this Raast QR, do not send the payment using a different account. Contact PRYDER support for an approved Easypaisa route.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
+                      ]),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(controller: _paymentReferenceController, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Wallet transaction reference / TID', helperText: 'Enter the transaction ID shown after successful payment.', border: OutlineInputBorder())),
                     const SizedBox(height: 8),
                     FilledButton.tonal(onPressed: () async {
                       try {
                         await Api.submitPaymentReference(ride.id, _paymentReferenceController.text.trim());
                         if (mounted) setState(() => _paymentReferenceSubmitted = true);
-                        if (mounted) showSnack(context, 'Reference submitted for admin review');
+                        if (mounted) showSnack(context, 'Reference submitted. Your payment is pending admin verification.');
                       } on ApiException catch (e) { if (mounted) showSnack(context, e.message); }
-                    }, child: const Text('Submit transaction reference')),
+                    }, child: const Text('Submit payment reference')),
                   ],
+                  if (ride.paymentStatus == 'pending_review' || _paymentReferenceSubmitted) const Padding(padding: EdgeInsets.only(top: 10), child: Text('Your transaction reference has been submitted. PRYDER will confirm your payment after checking the merchant account.', style: TextStyle(fontWeight: FontWeight.w600))),
+                  if (ride.paymentStatus == 'rejected') const Padding(padding: EdgeInsets.only(top: 10), child: Text('We could not verify the previous payment reference. Please check the transaction ID and submit it again.', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600))),
                 ],
               ),
             ),
@@ -756,7 +796,19 @@ class _RiderHomeState extends State<RiderHome> {
                 children: [
                   Text(_rated ? 'Thanks for your rating!' : 'How was your ride?'),
                   StarRating(value: _stars, onChanged: _rated ? null : (v) => setState(() => _stars = v)),
-                  if (!_rated) FilledButton.tonal(onPressed: _submitRating, child: const Text('Submit rating')),
+                  if (!_rated) ...[
+                    const SizedBox(height: 4),
+                    TextField(
+                      controller: _ratingComment,
+                      maxLength: 300,
+                      minLines: 2,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(hintText: 'Add a comment about your driver (optional)'),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.tonal(onPressed: _submitRating, child: const Text('Submit rating')),
+                  ],
                 ],
               ),
             ),
@@ -802,4 +854,23 @@ class _RiderHomeState extends State<RiderHome> {
       ),
     );
   }
+
+  Widget _rideContactActions(Ride ride) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(children: [
+      Expanded(child: FilledButton.icon(
+        icon: const Icon(Icons.chat_bubble_outline),
+        label: const Text('Chat with driver'),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+          RideChatScreen(rideId: ride.id, otherName: ride.driver?.name ?? 'Driver'))),
+      )),
+      const SizedBox(width: 8),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.call),
+        label: const Text('Private call'),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+          RideCallScreen(rideId: ride.id, otherName: ride.driver?.name ?? 'Driver'))),
+      ),
+    ]),
+  );
 }

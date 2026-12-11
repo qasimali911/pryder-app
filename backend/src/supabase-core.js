@@ -49,6 +49,15 @@ function createSupabaseCoreRepository() {
       );
     },
 
+    async savePasswordRecoveryEvent(event) {
+      await check(await supabase.from('password_recovery_events').insert({
+        id: event.id,
+        user_id: event.userId,
+        event_type: event.eventType,
+        created_at: event.createdAt,
+      }));
+    },
+
     async saveRide(ride) {
       const now = new Date().toISOString();
 

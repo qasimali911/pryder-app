@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,13 +10,22 @@ import '../config.dart';
 import '../location.dart';
 import '../map_widget.dart';
 import '../models.dart';
+import '../push.dart';
 import '../realtime.dart';
+import '../sound.dart';
 import '../state.dart';
 import '../widgets.dart';
+import '../components/fare_negotiation_panel.dart';
+import '../components/draggable_sos_button.dart';
 import 'history_screen.dart';
 import 'profile_screen.dart';
 import 'support_screen.dart';
+import 'ride_chat_screen.dart';
+import 'ride_call_screen.dart';
 import 'driver_documents_screen.dart';
+import 'commission_screen.dart';
+import 'switch_mode.dart';
+import '../keep_alive.dart' as app_keep_alive;
 import 'place_picker.dart';
 
 class DriverHome extends StatefulWidget {
@@ -48,7 +56,6 @@ class _DriverHomeState extends State<DriverHome> {
   DateTime _lastPoll = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastProfileRefresh = DateTime.fromMillisecondsSinceEpoch(0);
   Set<String> _knownRequestIds = {};
-  bool _requestsLoaded = false;
   final _pin = TextEditingController();
 
   @override
@@ -66,6 +73,7 @@ class _DriverHomeState extends State<DriverHome> {
     _timer?.cancel();
     _events?.cancel();
     _gpsSub?.cancel();
+    AlertSound.instance.stopRinging();
     _pin.dispose();
     super.dispose();
   }
@@ -81,6 +89,8 @@ class _DriverHomeState extends State<DriverHome> {
   }
 
   bool get _online => appState.user?.online ?? false;
+  // Cash commission owed to PRYDER. The earnings poll is the freshest copy.
+  Commission get _commission => _earnings?.commission ?? appState.user?.commission ?? const Commission();
   LatLng? get _here => _gps ?? _area?.latLng;
 
   // ---- GPS ----
@@ -147,20 +157,24 @@ class _DriverHomeState extends State<DriverHome> {
         _lastProfileRefresh = DateTime.now();
         appState.updateUser(refreshedProfile);
       }
+      if (earnings.commission.blocked && _online) {
+        // The server took this driver offline at the limit; pick that up now.
+        appState.updateUser(await Api.me());
+        _lastProfileRefresh = DateTime.now();
+      }
       if (!mounted) return;
       final lostRide = _ride != null && ride == null;
-      final hasNewRequest = _requestsLoaded && requests.any((r) => !_knownRequestIds.contains(r.id));
+      final newRequests = requests.where((r) => !_knownRequestIds.contains(r.id)).toList();
       _knownRequestIds = requests.map((r) => r.id).toSet();
-      _requestsLoaded = true;
       setState(() {
         _ride = ride;
         _requests = requests;
         _earnings = earnings;
       });
-      if (hasNewRequest) {
-        // Sound and vibration so a driver with the app open does not miss a new request.
-        SystemSound.play(SystemSoundType.alert);
-        HapticFeedback.heavyImpact();
+      if (newRequests.isNotEmpty) {
+        _alertNewRequest(newRequests.first, newRequests.length);
+      } else if (requests.isEmpty || ride != null) {
+        AlertSound.instance.stopRinging(); // nothing left to answer
       }
       if (lostRide) showSnack(context, 'The rider cancelled this ride.');
     } on ApiException catch (e) {
@@ -201,7 +215,24 @@ class _DriverHomeState extends State<DriverHome> {
     } on ApiException catch (e) { if (mounted) showSnack(context, e.message); }
   }
 
+  Future<void> _openCommission() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const CommissionScreen()));
+    try { appState.updateUser(await Api.me()); } on ApiException { /* next poll will refresh */ }
+    if (mounted) _poll();
+  }
+
   Future<void> _toggleOnline(bool value) async {
+    if (value && _commission.blocked) {
+      final pay = await confirm(
+        context,
+        'Pay your commission first',
+        'You owe PRYDER ${pkr(_commission.owed)} from cash rides. You cannot go online until you pay it.',
+        yes: 'Pay now',
+        no: 'Later',
+      );
+      if (pay && mounted) await _openCommission();
+      return;
+    }
     if (value) {
       final permissionError = await LocationService.ensureBackgroundPermission();
       if (permissionError != null) {
@@ -231,6 +262,7 @@ class _DriverHomeState extends State<DriverHome> {
       appState.updateUser(u);
       if (value) { await _startGps(background: true); } else { await _gpsSub?.cancel(); _gpsSub = null; }
       _poll();
+      if (value && mounted) await app_keep_alive.KeepAlive.offerWhenGoingOnline(context);
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message);
     } finally {
@@ -246,9 +278,46 @@ class _DriverHomeState extends State<DriverHome> {
     if (_online) _pushLocation(force: true);
   }
 
+  /// Makes sure the driver notices a new request: the PRYDER alert sound while the app is open,
+  /// a notification with the same sound when the app is in the background.
+  void _alertNewRequest(RideRequest first, int count) {
+    final state = WidgetsBinding.instance.lifecycleState;
+    final inForeground = state == null || state == AppLifecycleState.resumed;
+    if (inForeground) {
+      AlertSound.instance.startRinging();
+    } else {
+      PushService.showNewRide(
+        rideId: first.id,
+        title: count > 1 ? '$count new ride requests' : 'New ride request',
+        body: '${first.pickup.name} to ${first.dropoff.name}. You earn ${pkr(first.earning)}.',
+      );
+    }
+  }
+
   // ---- ride actions ----
 
+  /// "No thanks": the request disappears for this driver only; other drivers can still take it.
+  Future<void> _decline(RideRequest r) async {
+    AlertSound.instance.stopRinging();
+    setState(() => _busy = true);
+    try {
+      await Api.declineRide(r.id);
+      if (mounted) {
+        setState(() => _requests = _requests.where((x) => x.id != r.id).toList());
+        showSnack(context, 'Request declined');
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        showSnack(context, e.message);
+        _poll();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _accept(RideRequest r) async {
+    AlertSound.instance.stopRinging();
     setState(() => _busy = true);
     try {
       final ride = await Api.acceptRide(r.id);
@@ -296,12 +365,18 @@ class _DriverHomeState extends State<DriverHome> {
       final done = await Api.completeRide(ride.id);
       if (!mounted) return;
       setState(() => _ride = null);
+      // The cash commission was just added to the balance (and the driver may have been taken offline).
+      try { appState.updateUser(await Api.me()); } on ApiException { /* next poll will refresh */ }
+      if (!mounted) return;
+      final owedNow = appState.user?.commission ?? const Commission();
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Trip complete'),
           content: Text(done.paymentMethod == 'cash'
-              ? 'Collect ${pkr(done.fare)} in cash. You earn ${pkr(done.earning)} after commission.'
+              ? 'Collect ${pkr(done.fare)} in cash. You earn ${pkr(done.earning)} after commission.\n\n'
+                  '${pkr(done.fare - done.earning)} commission was added to what you owe PRYDER. Total owed: ${pkr(owedNow.owed)}.'
+                  '${owedNow.blocked ? '\n\nYou reached the ${pkr(owedNow.limit)} limit, so you are now offline. Pay PRYDER to go online again.' : ''}'
               : 'The rider selected ${done.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'}. Ask them to submit their transaction reference. Do not collect cash for this fare unless support instructs you.'),
           actions: [
             if (done.paymentMethod == 'cash') TextButton(onPressed: () async {
@@ -315,6 +390,7 @@ class _DriverHomeState extends State<DriverHome> {
           ],
         ),
       );
+      if (mounted) await _rateRider(ride);
       _poll();
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message);
@@ -323,11 +399,29 @@ class _DriverHomeState extends State<DriverHome> {
     }
   }
 
+  /// After the trip the driver can rate the rider and leave a comment.
+  Future<void> _rateRider(Ride ride) async {
+    final name = ride.rider?.name ?? 'the rider';
+    final result = await showRatingDialog(
+      context,
+      title: 'Rate $name',
+      subtitle: 'How was your experience with this rider?',
+      hint: 'Add a comment about the rider (optional)',
+    );
+    if (result == null || !mounted) return;
+    try {
+      await Api.rateRide(ride.id, result.stars, comment: result.comment);
+      if (mounted) showSnack(context, 'Thanks! Your rating was saved.');
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    }
+  }
+
   Future<void> _cancel(Ride ride) async {
     final ok = await confirm(
       context,
       'Cancel this ride?',
-      'The rider will be matched with another driver. Frequent cancellations can get your account suspended.',
+      'You will not get this ride and it will go to another driver. Frequent cancellations can get your account suspended.',
       yes: 'Cancel ride',
       no: 'Keep ride',
     );
@@ -380,14 +474,15 @@ class _DriverHomeState extends State<DriverHome> {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          Container(width: 34, height: 34, decoration: BoxDecoration(color: const Color(0xFF173B35), borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.route_rounded, color: Color(0xFF31D6A0), size: 20)),
+          ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.asset('assets/pryder_app_icon.png', width: 34, height: 34)),
           const SizedBox(width: 10),
           const Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('RIDE', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+            Text('PRYDER', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
             Text('DRIVER SPACE', style: TextStyle(fontSize: 9, color: Color(0xFF8FA3B9), letterSpacing: 1.6, fontWeight: FontWeight.w700)),
           ]),
         ]),
         actions: [
+          IconButton(icon: const Icon(Icons.swap_horiz_rounded), tooltip: 'Switch to rider mode', onPressed: _busy ? null : () => switchAccountMode(context, toDriver: false)),
           IconButton(icon: const Icon(Icons.support_agent_rounded), tooltip: 'Support chat', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen()))),
           IconButton(icon: const Icon(Icons.person_outline_rounded), tooltip: 'My profile', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()))),
           IconButton(
@@ -398,15 +493,12 @@ class _DriverHomeState extends State<DriverHome> {
           IconButton(icon: const Icon(Icons.logout), tooltip: 'Log out', onPressed: _logout),
         ],
       ),
-      floatingActionButton: user != null ? FloatingActionButton.extended(
-        onPressed: _busy ? null : _triggerSos, backgroundColor: Colors.red.shade700, foregroundColor: Colors.white,
-        icon: const Icon(Icons.sos), label: const Text('SOS'),
-      ) : null,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 920),
-            child: ListView(
+      body: Stack(children: [
+        SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 920),
+              child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
               children: [
             if (user != null) _header(user, ride != null),
@@ -422,10 +514,14 @@ class _DriverHomeState extends State<DriverHome> {
             else
               ..._offlineNotice(),
               ],
+              ),
             ),
           ),
         ),
-      ),
+        if (user != null) Positioned.fill(child: DraggableSosButton(
+          storageKey: 'pryder_driver_sos_position', onPressed: _busy ? () {} : _triggerSos,
+        )),
+      ]),
     );
   }
 
@@ -500,7 +596,7 @@ class _DriverHomeState extends State<DriverHome> {
               const SizedBox(width: 9),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_online ? 'You are online' : 'You are offline', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF3F7FC))),
-                Text(hasRide ? 'Complete your active trip before going offline' : (_online ? 'Ready to receive ${vehicle.label.toLowerCase()} requests' : (verified ? 'Go online when you are ready to drive' : (user.documentsSubmitted ? 'KYC approval pending · online access unlocks after approval' : 'KYC documents required · online access unlocks after approval'))), style: const TextStyle(fontSize: 11, color: Color(0xFFB8C9D6))),
+                Text(hasRide ? 'Complete your active trip before going offline' : (_online ? 'Ready to receive ${vehicle.label.toLowerCase()} requests' : (verified ? (_commission.blocked ? 'Pay ${pkr(_commission.owed)} commission to PRYDER to go online' : 'Go online when you are ready to drive') : (user.documentsSubmitted ? 'KYC approval pending · online access unlocks after approval' : 'KYC documents required · online access unlocks after approval'))), style: const TextStyle(fontSize: 11, color: Color(0xFFB8C9D6))),
               ])),
               if (_togglingOnline) const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
               else Switch.adaptive(value: _online, onChanged: (hasRide || !verified) ? null : _toggleOnline),
@@ -514,6 +610,21 @@ class _DriverHomeState extends State<DriverHome> {
             if (_gps == null) IconButton(onPressed: _pickArea, icon: const Icon(Icons.edit_location_alt_outlined, size: 19), tooltip: 'Set area'),
             if (_gps == null) IconButton(onPressed: () => _startGps(background: _online), icon: const Icon(Icons.refresh, size: 19), tooltip: 'Retry GPS'),
           ]),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<String>(
+            valueListenable: PushService.status,
+            builder: (context, value, _) {
+              final on = value.startsWith('ON');
+              return InkWell(
+                onTap: on ? null : () => PushService.init(),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(on ? Icons.notifications_active_rounded : Icons.notifications_off_rounded, size: 17, color: on ? const Color(0xFF31D6A0) : Theme.of(context).colorScheme.error),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('Background alerts: $value${on ? '' : '  (tap to retry)'}', style: const TextStyle(fontSize: 12, color: Color(0xFFC0CEDB)))),
+                ]),
+              );
+            },
+          ),
         ]),
       ),
       if (!verified) ...[
@@ -553,8 +664,53 @@ class _DriverHomeState extends State<DriverHome> {
           const SizedBox(width: 10),
           Expanded(child: _earningTile('TOTAL EARNINGS', pkr(e.totalNet), '${e.totalRides} trips', Icons.account_balance_wallet_outlined)),
         ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _earningTile('PENDING PAYOUT', pkr(e.pendingPayout), '${e.pendingPayoutRides} collected rides', Icons.hourglass_bottom_rounded)),
+          const SizedBox(width: 10),
+          Expanded(child: _earningTile('PAID OUT', pkr(e.paidOut), '${e.paidOutRides} settled rides', Icons.check_circle_outline_rounded)),
+        ]),
+      ],
+      if (verified) ...[
+        const SizedBox(height: 10),
+        _commissionCard(),
       ],
     ]);
+  }
+
+  /// What the driver owes PRYDER for cash rides, with the block warning.
+  Widget _commissionCard() {
+    final c = _commission;
+    final ratio = c.limit == 0 ? 0.0 : (c.owed / c.limit).clamp(0.0, 1.0);
+    final color = c.blocked ? Colors.redAccent : (ratio >= 0.7 ? Colors.orangeAccent : const Color(0xFF31D6A0));
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: _openCommission,
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(color: const Color(0xFF111C2C), borderRadius: BorderRadius.circular(18), border: Border.all(color: c.blocked ? Colors.redAccent : const Color(0xFF26384D))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(Icons.payments_outlined, size: 16, color: color),
+            const SizedBox(width: 7),
+            const Expanded(child: Text('OWED TO PRYDER (CASH COMMISSION)', style: TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w900, color: Color(0xFF9BAEC4)))),
+            Text(c.owed > 0 ? 'PAY' : 'DETAILS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: color)),
+            Icon(Icons.chevron_right, size: 16, color: color),
+          ]),
+          const SizedBox(height: 9),
+          Text(pkr(c.owed), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: c.owed > 0 ? color : const Color(0xFFF3F7FC))),
+          const SizedBox(height: 8),
+          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: ratio, minHeight: 6, color: color, backgroundColor: const Color(0xFF26384D))),
+          const SizedBox(height: 6),
+          Text(
+            c.blocked
+                ? 'Limit of ${pkr(c.limit)} reached. Pay PRYDER to go online again.'
+                : '${(c.rate * 100).round()}% of cash fares. You cannot go online once this reaches ${pkr(c.limit)}.',
+            style: TextStyle(fontSize: 11, color: c.blocked ? Colors.redAccent : const Color(0xFF9BAEC4)),
+          ),
+        ]),
+      ),
+    );
   }
 
   Widget _earningTile(String label, String value, String sub, IconData icon) => Container(
@@ -652,7 +808,15 @@ class _DriverHomeState extends State<DriverHome> {
                     Text('You earn ${pkr(r.earning)}', style: TextStyle(color: Colors.green.shade800)),
                   ],
                 ),
-                FilledButton(onPressed: _busy ? null : () => _accept(r), child: const Text('Accept')),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  OutlinedButton(
+                    onPressed: _busy ? null : () => _decline(r),
+                    style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+                    child: const Text('Decline'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(onPressed: _busy ? null : () => _accept(r), child: const Text('Accept')),
+                ]),
               ],
             ),
           ],
@@ -678,6 +842,8 @@ class _DriverHomeState extends State<DriverHome> {
           StatusHeadline(icon: Icons.navigation, title: 'Head to the pickup', subtitle: ride.pickup.name),
           const SizedBox(height: 12),
           if (rider != null) PartyTile(party: rider),
+          _rideContactActions(ride),
+          FareNegotiationPanel(ride: ride, isDriver: true, onChanged: () => _poll()),
           summary,
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -690,7 +856,7 @@ class _DriverHomeState extends State<DriverHome> {
             onPressed: _busy ? null : () => _act(() => Api.markArrived(ride.id)),
             child: const Text("I've arrived at the pickup"),
           ),
-          TextButton(onPressed: () => _cancel(ride), child: const Text('Cancel ride')),
+          _cancelButton(ride),
         ];
 
       case 'arrived':
@@ -698,6 +864,8 @@ class _DriverHomeState extends State<DriverHome> {
           const StatusHeadline(icon: Icons.pin, title: 'Waiting for the rider', subtitle: 'Ask for their 4-digit PIN to start'),
           const SizedBox(height: 12),
           if (rider != null) PartyTile(party: rider),
+          _rideContactActions(ride),
+          FareNegotiationPanel(ride: ride, isDriver: true, onChanged: () => _poll()),
           summary,
           const SizedBox(height: 8),
           TextField(
@@ -708,11 +876,13 @@ class _DriverHomeState extends State<DriverHome> {
             style: const TextStyle(fontSize: 28, letterSpacing: 8),
             decoration: const InputDecoration(labelText: 'Rider PIN', border: OutlineInputBorder()),
           ),
+          if (ride.fareNegotiation?['status'] == 'pending')
+            const Text('A fare offer is still awaiting a response. Resolve it with the rider before starting the trip.'),
           FilledButton(
-            onPressed: _busy ? null : () => _start(ride),
+            onPressed: _busy || ride.fareNegotiation?['status'] == 'pending' ? null : () => _start(ride),
             child: const Text('Start trip'),
           ),
-          TextButton(onPressed: () => _cancel(ride), child: const Text('Cancel ride')),
+          _cancelButton(ride),
         ];
 
       default: // started
@@ -720,6 +890,7 @@ class _DriverHomeState extends State<DriverHome> {
           StatusHeadline(icon: Icons.route, title: 'Trip in progress', subtitle: 'Drop-off: ${ride.dropoff.name}'),
           const SizedBox(height: 12),
           if (rider != null) PartyTile(party: rider),
+          _rideContactActions(ride),
           summary,
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -735,4 +906,37 @@ class _DriverHomeState extends State<DriverHome> {
         ];
     }
   }
+
+  /// Driver does not want this ride after all: clearly visible, but asks to confirm first.
+  Widget _cancelButton(Ride ride) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: OutlinedButton.icon(
+      icon: const Icon(Icons.cancel_outlined),
+      label: const Text('Cancel this ride'),
+      onPressed: _busy ? null : () => _cancel(ride),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.error,
+        side: BorderSide(color: Theme.of(context).colorScheme.error),
+      ),
+    ),
+  );
+
+  Widget _rideContactActions(Ride ride) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(children: [
+      Expanded(child: FilledButton.icon(
+        icon: const Icon(Icons.chat_bubble_outline),
+        label: const Text('Chat with rider'),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+          RideChatScreen(rideId: ride.id, otherName: ride.rider?.name ?? 'Rider'))),
+      )),
+      const SizedBox(width: 8),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.call),
+        label: const Text('Private call'),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+          RideCallScreen(rideId: ride.id, otherName: ride.rider?.name ?? 'Rider'))),
+      ),
+    ]),
+  );
 }

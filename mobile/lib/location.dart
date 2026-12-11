@@ -17,31 +17,47 @@ class LocationService {
   /// Returns null when location is usable, otherwise a message to show the user.
   static Future<String?> ensurePermission() async {
     try {
+      // On web, geolocator's getCurrentPosition call triggers the browser's
+      // native location prompt. The Permissions API is inconsistent across browsers.
+      if (kIsWeb) return null;
+      // On mobile, check both the OS location switch and this app's permission.
       if (!await Geolocator.isLocationServiceEnabled()) {
-        return 'Turn on location (GPS) on your device.';
+        return 'Device location services are turned off. Turn on GPS in Settings, then retry.';
       }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied) {
-        return 'Location permission was denied. Open Settings > Apps > PRYDER > Permissions > Location and allow location access.';
+        return kIsWeb
+            ? 'The browser has not granted location access. Allow location for this website using the location icon beside the address bar, then reload.'
+            : 'Location permission was denied. Allow location for PRYDER in your phone settings.';
       }
       if (permission == LocationPermission.deniedForever) {
-        return 'Location permission is blocked. Open Settings > Apps > PRYDER > Permissions > Location and allow location access. On Samsung, also turn on Use precise location.';
+        return kIsWeb
+            ? 'Location is blocked for this website. Open your browser site settings, set Location to Allow, and reload.'
+            : 'Location permission is blocked. Open PRYDER app permissions in Settings and allow location.';
       }
       return null;
-    } catch (error, stack) {
-      debugPrint('PRYDER location permission check failed: $error\n$stack');
-      return 'PRYDER could not check location permission. Restart the app, check Location is enabled, and try again.';
+    } on LocationServiceDisabledException {
+      return 'Device location services are turned off. Turn on GPS in Settings, then retry.';
+    } on PermissionDeniedException {
+      return kIsWeb
+          ? 'The browser blocked location access. Allow Location for this website in browser site settings.'
+          : 'PRYDER does not have location permission. Allow it in your phone settings.';
+    } catch (e) {
+      return 'Could not access location (${e.runtimeType}). Check app/browser location permission and retry.';
     }
   }
 
   /// Requests the platform's always/background permission for a driver who is going online.
   static Future<String?> ensureBackgroundPermission() async {
-    if (kIsWeb || (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS)) return null;
     final basic = await ensurePermission();
     if (basic != null) return basic;
+    // Browsers can grant foreground geolocation, but do not expose a reliable
+    // always/background location permission for ordinary web apps.
+    if (kIsWeb) return null;
+    if (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS) return null;
     try {
       var permission = await Geolocator.checkPermission();
       // Android 11+ requires the user to grant Allow all the time from app settings.
@@ -59,7 +75,7 @@ class LocationService {
       }
       return null;
     } catch (error, stack) {
-      debugPrint('PRYDER background location permission check failed: $error\n$stack');
+      debugPrint('PRYDER background location permission check failed: $error\\n$stack');
       return 'PRYDER could not verify background location permission. Open Settings > Apps > PRYDER > Permissions > Location and check the setting.';
     }
   }
@@ -80,8 +96,14 @@ class LocationService {
       final point = LatLng(p.latitude, p.longitude);
       if (!inServiceArea(point)) return (point: null, error: outsideAreaMessage);
       return (point: point, error: null);
+    } on LocationServiceDisabledException {
+      return (point: null, error: 'Device location services are off. Turn on GPS and retry.');
+    } on PermissionDeniedException {
+      return (point: null, error: kIsWeb
+          ? 'Browser location permission is blocked. Allow location for this website and reload.'
+          : 'PRYDER location permission is blocked. Allow location in phone settings.');
     } catch (error, stack) {
-      debugPrint('PRYDER getCurrentPosition failed: $error\n$stack');
+      debugPrint('PRYDER getCurrentPosition failed: $error\\n$stack');
       return (point: null, error: 'GPS could not get a fix. Check that Location and Use precise location are on, then retry outdoors.');
     }
   }
@@ -96,9 +118,12 @@ class LocationService {
         intervalDuration: const Duration(seconds: 10),
         foregroundNotificationConfig: background
             ? const ForegroundNotificationConfig(
-                notificationTitle: 'Ride app — location sharing active',
-                notificationText: 'Your location is shared with the platform while you are online.',
+                notificationTitle: 'PRYDER — You are online',
+                notificationText: 'Waiting for ride requests. Keep this notification: it stops Android from putting PRYDER to sleep.',
+                notificationChannelName: 'PRYDER online status',
                 enableWakeLock: true,
+                enableWifiLock: true,
+                setOngoing: true,
               )
             : null,
       );

@@ -11,6 +11,10 @@ const config = {
   // Share of each fare the platform keeps. Drivers see fare * (1 - rate) as their earning.
   COMMISSION_RATE: 0.05,
 
+  // Cash rides: the driver keeps the whole fare, so the platform's share becomes a debt.
+  // Once the unpaid total reaches this amount (PKR) the driver cannot go online until it is paid.
+  COMMISSION_DEBT_LIMIT: Number(process.env.COMMISSION_DEBT_LIMIT) || 1000,
+
   TOKEN_TTL_MS: 30 * 24 * 60 * 60 * 1000,
   REQUEST_TTL_MS: 10 * 60 * 1000, // unaccepted requests expire after 10 minutes
   DRIVER_RADIUS_KM: 15, // drivers with a known location only see requests this close

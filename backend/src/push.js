@@ -78,8 +78,19 @@ function createPush(options = {}) {
             notification: { title, body },
             // FCM data values must all be strings.
             data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
-            android: { priority: 'HIGH' },
-            apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: 'default' } } },
+            android: {
+              priority: 'HIGH',
+              notification: {
+                // These ids must match the channels the app creates in mobile/lib/push.dart (the sound comes from the channel).
+                channel_id: data.type === 'ride_call' ? 'pryder_private_calls' : data.type === 'driver_approaching' ? 'pryder_approach_v2' : 'pryder_ride_alerts_v2',
+                sound: data.type === 'driver_approaching' ? 'pryder_driver_approaching' : data.type === 'ride_call' ? 'default' : 'pryder_ride_alert',
+                priority: 'PRIORITY_MAX',
+                visibility: 'PUBLIC',
+                tag: data.type === 'new_request' && data.rideId ? `pryder-ride-${data.rideId}` : undefined,
+              },
+            },
+            // iOS uses the bundled custom sound for the rider approach alert; other alerts use default.
+            apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: data.type === 'driver_approaching' ? 'pryder_driver_approaching.wav' : 'default' } } },
           },
         }),
         signal: AbortSignal.timeout(8000),

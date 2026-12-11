@@ -28,7 +28,7 @@ test('admin dashboard is served and admin APIs are protected', async () => {
   const usersBefore = await api('GET', '/api/admin/users', undefined, login.body.token);
   assert.equal(usersBefore.status, 200);
   assert.equal((await api('GET', '/api/admin/rides', undefined, login.body.token)).status, 200);
-  const signup = await api('POST', '/api/auth/register', { role: 'driver', cnicNumber: '4210112345671', name: 'Test Driver', phone: '03001234567', password: 'secret123', gender: 'male', vehicleType: 'bike', vehicleNumber: 'KHI-123', licenseNumber: 'LIC12345' });
+  const signup = await api('POST', '/api/auth/register', { role: 'driver', cnicNumber: '4210112345671', name: 'Test Driver', phone: '03001234567', email: 'admin-test-driver@example.com', password: 'secret123', gender: 'male', vehicleType: 'bike', vehicleNumber: 'KHI-123', licenseNumber: 'LIC12345' });
   assert.equal(signup.status, 201);
   const driverId = signup.body.user.id;
   const users = await api('GET', '/api/admin/users', undefined, login.body.token);
@@ -62,7 +62,7 @@ test('admin dashboard is served and admin APIs are protected', async () => {
   assert.equal(monitoring.body.summary.missingGpsDrivers, 1);
   assert.ok(monitoring.body.alerts.some(a => a.type === 'gps_missing' && a.driverId === driverId));
   assert.equal((await api('POST', `/api/admin/drivers/${driverId}/verification`, { status: 'bad' }, login.body.token)).status, 400);
-  const rider = await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: '4210112345672', name: 'SOS Rider', phone: '03001234568', password: 'secret123', gender: 'female' });
+  const rider = await api('POST', '/api/auth/register', { role: 'rider', cnicNumber: '4210112345672', name: 'SOS Rider', phone: '03001234568', email: 'admin-test-rider@example.com', password: 'secret123', gender: 'female' });
   const sos = await api('POST', '/api/sos', { lat: 24.8607, lng: 67.0011, message: 'Test emergency' }, rider.body.token);
   assert.equal(sos.status, 200);
   assert.equal((await api('POST', '/api/sos', { lat: 24.8607, lng: 67.0011 }, rider.body.token)).status, 429);

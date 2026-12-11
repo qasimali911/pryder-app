@@ -6,7 +6,7 @@ A ride-booking app with two sides:
 - **Drivers** choose one of three signup options (**bike**, **rickshaw** or **car**), go online with GPS, see only requests for their vehicle type on a map, accept, navigate, collect cash and see their earnings.
 
 ```
-backend/   Node.js API (no dependencies, JSON-file storage)   -> 33 automated tests
+backend/   Node.js API (no dependencies, JSON-file storage)   -> automated tests
 mobile/    Flutter app (Android, iOS, and Chrome for testing)  -> not compiled by me, see "Testing"
 ```
 
@@ -41,6 +41,12 @@ Both rider and driver registration forms require a gender selection (male or fem
 
 The admin dashboard's Drivers and Users tables show the account gender and whether a profile photo has been uploaded. Any rider can choose **Female drivers only** when requesting a ride. The backend filters the request queue and independently checks the driver's gender again when accepting, so male drivers cannot see or accept a female-only request. If no eligible female driver is available, the request remains unassigned; the rider can wait or cancel and choose any driver; the app does not silently substitute a male driver. Gender is self-declared at present, not identity-verified; admins should review it as part of driver onboarding.
 
+## Rider–driver fare negotiation
+
+After a driver accepts a ride, the driver can propose a higher fare from the active ride screen. The rider sees the offer in their own app and can accept, reject, or send a counter-offer. The driver can then accept, reject, or counter the rider's offer. The fare stored on the ride changes only after the other participant accepts; until then the original base fare remains payable. Both apps refresh through the existing realtime ride updates, and push notifications are sent when configured.
+
+Offers expire after 2 minutes, are limited to 3× the original base fare, and allow at most six negotiation rounds. A ride cannot start while an offer is still awaiting a response. The final accepted fare is used for payment, ride history and earnings, and the platform commission remains 5%. The negotiation data is stored inside the existing ride record in Supabase; no new Supabase table or migration is required.
+
 ## Maps and GPS
 
 | Feature | How |
@@ -63,38 +69,67 @@ If a map service is down, the backend falls back to the built-in landmark list a
 - Set `GEO_USER_AGENT` to something that includes your contact email (Nominatim requires it).
 - Set `GEO_PROVIDER=offline` to run without any internet map services (tests use this).
 
-## Instant updates and push notifications
+## Instant updates and driver ride-request push notifications
 
-Requests and ride changes no longer wait for a 3-second poll. There are two layers.
+Requests and ride changes use two layers:
 
-**1. Live connection (WebSocket). Works now, no setup.** The app keeps a connection to the server (`/ws`) while you are logged in. The moment a rider requests a ride, matching online drivers get it, with a sound and vibration. Riders see "driver found", "arrived", "trip complete" and the moving driver instantly. The server only sends a nudge ("something changed"), and the app then loads the fresh data over the normal API, so a missed message can never show wrong data. If the connection drops, the app reconnects by itself and polls every 3 seconds until it is back. With the connection up, polling only runs every 30 seconds as a safety net.
+**1. Live connection (WebSocket).** Works while the app is open. Matching online drivers see new requests immediately and the app refreshes the request queue.
 
-**2. Push notifications (Firebase). Optional, needs a free Firebase project.** They reach drivers and riders when the app is in the background or closed. Which events send a push: new request (nearest 20 matching drivers, at most one per driver every 15 seconds), driver found, driver arrived (the PIN is never put in a notification), trip complete, ride cancelled, no driver found.
+**2. Firebase Cloud Messaging (FCM).** Required for alerts when a driver switches to another app, locks the screen, or leaves PRYDER in the background. The backend only sends new-ride alerts to eligible drivers who are online, match the requested vehicle type and driver-gender preference, have no active ride, and are among the 20 closest matching drivers. It also rate-limits repeat alerts per driver.
 
-Set up push:
+The Android app creates a high-importance notification channel named **PRYDER Ride Requests**. New requests use the included original **PRYDER Signature Rise** chime, vibration and heads-up notification. The same sound is used when a ride arrives while the app is in the foreground. Android notification permission must be allowed. Android channel sound is controlled by the phone's notification settings; after a channel is created, Android may require the user to change its sound in system settings or reinstall/clear app data to replace the channel sound.
 
-1. Go to console.firebase.google.com and create a project (you can turn Google Analytics off).
-2. Project settings (gear icon), General, **Your apps**, click the Android icon. For the package name use the `applicationId` in `mobile/android/app/build.gradle` (or `build.gradle.kts`), usually `com.example.ride_app`. Register the app and download `google-services.json`. You only need it to read four values; it does not go into the project.
-3. Open `google-services.json` in Notepad and copy:
-   - `project_info.project_id` is `FIREBASE_PROJECT_ID`
-   - `project_info.project_number` is `FIREBASE_SENDER_ID`
-   - `client[0].client_info.mobilesdk_app_id` is `FIREBASE_APP_ID`
-   - `client[0].api_key[0].current_key` is `FIREBASE_API_KEY`
-4. Project settings, **Service accounts**, **Generate new private key**. Save the file as `backend/fcm-service-account.json`. It is a secret: never share it or commit it (`.gitignore` already excludes it).
-5. Start the backend with that file. Command Prompt: `set FCM_SERVICE_ACCOUNT=fcm-service-account.json` then `npm start`. PowerShell: `$env:FCM_SERVICE_ACCOUNT="fcm-service-account.json"; npm start`. It should print `Push notifications: on`.
-6. Run the app on an Android phone or an emulator that has the Play Store, passing the four values:
+**Rider approaching alert:** after a driver accepts a ride, PRYDER checks the driver's fresh GPS position. Once the assigned driver is within **500 metres** of the pickup, the rider receives one **Your driver is approaching** push alert with a separate original chime (`pryder_driver_approaching.wav`). It can trigger on acceptance if the driver is already within that distance, or later when the driver's GPS crosses the threshold. Stale GPS positions (older than 90 seconds) do not trigger it. The rider alert is sent once per ride to avoid repeated noise. The app also shows the local notification when PRYDER is open.
+
+The mobile setup script copies both sound files into Android resources and the rider-approach sound into the iOS Runner bundle. Android uses a separate **PRYDER Driver Approaching** channel. iOS custom sound delivery requires the app to be built with the sound bundled and Firebase APNs configured.
+
+### One-time Firebase setup
+
+1. Open https://console.firebase.google.com/ and create a Firebase project (Google Analytics can be disabled).
+2. In Firebase Project settings → General → Your apps, register an Android app with the exact package/application ID from `mobile/android/app/build.gradle` (or `build.gradle.kts`). The generated setup script currently creates `com.example.ride_app`; if your existing Android project has a different application ID, use that exact ID.
+3. Download `google-services.json` for the Android app and keep it private. Read these values from it:
+   - `project_info.project_id` → `FIREBASE_PROJECT_ID`
+   - `project_info.project_number` → `FIREBASE_SENDER_ID`
+   - `client[0].client_info.mobilesdk_app_id` → `FIREBASE_APP_ID`
+   - `client[0].api_key[0].current_key` → `FIREBASE_API_KEY`
+4. Firebase Project settings → Service accounts → Generate new private key. Download the service-account JSON. Do not commit it to GitHub or put it in the APK.
+5. In Render, open the PRYDER backend service → Environment. Add `FCM_SERVICE_ACCOUNT_JSON` and paste the complete service-account JSON as its value. This is a private backend secret. Save and redeploy. The backend should log `Push notifications: on` at startup. Alternatively for local development only, set `FCM_SERVICE_ACCOUNT` to a path to the downloaded JSON file.
+6. In Windows PowerShell, from `mobile/`, run the one-time setup script if Android files have not yet been generated:
+   ```powershell
+   bash setup.sh
    ```
-   flutter run -d <device> --dart-define=FIREBASE_PROJECT_ID=... --dart-define=FIREBASE_SENDER_ID=... --dart-define=FIREBASE_APP_ID=... --dart-define=FIREBASE_API_KEY=...
+   It copies both notification WAV files into Android's `res/raw`, bundles the rider-approach sound for iOS, and sets the default FCM channel ID in the Android manifest.
+7. Build the Android release APK with the four Firebase values (use the actual values from your Firebase app):
+   ```powershell
+   flutter clean
+   flutter pub get
+   flutter build apk --release `
+     --dart-define=API_URL=https://pryder-api-sg.onrender.com `
+     --dart-define=FIREBASE_PROJECT_ID=YOUR_PROJECT_ID `
+     --dart-define=FIREBASE_SENDER_ID=YOUR_PROJECT_NUMBER `
+     --dart-define=FIREBASE_APP_ID=YOUR_MOBILESDK_APP_ID `
+     --dart-define=FIREBASE_API_KEY=YOUR_API_KEY
    ```
-   In VS Code you can put the same four `--dart-define=...` entries in the `args` list of `.vscode/launch.json`.
-7. Log in, allow notifications (Android 13 and newer asks), then test: sign in as a driver, go online, press Home or swipe the app away, and request a ride from another device. A notification should appear. Tapping it opens the app.
+8. Install the newly built APK, sign in as a driver, allow notifications, switch the driver to **Online**, then press Home or lock the phone. Request a ride from a second device/account. The driver should receive a PRYDER Ride Requests notification with the signature chime. Tap it to reopen PRYDER.
 
-Good to know:
-- Push does not work in Chrome in this version, only on Android and iOS. Chrome uses the live connection.
-- Some Android brands (Xiaomi, Oppo, Vivo, Huawei, Realme) kill background apps aggressively. Drivers on those phones must set the app's battery use to "Unrestricted" and allow auto-start, or notifications arrive late or never.
-- An app that was force-stopped from Settings does not receive push until it is opened again.
-- Notifications use Android's default channel: sound and a tray entry, but no pop-up banner. For a loud pop-up for new requests, create a high-importance notification channel (next step: `flutter_local_notifications`).
-- iOS also needs an Apple developer account, an APNs key uploaded in Firebase, and the Push Notifications capability in Xcode. Not covered here.
+The output APK is `build/app/outputs/flutter-apk/app-release.apk`.
+
+### Important operating-system limits
+
+- Push notifications cannot be guaranteed if the phone has no internet, notifications are disabled, the app is force-stopped from Android Settings, or the manufacturer blocks background activity.
+- On Xiaomi, Oppo, Vivo, Huawei and Realme devices, drivers may need to allow auto-start and set PRYDER battery usage to **Unrestricted**.
+- The driver must remain online in PRYDER's backend. Going offline stops new-ride matching and alerts.
+- Firebase push works on Android with this setup. iOS requires an APNs authentication key uploaded to Firebase, the Push Notifications capability and additional native configuration.
+- This project currently configures mobile FCM only; background browser notifications on the web require a Firebase Web app, VAPID key and web service worker, which are not included in this update. WebSocket updates still work while the web app remains open.
+- Push is optional until Firebase is configured. Without the Firebase mobile values and backend service-account secret, the app only receives live updates while it is open.
+
+### Suggested alert sounds
+
+- **PRYDER Signature Rise (included):** short rising four-note chime with a two-note response; distinctive without sounding like an emergency siren.
+- **Double digital chime:** two crisp, familiar notes; good for a quieter notification profile.
+- **Warm marimba triple ping:** softer and premium-sounding, useful for drivers who receive frequent requests.
+
+Use a short original notification tone rather than a commercial song: it is easier to recognize, less distracting while driving, and avoids music licensing issues. Keep alert volume and vibration configurable in Android notification settings.
 
 ## Testing the whole flow
 
@@ -239,6 +274,18 @@ The live fleet view receives driver coordinates through the existing authenticat
 
 ## New safety and verification features
 
+### Login with mobile number or CNIC + forgot-password recovery
+
+Both rider and driver use the shared login screen. The identity field accepts either the registered Pakistani mobile number or the 13-digit CNIC (with or without dashes). Password recovery is deliberately phone-only: enter the mobile number already registered to the account, verify the SMS OTP, then set and confirm a new password. A CNIC alone can never reset an account.
+
+Recovery requires the same server-side Twilio Verify credentials described below (`TWILIO_ACCOUNT_SID`, `TWILIO_VERIFY_SERVICE_SID`, and either `TWILIO_AUTH_TOKEN` or the API key pair). OTP values are handled by Twilio and are never saved in PRYDER. Passwords are stored as salted scrypt hashes. Successful resets update the user's record in `app_users.data`, increment the authentication version to revoke previously issued sessions, and write a non-sensitive audit record to `password_recovery_events`.
+
+Before deploying, run this migration in **Supabase Dashboard → SQL Editor**:
+
+`backend/supabase/migrations/202612010003_password_recovery_events.sql`
+
+The table has row-level security enabled and no client policies; the backend writes using the server-only Supabase service-role key. Never put that key or Twilio credentials in the Flutter app or GitHub.
+
 ### SMS phone OTP (Twilio Verify)
 
 Signup checks `/api/auth/otp/config`. When Twilio is configured, riders and drivers must verify their Pakistani mobile number by SMS before account creation. The backend exchanges a successful Twilio check for a short-lived, single-use signup ticket; the OTP itself is never stored in the ride database.
@@ -261,6 +308,20 @@ Signup checks `/api/auth/otp/config`. When Twilio is configured, riders and driv
    ```
 
    Keep `TWILIO_ACCOUNT_SID` and `TWILIO_VERIFY_SERVICE_SID` set as well. Never put these secrets in Flutter code, Git, screenshots, or chat. Restart the backend after setting them. A Twilio trial may require each recipient number to be verified and SMS verification is a paid service after applicable trial credits.
+
+### Rider-driver private internet voice calls (Daily.co)
+
+After a driver accepts a ride, the rider and driver can use **Private call** beside ride chat. PRYDER creates one private Daily room for that ride and issues a short-lived, individual meeting token to each authenticated ride participant. The room is limited to two people, video/screensharing/chat/recording are disabled, and only audio is enabled in the mobile client. No phone numbers are exchanged or sent to Daily. Calls work over Wi-Fi or mobile data; they do not dial ordinary phone numbers and may consume mobile data. Calls are only available for accepted, arrived, or in-progress rides.
+
+Create a Daily account at https://www.daily.co/, copy the API key from the Daily developer dashboard, then add this variable to the **Render backend service → Environment** (never to Flutter):
+
+```text
+DAILY_API_KEY=your_private_daily_api_key
+```
+
+Keep the key secret. The backend creates rooms and participant tokens; the Flutter apps never receive the API key. The mobile app uses Daily's official Flutter SDK (`daily_flutter` 0.39.0; Dart 3.3+). Add the microphone permission entries from `mobile/DAILY_CALL_SETUP.md` to the generated Android/iOS platform folders, then run `flutter pub get`. Test with two separate phones/accounts on a real network.
+
+The previous Twilio voice-number settings are no longer used for ride calls. `TWILIO_VERIFY_SERVICE_SID` and the other Twilio Verify credentials remain separate and may still be needed for phone OTP. Ride chat remains available as a fallback.
 
 ### Driver documents and admin approval
 
@@ -290,6 +351,7 @@ Riders and drivers can tap the red SOS button during an active ride; drivers als
 ### New API routes
 
 - `GET /api/auth/otp/config`, `POST /api/auth/otp/start`, `POST /api/auth/otp/check` — Twilio Verify signup OTP.
+- `POST /api/auth/password/forgot/start`, `/verify`, `/reset` — SMS-verified password recovery for registered mobile numbers.
 - `POST /api/driver/documents` — authenticated driver document upload.
 - `GET /api/admin/drivers/:id/documents` — admin-only private document review.
 - `POST /api/sos` — authenticated SOS alert.
@@ -387,6 +449,9 @@ Drivers must upload all four documents (CNIC front, CNIC back, driving licence a
 
 ## Cloud deployment (Render + Supabase)
 
+For the updated production deployment walkthrough and release build commands, see [`DEPLOY-PRYDER-BACKEND.md`](DEPLOY-PRYDER-BACKEND.md). The release app now requires `--dart-define=API_URL=https://YOUR-SERVICE.onrender.com`; the Supabase project URL is not the ride API URL.
+
+
 The repository includes `render.yaml` for a Render Node.js web service. Set the required environment variables in Render's Environment page; never commit `backend/.env`, `backend/private-documents/`, `backend/data.json`, or Firebase service-account JSON.
 
 Required Render environment variables:
@@ -409,3 +474,23 @@ After deployment, verify `https://YOUR-SERVICE.onrender.com/api/health`, then bu
 Riders can save up to five trusted contacts from the shield icon in the rider app. During a ride that has started, they can select contacts and create a private live-location link. The app updates the rider's location while sharing is active; the link expires after four hours and is disabled as soon as the ride is completed or the rider stops sharing. The rider can send the link using the phone's SMS composer. SMS is not sent automatically; the rider must review and send the message.
 
 For a deployed backend, `RENDER_EXTERNAL_URL` is used to build the share link automatically. You may set `PUBLIC_APP_URL` to your own HTTPS backend domain if you use a custom domain. The rider should grant the app Always / background location permission for location updates to continue while the app is backgrounded.
+
+
+## Rider ↔ driver chat and calling
+
+After a driver accepts a ride, both apps show **Chat with driver / Chat with rider** and a **Call** action on the active-ride screen. Chat supports live text messaging, refreshes automatically, and sends a push notification to the other participant when a message arrives (the notification does not reveal message text). Only the rider and assigned driver can read or send messages; chat closes when the ride is completed or cancelled. Messages are stored with the backend's ride data.
+
+The call action opens the phone's dialler using the other participant's phone number. This is a direct phone call and may reveal the number to the other participant; masked calling requires a telephony provider such as Twilio Voice and verified caller IDs. Configure and test that separately before promising number privacy.
+
+
+## Recent rider safety and location updates
+
+- Female-driver-only preference is displayed only to female riders. The API also rejects this preference from non-female rider accounts, and matching/acceptance remains limited to eligible female drivers.
+- SOS controls are draggable on rider and driver screens. Each role's position is saved locally and restored on the next launch.
+- Location permission errors now distinguish disabled device GPS, denied app/browser permission, and blocked permission. Web location requests use the browser's foreground geolocation prompt.
+- Native background-location permission declarations and setup notes are in `mobile/PLATFORM_PERMISSIONS.md`. This archive does not include generated Android/iOS platform folders, so merge those declarations after generating the platform projects.
+- Ordinary web browsers cannot provide reliable always-on background location after a tab is closed or suspended. Continuous background tracking is intended for the Android/iOS driver apps.
+
+## PRYDER branding update
+
+The mobile setup script sets the installed app display name to **PRYDER** on Android and iOS and generates launcher icons from `mobile/assets/pryder_app_icon.png`. See `BRANDING_UPDATE.md`.

@@ -7,6 +7,8 @@ import '../api.dart';
 import '../models.dart';
 import '../state.dart';
 import '../widgets.dart';
+import 'switch_mode.dart';
+import '../keep_alive.dart' as app_keep_alive;
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -17,7 +19,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _name;
-  String? _gender;
   String? _photoData;
   bool _photoChanged = false;
   bool _saving = false;
@@ -28,7 +29,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     final user = appState.user!;
     _name = TextEditingController(text: user.name);
-    _gender = user.gender;
     _photoData = user.profilePhotoData;
   }
 
@@ -52,13 +52,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _save() async {
-    if (_name.text.trim().length < 2 || _gender == null) {
-      setState(() => _error = _gender == null ? 'Select your gender.' : 'Enter your full name.');
+    if (_name.text.trim().length < 2) {
+      setState(() => _error = 'Enter your full name.');
       return;
     }
     setState(() { _saving = true; _error = null; });
     try {
-      final updated = await Api.updateProfile(name: _name.text.trim(), gender: _gender!, profilePhotoData: _photoChanged ? _photoData : null);
+      final updated = await Api.updateProfile(name: _name.text.trim(), profilePhotoData: _photoChanged ? _photoData : null);
       appState.updateUser(updated);
       if (mounted) { showSnack(context, 'Profile updated successfully.'); Navigator.pop(context); }
     } on ApiException catch (e) {
@@ -92,7 +92,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 14),
         TextFormField(initialValue: user.phone, readOnly: true, decoration: const InputDecoration(labelText: 'Mobile number', border: OutlineInputBorder(), helperText: 'Contact support if you need to change your number.')),
         const SizedBox(height: 14),
-        DropdownButtonFormField<String>(value: _gender, decoration: const InputDecoration(labelText: 'Gender', border: OutlineInputBorder()), items: const [DropdownMenuItem(value: 'female', child: Text('Female')), DropdownMenuItem(value: 'male', child: Text('Male'))], onChanged: (v) => setState(() => _gender = v)),
+        _info('Gender', user.gender == null ? 'Not specified' : (user.gender == 'female' ? 'Female' : 'Male')),
+        const SizedBox(height: 4),
+        Text('Gender is fixed when you register. Contact support if it needs correction.', style: Theme.of(context).textTheme.bodySmall),
         if (user.isDriver) ...[
           const SizedBox(height: 20),
           Text('Driver details', style: Theme.of(context).textTheme.titleLarge),
@@ -100,8 +102,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _info('Vehicle', '${vehicleById(user.vehicleType ?? 'car').label} · ${user.vehicleModel ?? ''}'),
           _info('Registration', user.vehicleNumber ?? 'Not provided'),
           _info('Verification', user.verificationStatus.replaceAll('_', ' ').toUpperCase()),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.battery_saver_rounded),
+            title: const Text('Keep PRYDER running'),
+            subtitle: const Text('Battery and autostart settings so ride requests keep arriving'),
+            onTap: () => app_keep_alive.KeepAlive.showKeepRunningDialog(context),
+          ),
           _info('Rating', user.ratingCount == 0 ? 'No ratings yet' : '${user.rating.toStringAsFixed(1)} (${user.ratingCount} rides)'),
         ],
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          onPressed: () => switchAccountMode(context, toDriver: !user.isDriver),
+          icon: Icon(user.isDriver ? Icons.hail_rounded : Icons.local_taxi_rounded),
+          label: Text(user.isDriver ? 'Switch to rider mode' : (user.hasDriverProfile ? 'Switch to driver mode' : 'Start earning as a driver')),
+        ),
         if (_error != null) ...[const SizedBox(height: 12), ErrorText(_error)],
         const SizedBox(height: 20),
         FilledButton(onPressed: _saving ? null : _save, child: _saving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Save profile')),
