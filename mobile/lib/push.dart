@@ -174,14 +174,14 @@ class PushService {
     // completion updates while foregrounded; Android handles notification
     // payload display automatically when this app is backgrounded.
     final type = message.data['type'];
-    if (type != 'new_request' && type != 'ride_update' && type != 'support_escalation') return;
+    if (type != 'new_request' && type != 'ride_update' && type != 'support_escalation' && type != 'payment_confirmed') return;
 
     final title = message.notification?.title ??
-        (type == 'new_request' ? 'New PRYDER ride request' : 'PRYDER ride update');
+        (type == 'new_request' ? 'New PRYDER ride request' : type == 'payment_confirmed' ? 'Passenger payment confirmed' : 'PRYDER ride update');
     final body = message.notification?.body ??
         (type == 'new_request'
             ? 'A nearby rider is requesting a trip. Tap to view the request.'
-            : 'There is an update to your PRYDER ride. Tap to view it.');
+            : type == 'payment_confirmed' ? 'A passenger payment has been verified by PRYDER.' : 'There is an update to your PRYDER ride. Tap to view it.');
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         _channelId,
