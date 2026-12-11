@@ -1,10 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import 'screens/driver_home.dart';
 import 'screens/rider_home.dart';
-import 'screens/welcome_screen.dart';
+import 'screens/auth_screens.dart';
 import 'state.dart';
 
 const _brand = Color(0xFF31D6A0);
@@ -98,50 +96,13 @@ class RideApp extends StatelessWidget {
 }
 
 
-/// Shows the branded animated intro on every cold launch, then restores the
-/// user's normal session destination (rider, driver, or logged-out welcome).
-class _StartupGate extends StatefulWidget {
+/// Restores an existing session, or opens the login screen for signed-out users.
+/// No animated GIF or timed splash screen is shown.
+class _StartupGate extends StatelessWidget {
   const _StartupGate();
 
   @override
-  State<_StartupGate> createState() => _StartupGateState();
-}
-
-class _StartupGateState extends State<_StartupGate> {
-  Timer? _splashTimer;
-  bool _splashFinished = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _splashTimer = Timer(const Duration(milliseconds: 3400), () {
-      if (mounted) setState(() => _splashFinished = true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _splashTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (!_splashFinished) {
-      return const Scaffold(
-        backgroundColor: Colors.black,
-        body: SizedBox.expand(
-          child: Center(
-            child: Image(
-              image: AssetImage('assets/pryder_splash.gif'),
-              fit: BoxFit.contain,
-              gaplessPlayback: true,
-            ),
-          ),
-        ),
-      );
-    }
-
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
@@ -152,7 +113,7 @@ class _StartupGateState extends State<_StartupGate> {
           );
         }
         final user = appState.user;
-        if (user == null) return const WelcomeScreen();
+        if (user == null) return const LoginScreen();
         return user.isDriver ? const DriverHome() : const RiderHome();
       },
     );
