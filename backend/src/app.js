@@ -850,7 +850,7 @@ async function expireStaleRequests() {
     const message = { id: crypto.randomUUID(), senderId: user.id, senderRole: user.role, senderName: user.name, text: clean, createdAt: nowIso() };
     chat.messages.push(message); chat.updatedAt = message.createdAt;
     if (user.role === 'admin') { chat.status = 'answered'; chat.needsHuman = false; chat.aiStatus = 'human_replied'; }
-    else { chat.status = 'open'; chat.aiStatus = 'processing'; }
+    else { chat.status = 'open'; chat.needsHuman = false; chat.aiStatus = 'processing'; }
     await persistSupportChat(chat);
     if (user.role === 'admin') ping(chat.userId, 'support_update'); else ping('__admin__', 'ops_update');
     return message;
