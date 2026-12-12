@@ -68,7 +68,7 @@ function createSupportAI(options = {}) {
         }
         // Workers AI can return a normal text answer despite the JSON instruction.
         if (!parsed) {
-          const plainReply = cleaned.replace(/^PRYDER AI(?:\s+Support)?\s*:\s*/i, '').trim();
+          const plainReply = cleaned.replace(/^PRYDER AI(?:\s+Support)?\s*[:\-]?\s*/i, '').trim();
           if (!plainReply) throw new Error('Cloudflare Workers AI returned no usable text.');
           if (/\b(human support|support agent|escalat(?:e|ion)|talk to (?:a )?human)\b/i.test(plainReply)) {
             return { escalated: true, priority: 'normal', summary: 'AI recommends human assistance' };
