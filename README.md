@@ -494,3 +494,30 @@ The call action opens the phone's dialler using the other participant's phone nu
 ## PRYDER branding update
 
 The mobile setup script sets the installed app display name to **PRYDER** on Android and iOS and generates launcher icons from `mobile/assets/pryder_app_icon.png`. See `BRANDING_UPDATE.md`.
+
+
+## Android release build (Google Play)
+
+The Android package ID is `com.pryder.app`. Release builds must be signed with a private upload key; never commit the keystore or `android/key.properties`.
+
+1. Create an upload keystore in PowerShell (keep it backed up securely):
+   ```powershell
+   keytool -genkey -v -keystore "$env:USERPROFILE\upload-keystore.jks" -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+2. Create `mobile/android/key.properties` locally:
+   ```properties
+   storePassword=YOUR_KEYSTORE_PASSWORD
+   keyPassword=YOUR_KEY_PASSWORD
+   keyAlias=upload
+   storeFile=C:\\Users\\YOUR_WINDOWS_USER\\upload-keystore.jks
+   ```
+3. From the `mobile` folder, run `flutter pub get`, then build:
+   ```powershell
+   flutter build appbundle --release --dart-define=API_URL=https://pryder-api-sg.onrender.com
+   flutter build apk --release --dart-define=API_URL=https://pryder-api-sg.onrender.com
+   ```
+4. The Play upload file is `mobile/build/app/outputs/bundle/release/app.aab`. The test APK is `mobile/build/app/outputs/flutter-apk/app-release.apk`.
+
+Google Play currently requires new apps to target Android 16 / API 36 or higher. Before production, complete the Play Console declarations for location, data safety and privacy. PRYDER uses background driver location, so the background-location declaration and prominent in-app disclosure need particular attention. Also replace public OpenStreetMap demo tile/routing/search services with a commercial or self-hosted provider before operating at real commercial traffic.
+
+The upload keystore and its passwords are irreplaceable: keep secure offline backups and never send them in chat or commit them to Git.
