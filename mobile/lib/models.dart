@@ -193,6 +193,7 @@ class Party {
   final double rating;
   final int ratingCount;
   final LatLng? location; // the driver's live position while the ride is active
+  final DateTime? locationUpdatedAt;
   final int? completedRides; // rider's view: how many trips this driver has finished
 
   const Party({
@@ -204,6 +205,7 @@ class Party {
     this.rating = 0,
     this.ratingCount = 0,
     this.location,
+    this.locationUpdatedAt,
     this.completedRides,
   });
 
@@ -216,6 +218,7 @@ class Party {
         rating: ((j['rating'] ?? 0) as num).toDouble(),
         ratingCount: ((j['ratingCount'] ?? 0) as num).toInt(),
         location: _parseLatLng(j['location']),
+        locationUpdatedAt: j['locationUpdatedAt'] is String ? DateTime.tryParse(j['locationUpdatedAt'] as String)?.toLocal() : null,
         completedRides: (j['completedRides'] as num?)?.toInt(),
       );
 }
@@ -244,6 +247,8 @@ class Ride {
   final String? ratingComment; // the rating comment the signed-in person wrote for this ride
   final DateTime createdAt;
   final String? cancelledBy;
+  final String? cancellationReason;
+  final DateTime? cancelledAt;
   final List<LatLng> route; // road route from pickup to drop-off
   final int? etaMin; // rider's view: minutes until the driver reaches the pickup / drop-off
   final bool locationShareActive; // rider's view: trusted-contact location sharing is active
@@ -272,6 +277,8 @@ class Ride {
     this.ratingStars,
     this.ratingComment,
     this.cancelledBy,
+    this.cancellationReason,
+    this.cancelledAt,
     this.route = const [],
     this.etaMin,
     this.locationShareActive = false,
@@ -303,6 +310,8 @@ class Ride {
         ratingComment: j['rating'] == null ? null : (j['rating'] as Map<String, dynamic>)['comment'] as String?,
         createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
         cancelledBy: j['cancelledBy'] as String?,
+        cancellationReason: j['cancellationReason'] as String?,
+        cancelledAt: j['cancelledAt'] is String ? DateTime.tryParse(j['cancelledAt'] as String)?.toLocal() : null,
         route: _parseRoute(j['route']),
         etaMin: (j['etaMin'] as num?)?.toInt(),
         locationShareActive: j['locationShareActive'] == true,
