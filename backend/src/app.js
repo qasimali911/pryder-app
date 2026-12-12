@@ -388,7 +388,7 @@ async function persistRide(ride) {
   // ---------- response shapes ----------
 
   function ownProfile(u) {
-    const out = { id: u.id, name: u.name, phone: u.phone, email: u.email || null, emailVerified: u.emailVerified === true, role: u.role, gender: u.gender || null, profilePhotoData: u.profilePhotoData || null, createdAt: u.createdAt, phoneVerified: !!u.phoneVerified, hasDriverProfile: !!u.vehicleType, driverVerificationStatus: u.vehicleType ? (u.verificationStatus || 'pending') : null };
+    const out = { id: u.id, name: u.name, phone: u.phone, email: u.email || null, emailVerified: u.emailVerified === true, role: u.role, gender: u.gender || null, profilePhotoData: u.profilePhotoData || null, createdAt: u.createdAt, phoneVerified: !!u.phoneVerified, hasDriverProfile: !!u.vehicleType, driverVerificationStatus: u.vehicleType ? (u.verificationStatus || 'pending') : null, favouritePlaces: u.favouritePlaces || {} };
     if (u.role === 'driver') {
       Object.assign(out, {
         vehicleType: u.vehicleType,
@@ -420,10 +420,11 @@ async function persistRide(ride) {
     ratingCount: u.ratingCount,
     completedRides: completedRidesOf(u.id),
     location: live ? u.location : null,
+    locationUpdatedAt: live ? (u.locationAt || null) : null,
   });
 
   function etaMinutes(ride, driver) {
-    if (!driver || !driver.location) return null;
+    if (!driver || !driver.location || !driver.locationAt || Date.now() - Date.parse(driver.locationAt) > (cfg.LOCATION_FRESH_MS || 120000)) return null;
     let target = null;
     if (ride.status === 'accepted') target = ride.pickup;
     else if (ride.status === 'started') target = ride.dropoff;
@@ -503,6 +504,7 @@ async function expireStaleRequests() {
       r.status = 'cancelled';
       r.cancelledBy = 'system';
       r.cancelledAt = nowIso();
+      r.cancellationReason = 'No driver accepted within the request time limit.';
       expired.push(r);
     }
   }
@@ -1314,6 +1316,19 @@ route('POST', '/api/admin/sos/:id/resolve', { role: 'admin' }, async ({ user, pa
     return { user: ownProfile(user) };
   });
 
+  route('GET', '/api/me/favourite-places', { role: 'rider' }, ({ user }) => ({ places: user.favouritePlaces || {} }));
+
+  route('POST', '/api/me/favourite-places', { role: 'rider' }, async ({ user, body }) => {
+    const slot = body.slot;
+    if (!['home', 'work'].includes(slot)) throw new HttpError(400, 'Choose Home or Work.');
+    user.favouritePlaces ||= {};
+    if (body.place === null) delete user.favouritePlaces[slot];
+    else user.favouritePlaces[slot] = v.place(body.place, 'Favourite location');
+    if (coreRepository) await coreRepository.saveUser(user);
+    store.save();
+    return { places: user.favouritePlaces };
+  });
+
   route('GET', '/api/me/trusted-contacts', { role: 'rider' }, ({ user }) => ({ contacts: user.trustedContacts || [] }));
 
   route('POST', '/api/me/trusted-contacts', { role: 'rider' }, async ({ user, body }) => {
@@ -1862,6 +1877,8 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) 
       ride.status = 'cancelled';
       ride.cancelledBy = 'rider';
       ride.cancelledAt = nowIso();
+      const reason = typeof body.reason === 'string' ? body.reason.trim().replace(/\s+/g, ' ').slice(0, 240) : '';
+      ride.cancellationReason = reason || null;
       purgeChatImages(ride.id);
     } else {
       if (!['accepted', 'arrived'].includes(ride.status)) {
