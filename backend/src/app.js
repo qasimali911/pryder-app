@@ -1857,7 +1857,7 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
     }
   }
 
-route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) => {
+route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, body }) => {
     // A driver who already cancelled this ride (double tap, slow network, retry) gets success, not "Ride not found".
     const existing = db.rides.find((r) => r.id === params.id);
     if (existing && user.role !== 'rider' && existing.driverId !== user.id && (existing.excludedDrivers || []).includes(user.id)) {
@@ -1868,7 +1868,7 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params }) 
     // Remember the old state so a failed save leaves the ride exactly as it was.
     const before = {
       status: ride.status, driverId: ride.driverId, acceptedAt: ride.acceptedAt, arrivedAt: ride.arrivedAt,
-      cancelledBy: ride.cancelledBy, cancelledAt: ride.cancelledAt, excludedDrivers: [...ride.excludedDrivers],
+      cancelledBy: ride.cancelledBy, cancelledAt: ride.cancelledAt, cancellationReason: ride.cancellationReason, excludedDrivers: [...ride.excludedDrivers],
     };
     if (user.role === 'rider') {
       if (!['requested', 'accepted', 'arrived'].includes(ride.status)) {
