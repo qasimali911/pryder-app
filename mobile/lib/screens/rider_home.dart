@@ -54,6 +54,7 @@ class _RiderHomeState extends State<RiderHome> {
   String? _locError;
   bool _locating = false;
   List<NearbyDriver> _nearby = const [];
+  Map<String, Place> _favourites = const {};
 
   Ride? _ride;
   int _stars = 5;
@@ -74,6 +75,7 @@ class _RiderHomeState extends State<RiderHome> {
   void initState() {
     super.initState();
     appState.loadPlaces().ignore();
+    _loadFavourites();
     _locate();
     _poll();
     // The server tells us the moment something changes (driver accepted, arrived, moved...).
@@ -102,6 +104,33 @@ class _RiderHomeState extends State<RiderHome> {
   }
 
   bool _samePlace(Place? a, Place? b) => a != null && b != null && a.lat == b.lat && a.lng == b.lng;
+
+  // ---- saved Home / Work locations ----
+
+  Future<void> _loadFavourites() async {
+    try {
+      final places = await Api.favouritePlaces();
+      if (mounted) setState(() => _favourites = places);
+    } on ApiException catch (e) {
+      if (e.isUnauthorized) appState.signOut();
+    }
+  }
+
+  Future<void> _saveFavourite(String slot, Place? place) async {
+    if (place == null) { showSnack(context, 'Choose a location first.'); return; }
+    try {
+      final places = await Api.saveFavouritePlace(slot, place);
+      if (mounted) { setState(() => _favourites = places); showSnack(context, '${slot == 'home' ? 'Home' : 'Work'} location saved.'); }
+    } on ApiException catch (e) { if (mounted) showSnack(context, e.message); }
+  }
+
+  void _useFavourite(String slot, bool asPickup) {
+    final place = _favourites[slot];
+    if (place == null) return;
+    setState(() { if (asPickup) _pickup = place; else _dropoff = place; });
+    _updateQuote();
+    if (asPickup) _fetchNearby();
+  }
 
   // ---- GPS ----
 
@@ -284,20 +313,23 @@ class _RiderHomeState extends State<RiderHome> {
   Future<void> _cancel() async {
     final r = _ride;
     if (r == null) return;
-    final ok = await confirm(
-      context,
-      'Cancel ride?',
-      r.status == 'requested' ? 'We will stop looking for a driver.' : 'Your driver is already on the way.',
-      yes: 'Cancel ride',
-      no: 'Keep ride',
-    );
-    if (!ok || !mounted) return;
+    const reasons = ['Driver is taking too long', 'I changed my mind', 'Booked by mistake', 'Pickup or destination is incorrect', 'Fare is too high', 'Found another ride', 'Other'];
+    final otherController = TextEditingController();
+    String selected = reasons.first;
+    final reason = await showDialog<String>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => AlertDialog(
+      title: const Text('Why are you cancelling?'),
+      content: SizedBox(width: 380, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ...reasons.map((item) => RadioListTile<String>(dense: true, contentPadding: EdgeInsets.zero, value: item, groupValue: selected, onChanged: (v) => refresh(() => selected = v!), title: Text(item))),
+        if (selected == 'Other') TextField(controller: otherController, maxLength: 240, decoration: const InputDecoration(labelText: 'Tell us why (optional)', border: OutlineInputBorder())),
+      ]))),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Keep ride')), FilledButton(onPressed: () => Navigator.pop(ctx, selected == 'Other' && otherController.text.trim().isNotEmpty ? otherController.text.trim() : selected), child: const Text('Confirm cancellation'))],
+    )));
+    otherController.dispose();
+    if (reason == null || !mounted) return;
     try {
-      await Api.cancelRide(r.id);
-      if (mounted) setState(() => _ride = null);
-    } on ApiException catch (e) {
-      if (mounted) showSnack(context, e.message);
-    }
+      await Api.cancelRide(r.id, reason: reason);
+      if (mounted) { setState(() => _ride = null); showSnack(context, 'Ride cancelled. Thank you for your feedback.'); }
+    } on ApiException catch (e) { if (mounted) showSnack(context, e.message); }
   }
 
   Future<void> _submitRating() async {
@@ -509,13 +541,28 @@ class _RiderHomeState extends State<RiderHome> {
           color: Colors.red.shade700,
           onTap: () => _pick(false),
         ),
+        const SizedBox(height: 8),
+        Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('FAVOURITE LOCATIONS', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1, fontSize: 11)),
+          const SizedBox(height: 8),
+          for (final slot in ['home', 'work']) ...[
+            Row(children: [
+              Icon(slot == 'home' ? Icons.home_rounded : Icons.work_rounded, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: Text(_favourites[slot]?.name ?? (slot == 'home' ? 'Home not saved' : 'Work not saved'), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              IconButton(tooltip: 'Use as pickup', onPressed: _favourites[slot] == null ? null : () => _useFavourite(slot, true), icon: const Icon(Icons.trip_origin)),
+              IconButton(tooltip: 'Use as destination', onPressed: _favourites[slot] == null ? null : () => _useFavourite(slot, false), icon: const Icon(Icons.flag_outlined)),
+              PopupMenuButton<String>(tooltip: 'Save a selected location', onSelected: (which) => _saveFavourite(slot, which == 'pickup' ? _pickup : _dropoff), itemBuilder: (_) => const [PopupMenuItem(value: 'pickup', child: Text('Save current pickup')), PopupMenuItem(value: 'dropoff', child: Text('Save current destination'))], icon: const Icon(Icons.bookmark_add_outlined)),
+            ]),
+            if (slot == 'home') const Divider(height: 8),
+          ],
+          const Text('Circle = pickup · Flag = destination · Bookmark = save a selected location.', style: TextStyle(color: Colors.grey, fontSize: 11)),
+        ]))),
         if (_quoting) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: LinearProgressIndicator()),
         if (quote != null) ...[
           const SizedBox(height: 8),
-          Text(
-            'Choose your ride  ·  ${quote.distanceKm.toStringAsFixed(1)} km',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text('Estimated fare  ·  ${quote.distanceKm.toStringAsFixed(1)} km', style: Theme.of(context).textTheme.titleMedium),
+          const Text('The final fare may change only if you and your driver agree to a fare negotiation.', style: TextStyle(color: Colors.grey, fontSize: 12)),
           const SizedBox(height: 8),
           for (final v in vehicles) _vehicleOption(v, quote.options[v.id]),
           const SizedBox(height: 4),
@@ -642,6 +689,13 @@ class _RiderHomeState extends State<RiderHome> {
   }
 
   /// Map during a ride: pickup, drop-off, the route, and the driver moving in real time.
+  String _relativeTime(DateTime time) {
+    final seconds = DateTime.now().difference(time).inSeconds;
+    if (seconds < 10) return 'just now';
+    if (seconds < 60) return '$seconds sec ago';
+    return '${(seconds / 60).floor()} min ago';
+  }
+
   Widget _rideMap(Ride ride) {
     final driverPos = ride.driver?.location;
     final markers = <MapMarker>[
@@ -699,6 +753,7 @@ class _RiderHomeState extends State<RiderHome> {
           const SizedBox(height: 12),
           _rideMap(ride),
           const SizedBox(height: 12),
+          if (eta != null && !arrived) Card(child: ListTile(leading: const Icon(Icons.schedule_rounded), title: Text('Driver arriving in about $eta min'), subtitle: Text(ride.driver?.locationUpdatedAt == null ? 'Waiting for the next GPS update' : 'Live GPS · updated ${_relativeTime(ride.driver!.locationUpdatedAt!)}'))),
           if (ride.driver != null) PartyTile(party: ride.driver!, showVehicle: true),
           if (ride.driver != null) _rideContactActions(ride),
           FareNegotiationPanel(ride: ride, isDriver: false, onChanged: () => _poll()),

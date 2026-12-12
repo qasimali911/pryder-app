@@ -168,6 +168,18 @@ class Api {
     await _request('POST', '/api/rides/$rideId/share/stop');
   }
 
+  static Future<Map<String, Place>> favouritePlaces() async {
+    final r = await _request('GET', '/api/me/favourite-places');
+    final raw = (r['places'] ?? const <String, dynamic>{}) as Map<String, dynamic>;
+    return raw.map((key, value) => MapEntry(key, Place.fromJson(value as Map<String, dynamic>)));
+  }
+
+  static Future<Map<String, Place>> saveFavouritePlace(String slot, Place? place) async {
+    final r = await _request('POST', '/api/me/favourite-places', body: {'slot': slot, 'place': place?.toJson()});
+    final raw = (r['places'] ?? const <String, dynamic>{}) as Map<String, dynamic>;
+    return raw.map((key, value) => MapEntry(key, Place.fromJson(value as Map<String, dynamic>)));
+  }
+
   static Future<AppUser> updateProfile({required String name, String? profilePhotoData}) async {
     final r = await _request('POST', '/api/me/profile', body: {
       'name': name,
@@ -220,7 +232,7 @@ class Api {
     return (r['rides'] as List).map((x) => Ride.fromJson(x as Map<String, dynamic>)).toList();
   }
 
-  static Future<void> cancelRide(String id) => _request('POST', '/api/rides/$id/cancel');
+  static Future<void> cancelRide(String id, {String? reason}) => _request('POST', '/api/rides/$id/cancel', body: {if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim()});
 
   static Future<List<Map<String, dynamic>>> rideMessages(String rideId) async {
     final r = await _request('GET', '/api/rides/$rideId/messages');
