@@ -55,7 +55,7 @@ function createSupportAI(options = {}) {
       const data = await response.json();
       const raw = data.choices?.[0]?.message?.content?.trim();
       if (!raw) throw new Error('Cloudflare Workers AI returned no usable text.');
-      const cleaned = raw.replace(/^`{3}(?:json)?\\s*/i, '').replace(/\\s*`{3}$/, '').trim();
+      const cleaned = raw.replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/, '').trim();
       let parsed;
       try {
         parsed = JSON.parse(cleaned);
@@ -68,9 +68,9 @@ function createSupportAI(options = {}) {
         }
         // Workers AI can return a normal text answer despite the JSON instruction.
         if (!parsed) {
-          const plainReply = cleaned.replace(/^PRYDER AI(?:\\s+Support)?\\s*:\\s*/i, '').trim();
+          const plainReply = cleaned.replace(/^PRYDER AI(?:\s+Support)?\s*:\s*/i, '').trim();
           if (!plainReply) throw new Error('Cloudflare Workers AI returned no usable text.');
-          if (/\\b(human support|support agent|escalat(?:e|ion)|talk to (?:a )?human)\\b/i.test(plainReply)) {
+          if (/\b(human support|support agent|escalat(?:e|ion)|talk to (?:a )?human)\b/i.test(plainReply)) {
             return { escalated: true, priority: 'normal', summary: 'AI recommends human assistance' };
           }
           return { escalated: false, reply: plainReply.slice(0, 2000), priority: 'normal', summary: 'AI answered a general support question' };
