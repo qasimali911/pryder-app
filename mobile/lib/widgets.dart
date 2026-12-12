@@ -192,7 +192,6 @@ class PartyTile extends StatelessWidget {
       lines.add('$label${model.isEmpty ? '' : ' · $model'} · ${party.vehicleNumber ?? ''}');
     }
     final done = party.completedRides;
-    if (done != null) lines.add('$done ride${done == 1 ? '' : 's'} completed');
     if (party.phone.isNotEmpty) lines.add(party.phone);
 
     return Card(
@@ -203,16 +202,44 @@ class PartyTile extends StatelessWidget {
         title: Text(party.name, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: lines.isEmpty ? null : Text(lines.join('\n')),
         isThreeLine: lines.length > 1,
-        trailing: party.ratingCount > 0
-            ? Row(
+        trailing: showVehicle && (party.ratingCount > 0 || done != null)
+            ? Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.star, color: Colors.amber.shade700, size: 18),
-                  const SizedBox(width: 2),
-                  Text(party.rating.toStringAsFixed(1)),
+                  if (party.ratingCount > 0)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.star, color: Colors.amber.shade700, size: 18),
+                        const SizedBox(width: 3),
+                        Text(party.rating.toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  if (done != null) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.directions_car_filled_outlined, size: 15),
+                        const SizedBox(width: 3),
+                        Text('$done ride${done == 1 ? '' : 's'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ],
                 ],
               )
-            : null,
+            : party.ratingCount > 0
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.star, color: Colors.amber.shade700, size: 18),
+                      const SizedBox(width: 2),
+                      Text(party.rating.toStringAsFixed(1)),
+                    ],
+                  )
+                : null,
       ),
     );
   }
