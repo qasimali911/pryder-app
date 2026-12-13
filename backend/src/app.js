@@ -21,6 +21,7 @@ function createApp(store, opts = {}) {
   const secret = opts.secret || cfg.SECRET;
   const requestTtlMs = opts.requestTtlMs ?? cfg.REQUEST_TTL_MS;
   const db = store.data;
+  db.accountDeletionRequests ||= [];
   db.sosAlerts ||= [];
   db.supportChats ||= [];
   db.rideMessages ||= [];
@@ -129,7 +130,7 @@ async function persistRide(ride) {
   }
 
   async function sendAdminNotificationEmail(subject, message) {
-    const to = process.env.ADMIN_ALERT_EMAIL || '';
+    const to = process.env.ADMIN_ALERT_EMAIL || 'pryderz027@gmail.com';
     if (!to || !process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) return false;
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const response = await fetch('https://api.resend.com/emails', {
@@ -596,6 +597,23 @@ async function expireStaleRequests() {
 
   // Never expose storage paths; clients only learn whether proof exists.
   const publicCommissionPayment = ({ proof, ...p }) => ({ ...p, hasProof: !!proof });
+
+  // Public account-deletion request page/API for Google Play compliance.
+  route('POST', '/api/account-deletion-requests', async ({ body }) => {
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : '';
+    const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) : '';
+    const role = ['rider', 'driver', 'unknown'].includes(body.role) ? body.role : 'unknown';
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new HttpError(400, 'Enter the email address linked to your PRYDER account.');
+    if (phone.length < 6) throw new HttpError(400, 'Enter the phone number linked to your PRYDER account.');
+    const request = { id: crypto.randomUUID(), email, phone, role, status: 'pending', createdAt: nowIso() };
+    db.accountDeletionRequests.push(request);
+    if (db.accountDeletionRequests.length > 1000) db.accountDeletionRequests.splice(0, db.accountDeletionRequests.length - 1000);
+    store.save();
+    let notified = false;
+    try { notified = await sendAdminNotificationEmail('Account deletion request', 'New account deletion request. Reference: ' + request.id + '. Account email: ' + email + '. Phone: ' + phone + '. Account type: ' + role + '. Verify ownership and process the request.'); }
+    catch (error) { console.error('Account deletion notification failed:', error.message); }
+    return { ok: true, requestId: request.id, notificationSent: notified, message: 'Your request has been recorded. PRYDER support will verify account ownership and contact you about the deletion.' };
+  });
 
   // ---------- public routes ----------
 
@@ -2235,6 +2253,10 @@ ping(ride.riderId, 'ride_update', ride.id);
         res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
         res.end(html);
       };
+      if (req.method === 'GET' && url.pathname === '/delete-account') {
+        const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delete your PRYDER account</title><style>*{box-sizing:border-box}body{margin:0;padding:24px;font-family:Arial,sans-serif;background:#0d1418;color:#edf5f2}.card{max-width:520px;margin:32px auto;background:#172329;border:1px solid #29413f;border-radius:20px;padding:28px}h1{font-size:26px}p{color:#bdcbc7;line-height:1.55}.brand{color:#55dfb0;font-weight:700;letter-spacing:2px}.field{display:block;margin:18px 0;font-size:14px}input,select{display:block;width:100%;margin-top:8px;padding:13px;border:1px solid #49615d;border-radius:10px;background:#0d171a;color:#fff;font-size:16px}button{width:100%;padding:14px;border:0;border-radius:10px;background:#55dfb0;color:#06251c;font-size:16px;font-weight:700}button:disabled{opacity:.6}small{color:#aabbb5}.status{margin-top:16px;padding:12px;border-radius:10px}.ok{background:#153b30;color:#c9f8e6}.err{background:#492526;color:#ffe0e0}a{color:#66e4bc}</style></head><body><main class="card"><div class="brand">PRYDER</div><h1>Request account deletion</h1><p>Use this page to request deletion of your PRYDER account and associated personal data. Enter the contact details registered to your account so our support team can verify ownership.</p><form id="deleteForm"><label class="field">Account email address<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label><label class="field">Registered phone number<input name="phone" type="tel" autocomplete="tel" required minlength="6" maxlength="40" placeholder="Your PRYDER phone number"></label><label class="field">Account type<select name="role"><option value="unknown">Not sure</option><option value="rider">Rider</option><option value="driver">Driver</option></select></label><p><small>Submitting this form does not immediately delete your account. PRYDER will verify account ownership and then process the request. Some records may be retained where required by law, such as transaction, tax, fraud-prevention or safety records.</small></p><button id="submitButton" type="submit">Submit deletion request</button></form><div id="status" role="status" aria-live="polite"></div><p><small>Questions? Email <a href="mailto:pryderz027@gmail.com">pryderz027@gmail.com</a>.</small></p></main><script>const form=document.getElementById('deleteForm'),button=document.getElementById('submitButton'),statusBox=document.getElementById('status');form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;button.textContent='Submitting…';statusBox.className='status';const data=Object.fromEntries(new FormData(form).entries());try{const response=await fetch('/api/account-deletion-requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw new Error(result.error||'Unable to submit your request.');statusBox.className='status ok';statusBox.textContent=result.message+' Reference: '+result.requestId+'.';form.reset();}catch(error){statusBox.className='status err';statusBox.textContent=error.message||'Network error. Please try again.';}finally{button.disabled=false;button.textContent='Submit deletion request';}});</script></body></html>`;
+        return sendHtml(200, page);
+      }
       if (req.method === 'GET' && url.pathname === '/verify-email') {
         const token = url.searchParams.get('token') || '';
         const tokenHash = emailTokenHash(token);
