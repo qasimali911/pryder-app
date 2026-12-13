@@ -603,7 +603,7 @@ async function expireStaleRequests() {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : '';
     const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) : '';
     const role = ['rider', 'driver', 'unknown'].includes(body.role) ? body.role : 'unknown';
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new HttpError(400, 'Enter the email address linked to your PRYDER account.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter the email address linked to your PRYDER account.');
     if (phone.length < 6) throw new HttpError(400, 'Enter the phone number linked to your PRYDER account.');
     const request = { id: crypto.randomUUID(), email, phone, role, status: 'pending', createdAt: nowIso() };
     if (!coreRepository?.createAccountDeletionRequest) throw new HttpError(503, 'Account deletion service is temporarily unavailable. Please email PRYDER support.');
