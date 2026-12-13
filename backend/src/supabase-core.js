@@ -34,6 +34,17 @@ function createSupabaseCoreRepository() {
       if (error) throw new Error(`Supabase KYC delete failed: ${error.message}`);
     },
 
+    async createAccountDeletionRequest(request) {
+      await check(await supabase.from('account_deletion_requests').insert({
+        id: request.id,
+        account_email: request.email,
+        phone: request.phone,
+        account_role: request.role,
+        status: request.status,
+        created_at: request.createdAt,
+      }));
+    },
+
     async saveUser(user) {
       const row = {
         id: user.id,
