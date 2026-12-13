@@ -606,6 +606,9 @@ async function expireStaleRequests() {
     if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new HttpError(400, 'Enter the email address linked to your PRYDER account.');
     if (phone.length < 6) throw new HttpError(400, 'Enter the phone number linked to your PRYDER account.');
     const request = { id: crypto.randomUUID(), email, phone, role, status: 'pending', createdAt: nowIso() };
+    if (!coreRepository?.createAccountDeletionRequest) throw new HttpError(503, 'Account deletion service is temporarily unavailable. Please email PRYDER support.');
+    try { await coreRepository.createAccountDeletionRequest(request); }
+    catch (error) { console.error('Could not persist account deletion request:', error.message); throw new HttpError(503, 'We could not securely save your request. Please try again later or email PRYDER support.'); }
     db.accountDeletionRequests.push(request);
     if (db.accountDeletionRequests.length > 1000) db.accountDeletionRequests.splice(0, db.accountDeletionRequests.length - 1000);
     store.save();
