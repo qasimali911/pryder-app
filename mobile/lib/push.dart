@@ -35,7 +35,7 @@ class PushService {
   static String? _token;
   static bool _listening = false;
 
-  static const String _rideChannelId = 'pryder_ride_alerts_v2';
+  static const String _rideChannelId = 'pryder_ride_alerts_v3';
   static const String _rideChannelName = 'PRYDER Ride Alerts';
   static const String _approachChannelId = 'pryder_approach_v2';
   static const String _approachChannelName = 'PRYDER Driver Approaching';
