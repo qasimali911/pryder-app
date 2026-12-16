@@ -179,6 +179,8 @@ async function persistRide(ride) {
   };
   const lastRequestPush = new Map(); // driverId -> time of the last "new request" push
   const lastMoveNudge = new Map(); // rideId -> time of the last "driver moved" nudge
+  const driverEtaRoutes = new Map(); // rideId -> latest road-route ETA from fresh driver GPS
+  const lastEtaRouteRequest = new Map(); // rideId -> last route lookup time
   const approachingNotified = new Set(); // one rider proximity alert per accepted ride
   const APPROACHING_DISTANCE_KM = 0.5; // notify once inside 500 metres of pickup
 
@@ -339,6 +341,7 @@ async function persistRide(ride) {
   function onDriverMoved(driver) {
     const ride = driverActiveRide(driver.id);
     if (!ride || ride.status === 'requested') return;
+    refreshDriverEtaRoute(ride, driver).catch(() => {});
     if (Date.now() - (lastMoveNudge.get(ride.id) || 0) < 3000) return;
     lastMoveNudge.set(ride.id, Date.now());
     ping(ride.riderId, 'ride_update', ride.id);
@@ -424,12 +427,48 @@ async function persistRide(ride) {
     locationUpdatedAt: live ? (u.locationAt || null) : null,
   });
 
+  function etaRouteKey(ride, driver, target) {
+    return `${ride.status}|${driver.location.lat.toFixed(3)},${driver.location.lng.toFixed(3)}|${target.lat.toFixed(4)},${target.lng.toFixed(4)}`;
+  }
+
+  async function refreshDriverEtaRoute(ride, driver) {
+    if (!ride || !driver?.location || !['accepted', 'started'].includes(ride.status)) return;
+    const target = ride.status === 'accepted' ? ride.pickup : ride.dropoff;
+    const key = etaRouteKey(ride, driver, target);
+    const previous = driverEtaRoutes.get(ride.id);
+    if (previous?.key === key && Date.now() - previous.updatedAt < 30000) return;
+    if (Date.now() - (lastEtaRouteRequest.get(ride.id) || 0) < 12000) return;
+    lastEtaRouteRequest.set(ride.id, Date.now());
+    try {
+      const route = await geo.route(driver.location, target);
+      if (!Number.isFinite(route?.durationMin) || route.durationMin < 1) return;
+      // Do not publish a result if the driver moved or the ride changed while routing.
+      const currentRide = db.rides.find((item) => item.id === ride.id);
+      const currentDriver = findUser(driver.id);
+      if (!currentRide || currentRide.status !== ride.status || !currentDriver?.location ||
+          etaRouteKey(currentRide, currentDriver, currentRide.status === 'accepted' ? currentRide.pickup : currentRide.dropoff) !== key) return;
+      driverEtaRoutes.set(ride.id, {
+        key,
+        minutes: route.durationMin,
+        approximate: route.approximate === true,
+        updatedAt: Date.now(),
+      });
+      ping(ride.riderId, 'ride_update', ride.id);
+    } catch (error) {
+      console.warn('Driver-to-pickup ETA route failed:', error.message);
+    }
+  }
+
   function etaMinutes(ride, driver) {
     if (!driver || !driver.location || !driver.locationAt || Date.now() - Date.parse(driver.locationAt) > (cfg.LOCATION_FRESH_MS || 120000)) return null;
     let target = null;
     if (ride.status === 'accepted') target = ride.pickup;
     else if (ride.status === 'started') target = ride.dropoff;
     if (!target) return null;
+    const routed = driverEtaRoutes.get(ride.id);
+    if (routed && routed.key === etaRouteKey(ride, driver, target) && Date.now() - routed.updatedAt < 60000) {
+      return routed.minutes;
+    }
     const km = haversineKm(driver.location, target) * ROAD_FACTOR;
     return Math.max(1, Math.round((km / RATES[ride.vehicleType].speedKmh) * 60));
   }
