@@ -49,5 +49,5 @@ log in, and allow notifications. Uninstall first if the sound does not change: A
 
 ## Notes
 - iPhone push also needs an Apple APNs key uploaded in Firebase; not covered here. Android is ready.
-- Server channel ids (`pryder_ride_alerts_v2`, `pryder_approach_v2`, `pryder_private_calls`) must match the app (`mobile/lib/push.dart`); they now do.
+- Server channel ids (`pryder_ride_alerts_v3`, `pryder_approach_v2`, `pryder_private_calls`) must match the app (`mobile/lib/push.dart`); they now do.
 - FCM is best effort. The app still refreshes its ride list itself when opened.
