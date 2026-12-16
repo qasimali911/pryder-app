@@ -63,6 +63,8 @@ class _RiderHomeState extends State<RiderHome> {
 
   Timer? _timer;
   Timer? _nearbyTimer;
+  Timer? _etaCountdownTimer;
+  DateTime? _etaArrivalAt;
   StreamSubscription<RealtimeEvent>? _events;
   StreamSubscription<LatLng>? _shareLocationSub;
   String? _sharingRideId;
@@ -81,6 +83,11 @@ class _RiderHomeState extends State<RiderHome> {
     // The server tells us the moment something changes (driver accepted, arrived, moved...).
     _events = Realtime.instance.events.listen((_) => _poll());
     _timer = Timer.periodic(AppConfig.pollInterval, (_) => _onTick());
+    // Animate the rider-facing countdown; server ETA is refreshed on driver GPS updates.
+    _etaCountdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _ride?.status != 'accepted' || _ride?.etaMin == null) return;
+      if (_etaArrivalAt != null && DateTime.now().isBefore(_etaArrivalAt!)) setState(() {});
+    });
     _nearbyTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (_ride == null) _fetchNearby();
     });
@@ -90,6 +97,7 @@ class _RiderHomeState extends State<RiderHome> {
   void dispose() {
     _timer?.cancel();
     _nearbyTimer?.cancel();
+    _etaCountdownTimer?.cancel();
     _events?.cancel();
     _shareLocationSub?.cancel();
     _paymentReferenceController.dispose();
@@ -209,7 +217,14 @@ class _RiderHomeState extends State<RiderHome> {
         _rated = false;
         _ratingComment.clear();
       }
-      setState(() => _ride = next);
+      setState(() {
+        _ride = next;
+        if (next?.status == 'accepted' && next?.etaMin != null) {
+          _etaArrivalAt = DateTime.now().add(Duration(minutes: next!.etaMin!));
+        } else {
+          _etaArrivalAt = null;
+        }
+      });
       if (next != null && next.status == 'started' && next.locationShareActive) {
         _resumeLocationSharing(next);
       } else if (next == null || next.status != 'started' || !next.locationShareActive) {
@@ -711,6 +726,19 @@ class _RiderHomeState extends State<RiderHome> {
     );
   }
 
+  int? _liveEtaSeconds(Ride ride) {
+    if (ride.status != 'accepted' || ride.etaMin == null) return null;
+    final target = _etaArrivalAt;
+    if (target == null) return ride.etaMin! * 60;
+    return target.difference(DateTime.now()).inSeconds.clamp(0, 24 * 60 * 60);
+  }
+
+  String _formatEtaCountdown(int seconds) {
+    final minutes = seconds ~/ 60;
+    final remainingSeconds = seconds % 60;
+    return '${minutes.toString().padLeft(2, '0')}:${remainingSeconds.toString().padLeft(2, '0')}';
+  }
+
   Widget _rideView(Ride ride) {
     final vehicle = vehicleById(ride.vehicleType);
     final summary = RouteSummary(
@@ -721,6 +749,8 @@ class _RiderHomeState extends State<RiderHome> {
       fare: ride.fare,
     );
     final eta = ride.etaMin;
+    final etaSeconds = _liveEtaSeconds(ride);
+    final etaCountdown = etaSeconds == null ? null : _formatEtaCountdown(etaSeconds);
 
     switch (ride.status) {
       case 'requested':
@@ -748,12 +778,12 @@ class _RiderHomeState extends State<RiderHome> {
             title: arrived ? 'Your driver has arrived' : 'Your driver is on the way',
             subtitle: arrived
                 ? 'Share your PIN to start the trip'
-                : (eta != null ? 'Arriving in about $eta min' : 'Be ready at ${ride.pickup.name}'),
+                : (etaCountdown != null ? 'Driver arriving in $etaCountdown' : 'Be ready at ${ride.pickup.name}'),
           ),
           const SizedBox(height: 12),
           _rideMap(ride),
           const SizedBox(height: 12),
-          if (eta != null && !arrived) Card(child: ListTile(leading: const Icon(Icons.schedule_rounded), title: Text('Driver arriving in about $eta min'), subtitle: Text(ride.driver?.locationUpdatedAt == null ? 'Waiting for the next GPS update' : 'Live GPS · updated ${_relativeTime(ride.driver!.locationUpdatedAt!)}'))),
+          if (!arrived) Card(child: ListTile(leading: const Icon(Icons.schedule_rounded), title: Text(etaCountdown != null ? 'Driver arriving in $etaCountdown' : 'Calculating driver arrival time…'), subtitle: Text(ride.driver?.locationUpdatedAt == null ? 'Waiting for a fresh driver GPS update' : 'Live GPS · updated ${_relativeTime(ride.driver!.locationUpdatedAt!)}'))),
           if (ride.driver != null) PartyTile(party: ride.driver!, showVehicle: true),
           if (ride.driver != null) _rideContactActions(ride),
           FareNegotiationPanel(ride: ride, isDriver: false, onChanged: () => _poll()),
