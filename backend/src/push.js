@@ -94,7 +94,7 @@ function createPush(options = {}) {
               priority: 'HIGH',
               notification: {
                 // These ids must match the channels the app creates in mobile/lib/push.dart (the sound comes from the channel).
-                channel_id: data.type === 'ride_call' ? 'pryder_private_calls' : data.type === 'driver_approaching' ? 'pryder_approach_v2' : 'pryder_ride_alerts_v2',
+                channel_id: data.type === 'ride_call' ? 'pryder_private_calls' : data.type === 'driver_approaching' ? 'pryder_approach_v2' : 'pryder_ride_alerts_v3',
                 sound: data.type === 'driver_approaching' ? 'pryder_driver_approaching' : data.type === 'ride_call' ? 'default' : 'pryder_ride_alert',
                 visibility: 'PUBLIC',
                 tag: data.type === 'new_request' && data.rideId ? `pryder-ride-${data.rideId}` : undefined,
