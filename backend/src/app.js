@@ -268,6 +268,7 @@ async function persistRide(ride) {
   }
 
   function onAccepted(ride, driver) {
+    refreshDriverEtaRoute(ride, driver).catch(() => {});
     ping(ride.riderId, 'ride_update', ride.id);
     notify(ride.riderId, {
       title: 'Driver found',
