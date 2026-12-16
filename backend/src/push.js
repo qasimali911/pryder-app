@@ -60,7 +60,19 @@ function createPush(options = {}) {
       }).toString(),
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) throw new Error(`token request failed (HTTP ${res.status})`);
+    if (!res.ok) {
+      const responseText = await res.text().catch(() => '');
+      let detail = '';
+      try {
+        const parsed = JSON.parse(responseText);
+        detail = parsed.error_description || parsed.error?.message || parsed.error || '';
+      } catch (_) {
+        detail = responseText;
+      }
+      // Never log the JWT assertion, access token, service-account JSON or device token.
+      console.warn(`FCM OAuth token request rejected (HTTP ${res.status}): ${String(detail).slice(0, 500)}`);
+      throw new Error(`FCM OAuth token request failed (HTTP ${res.status})`);
+    }
     const json = await res.json();
     cached = { token: json.access_token, expiresAt: Date.now() + (json.expires_in || 3600) * 1000 };
     return cached.token;
@@ -100,7 +112,25 @@ function createPush(options = {}) {
       if (res.status === 404 || /UNREGISTERED/.test(text)) return 'invalid';
       if (res.status === 400 && /registration token|INVALID_ARGUMENT/i.test(text) && /token/i.test(text)) return 'invalid';
       if (res.status === 401) cached = null; // force a fresh access token next time
-      console.warn(`push failed (HTTP ${res.status})`);
+      let diagnostic = { status: res.status, message: '', reasons: [], fieldViolations: [] };
+      try {
+        const parsed = JSON.parse(text);
+        const apiError = parsed.error || {};
+        diagnostic.message = String(apiError.message || '').slice(0, 500);
+        diagnostic.reasons = (apiError.details || [])
+          .filter((item) => item && item['@type'] && item['@type'].includes('FcmError'))
+          .map((item) => item.errorCode)
+          .filter(Boolean);
+        diagnostic.fieldViolations = (apiError.details || [])
+          .filter((item) => item && item['@type'] && item['@type'].includes('BadRequest'))
+          .flatMap((item) => item.fieldViolations || [])
+          .slice(0, 10)
+          .map((item) => ({ field: item.field, description: String(item.description || '').slice(0, 250) }));
+      } catch (_) {
+        diagnostic.message = String(text || 'No response body').slice(0, 500);
+      }
+      // Deliberately omit the request body and device token from logs.
+      console.warn(`FCM send rejected: ${JSON.stringify({ ...diagnostic, messageType: data.type || 'unspecified' })}`);
       return 'error';
     } catch (err) {
       console.warn(`push failed (${err.message})`);
