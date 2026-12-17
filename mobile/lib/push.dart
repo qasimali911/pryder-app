@@ -162,10 +162,10 @@ class PushService {
           if (type == 'new_request' || type == 'ride_update' ||
               type == 'support_escalation' || type == 'payment_confirmed') {
             final rideId = message.data['rideId']?.toString() ?? message.messageId ?? 'pryder-update';
-            final title = message.notification?.title ??
+            final title = message.notification?.title ?? message.data['title']?.toString() ??
                 (type == 'new_request' ? 'New PRYDER ride request' :
                  type == 'payment_confirmed' ? 'Passenger payment confirmed' : 'PRYDER ride update');
-            final body = message.notification?.body ??
+            final body = message.notification?.body ?? message.data['body']?.toString() ??
                 (type == 'payment_confirmed'
                     ? 'A passenger payment has been verified by PRYDER.'
                     : type == 'new_request'
