@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { createPush } = require('../src/push');
 
-test('FCM new-ride push uses the high-priority PRYDER sound channel', async () => {
+test('FCM new-ride push is high-priority data-only for the Android floating ride window', async () => {
   const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const requests = [];
   const serviceAccount = {
@@ -31,14 +31,23 @@ test('FCM new-ride push uses the high-priority PRYDER sound channel', async () =
   }), 'ok');
 
   const message = JSON.parse(requests[1].options.body).message;
-  assert.equal(message.android.priority, 'HIGH');
-  assert.equal(message.android.notification.channel_id, 'pryder_ride_alerts_v2');
-  assert.equal(message.android.notification.sound, 'pryder_ride_alert');
-  assert.equal(message.android.notification.priority, 'PRIORITY_MAX');
-  assert.equal(message.android.notification.tag, 'pryder-ride-ride-123');
-  assert.equal(message.data.type, 'new_request');
-});
 
+  // Android must receive a data-only high-priority message so
+  // PryderFirebaseMessagingService can launch the floating ride card.
+  assert.equal(message.android.priority, 'HIGH');
+  assert.equal(message.android.notification, undefined);
+  assert.equal(message.notification, undefined);
+  assert.equal(message.data.type, 'new_request');
+  assert.equal(message.data.rideId, 'ride-123');
+  assert.equal(message.data.title, 'New bike ride request');
+  assert.equal(message.data.body, 'Pickup to destination. You earn PKR 250.');
+
+  // Keep the iOS alert payload intact while Android uses data-only delivery.
+  assert.deepEqual(message.apns.payload.aps.alert, {
+    title: 'New bike ride request',
+    body: 'Pickup to destination. You earn PKR 250.',
+  });
+});
 
 test('FCM driver-approaching push uses a separate rider sound channel', async () => {
   const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
