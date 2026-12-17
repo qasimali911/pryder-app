@@ -11,6 +11,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
@@ -24,6 +26,8 @@ class FloatingRideOverlayService : Service() {
     private var windowManager: WindowManager? = null
     private var overlay: android.view.View? = null
     private var rideId: String = ""
+    private var rideAlertPlayer: MediaPlayer? = null
+    private var rideAlertPlays = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -38,6 +42,7 @@ class FloatingRideOverlayService : Service() {
             intent?.getStringExtra(EXTRA_TITLE) ?: "NEW PRYDER RIDE",
             intent?.getStringExtra(EXTRA_BODY) ?: "A nearby rider is requesting a trip."
         )
+        playRideAlert()
         return START_NOT_STICKY
     }
 
@@ -114,7 +119,48 @@ class FloatingRideOverlayService : Service() {
         try { windowManager?.addView(card, params) } catch (_: Exception) { stopSelf() }
     }
 
+    /** Play the bundled PRYDER alert three times while the incoming ride card is visible. */
+    private fun playRideAlert() {
+        stopRideAlert()
+        rideAlertPlays = 0
+        try {
+            val attributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val player = MediaPlayer.create(this, R.raw.pryder_ride_alert) ?: return
+            rideAlertPlayer = player
+            player.setAudioAttributes(attributes)
+            player.isLooping = false
+            player.setOnCompletionListener { completed ->
+                rideAlertPlays++
+                if (rideAlertPlays < 3 && overlay != null) {
+                    try {
+                        completed.seekTo(0)
+                        completed.start()
+                    } catch (_: Exception) {
+                        stopRideAlert()
+                    }
+                } else {
+                    stopRideAlert()
+                }
+            }
+            player.start()
+        } catch (_: Exception) {
+            stopRideAlert()
+        }
+    }
+
+    private fun stopRideAlert() {
+        rideAlertPlayer?.let { player ->
+            try { player.setOnCompletionListener(null); player.stop() } catch (_: Exception) {}
+            try { player.release() } catch (_: Exception) {}
+        }
+        rideAlertPlayer = null
+    }
+
     private fun sendAction(action: String) {
+        stopRideAlert()
         val launch = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra(EXTRA_RIDE_ACTION, action)
@@ -136,6 +182,7 @@ class FloatingRideOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        stopRideAlert()
         removeOverlay()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE)
         else @Suppress("DEPRECATION") stopForeground(true)
