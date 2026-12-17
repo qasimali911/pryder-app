@@ -262,7 +262,12 @@ class _DriverHomeState extends State<DriverHome> {
       appState.updateUser(u);
       if (value) { await _startGps(background: true); } else { await _gpsSub?.cancel(); _gpsSub = null; }
       _poll();
-      if (value && mounted) await app_keep_alive.KeepAlive.offerWhenGoingOnline(context);
+      if (value && mounted) {
+        await app_keep_alive.KeepAlive.offerWhenGoingOnline(context);
+        if (mounted) {
+          await app_keep_alive.KeepAlive.offerOverlayPermissionWhenGoingOnline(context);
+        }
+      }
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message);
     } finally {
