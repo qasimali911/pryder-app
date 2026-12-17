@@ -94,7 +94,7 @@ function createPush(options = {}) {
         },
         apns: {
           headers: { 'apns-priority': '10' },
-          payload: { aps: { sound: data.type === 'driver_approaching' ? 'pryder_driver_approaching.wav' : 'default' } },
+          payload: { aps: { ...(isNewRide ? { alert: { title, body } } : {}), sound: data.type === 'driver_approaching' ? 'pryder_driver_approaching.wav' : 'default' } },
         },
       };
       // Keep the existing notification payload for all event types except new ride requests.
