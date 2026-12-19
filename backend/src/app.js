@@ -1128,7 +1128,7 @@ async function expireStaleRequests() {
   });
 
   route('GET', '/api/admin/users', { role: 'admin' }, () => ({ users: db.users.map((u) => ({
-    id: u.id, role: u.role, name: u.name, phone: u.phone, gender: u.gender || null, hasProfilePhoto: !!u.profilePhotoData, createdAt: u.createdAt,
+    id: u.id, role: u.role, name: u.name, email: u.email || null, emailVerified: u.emailVerified === true, phone: u.phone, gender: u.gender || null, hasProfilePhoto: !!u.profilePhotoData, createdAt: u.createdAt,
     vehicleType: u.vehicleType || null, vehicleNumber: u.vehicleNumber || null,
     vehicleModel: u.vehicleModel || null, licenseNumber: u.licenseNumber || null,
     online: !!u.online, location: u.location || null, rating: u.rating ?? null, ratingCount: u.ratingCount ?? 0,
