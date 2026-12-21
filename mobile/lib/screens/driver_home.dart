@@ -801,7 +801,7 @@ class _DriverHomeState extends State<DriverHome> {
               Expanded(child: Text(r.dropoff.name)),
             ]),
             const SizedBox(height: 8),
-            Text('${r.distanceKm.toStringAsFixed(1)} km  ·  ${r.durationMin} min'),
+            Text('${r.distanceKm.toStringAsFixed(1)} km  ·  ${r.durationMin} min${r.serviceTier == 'vip' ? '  ·  VIP car requested' : r.serviceTier == 'ac' ? '  ·  AC car requested' : ''}'),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

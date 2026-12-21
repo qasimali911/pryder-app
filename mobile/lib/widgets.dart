@@ -189,7 +189,7 @@ class PartyTile extends StatelessWidget {
     if (showVehicle && party.vehicleType != null) {
       final model = (party.vehicleModel ?? '').trim();
       final label = vehicleById(party.vehicleType!).label;
-      lines.add('$label${model.isEmpty ? '' : ' · $model'} · ${party.vehicleNumber ?? ''}');
+      lines.add('${party.vipApproved ? 'VIP ' : party.hasAirConditioning ? 'AC ' : ''}$label${model.isEmpty ? '' : ' · $model'} · ${party.vehicleNumber ?? ''}');
     }
     final done = party.completedRides;
     if (party.phone.isNotEmpty) lines.add(party.phone);

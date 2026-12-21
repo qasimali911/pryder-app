@@ -7,6 +7,15 @@ const RATES = {
   car:      { label: 'Car',      seats: 4, base: 100, perKm: 40, perMin: 3,   min: 200, speedKmh: 22 },
 };
 
+// AC cars cost the driver extra fuel, so an air-conditioned car ride carries a
+// small premium over the normal car fare. Tune this one number to change it:
+// 1.2 means an AC car costs 20% more than a normal car for the same trip.
+const AC_CAR_FARE_MULTIPLIER = 1.2;
+
+// VIP is the premium car tier (premium car, always with AC, admin-approved
+// drivers only). 1.6 means a VIP car costs 60% more than a normal car.
+const VIP_CAR_FARE_MULTIPLIER = 1.6;
+
 // Straight-line distance understates real road distance in cities.
 const ROAD_FACTOR = 1.3;
 
@@ -43,7 +52,18 @@ function quote(pickup, dropoff, route) {
       durationMin,
     };
   }
+  // The AC option is a fare variant of the car, not a separate vehicle type:
+  // drivers still register as 'car' and declare whether they have AC.
+  const car = options.car;
+  options.car_ac = {
+    fare: Math.max(RATES.car.min, Math.round((car.fare * AC_CAR_FARE_MULTIPLIER) / 10) * 10),
+    durationMin: car.durationMin,
+  };
+  options.car_vip = {
+    fare: Math.max(RATES.car.min, Math.round((car.fare * VIP_CAR_FARE_MULTIPLIER) / 10) * 10),
+    durationMin: car.durationMin,
+  };
   return { distanceKm, options };
 }
 
-module.exports = { RATES, quote, haversineKm, round1, ROAD_FACTOR };
+module.exports = { RATES, AC_CAR_FARE_MULTIPLIER, VIP_CAR_FARE_MULTIPLIER, quote, haversineKm, round1, ROAD_FACTOR };

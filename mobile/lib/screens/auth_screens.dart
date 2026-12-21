@@ -497,6 +497,8 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> with _SubmitMix
   final _model = TextEditingController();
   final _license = TextEditingController();
   String? _gender;
+  bool? _hasAirConditioning; // car drivers must answer; null until they choose
+  bool _offersVip = false; // premium car; needs AC + admin approval
 
   @override
   void dispose() {
@@ -519,7 +521,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> with _SubmitMix
       onSubmit: () => submit(
         (ticket) => Api.registerDriver(
           name: _name.text.trim(), phone: _phone.text, password: _password.text,
-          vehicleType: v.id, vehicleNumber: _plate.text.trim(), vehicleModel: _model.text.trim(),
+          vehicleType: v.id, vehicleNumber: _plate.text.trim(), vehicleModel: _model.text.trim(), hasAirConditioning: _hasAirConditioning ?? false, offersVip: _offersVip,
           licenseNumber: _license.text.trim(), gender: _gender!, cnicNumber: _cnic.text, email: _email.text.trim(), otpTicket: ticket,
         ),
         phone: _phone.text, verifyPhone: true,
@@ -576,6 +578,25 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> with _SubmitMix
             border: const OutlineInputBorder(),
           ),
         ),
+        if (v.id == 'car')
+          DropdownButtonFormField<bool>(
+            value: _hasAirConditioning,
+            decoration: const InputDecoration(labelText: 'Does your car have air conditioning (AC)?', border: OutlineInputBorder()),
+            items: const [
+              DropdownMenuItem(value: true, child: Text('Yes, my car has AC')),
+              DropdownMenuItem(value: false, child: Text('No AC')),
+            ],
+            validator: (x) => x == null ? 'Tell us whether your car has AC' : null,
+            onChanged: (x) => setState(() { _hasAirConditioning = x; if (x != true) _offersVip = false; }),
+          ),
+        if (v.id == 'car')
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('I offer VIP service (premium car)'),
+            subtitle: const Text('VIP cars must have AC. PRYDER admin approval is required before you receive VIP rides.'),
+            value: _offersVip,
+            onChanged: _hasAirConditioning == true ? (x) => setState(() => _offersVip = x) : null,
+          ),
         TextFormField(
           controller: _license,
           decoration: const InputDecoration(labelText: 'Driving license number', border: OutlineInputBorder()),

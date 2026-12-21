@@ -59,7 +59,7 @@ class RideReceiptScreen extends StatelessWidget {
 
   String get _receiptText => [
     'PRYDER — DIGITAL RIDE RECEIPT', 'Receipt: ${ride.id}', 'Date: ${ride.createdAt.toLocal()}', 'Status: $_status',
-    'Pickup: ${ride.pickup.name}', 'Destination: ${ride.dropoff.name}', 'Vehicle: ${vehicleById(ride.vehicleType).label}',
+    'Pickup: ${ride.pickup.name}', 'Destination: ${ride.dropoff.name}', 'Vehicle: ${ride.serviceTier == 'vip' ? 'VIP ' : ride.serviceTier == 'ac' ? 'AC ' : ''}${vehicleById(ride.vehicleType).label}',
     'Distance: ${ride.distanceKm.toStringAsFixed(1)} km', 'Estimated trip duration: ${ride.durationMin} min',
     'Fare: ${pkr(isDriver ? ride.earning : ride.fare)}', 'Payment method: $_paymentLabel',
     'Payment status: ${ride.paymentStatus.replaceAll('_', ' ')}',
@@ -81,7 +81,7 @@ class RideReceiptScreen extends StatelessWidget {
         const Divider(height: 28),
         _line('Receipt ID', ride.id), _line('Date', ride.createdAt.toLocal().toString().split('.').first),
         _line('Pickup', ride.pickup.name), _line('Destination', ride.dropoff.name),
-        _line('Vehicle', vehicleById(ride.vehicleType).label), _line('Distance', '${ride.distanceKm.toStringAsFixed(1)} km'),
+        _line('Vehicle', '${ride.serviceTier == 'vip' ? 'VIP ' : ride.serviceTier == 'ac' ? 'AC ' : ''}${vehicleById(ride.vehicleType).label}'), _line('Distance', '${ride.distanceKm.toStringAsFixed(1)} km'),
         _line('Duration', '${ride.durationMin} min'), _line('Payment method', _paymentLabel),
         _line('Payment status', ride.paymentStatus.replaceAll('_', ' ')),
         if (ride.paymentReference != null && ride.paymentReference!.isNotEmpty) _line('Payment reference', ride.paymentReference!),
