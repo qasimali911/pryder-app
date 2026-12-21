@@ -19,11 +19,24 @@ options, and the ride stores `serviceTier` (`normal` / `ac` / `vip`) plus
   and when switching from rider to driver. They can also tick "I offer VIP
   service (premium car)" — VIP requires AC, enforced in the app and backend.
 - Existing car drivers can set AC / VIP in their profile screen.
-- Declaring VIP is not enough: an admin must approve it. In the admin
-  dashboard's Drivers table, VIP-declared drivers show "VIP pending approval"
-  with an **Approve VIP** button (and **Revoke VIP** once approved). The API is
-  `POST /api/admin/drivers/:id/vip-approval` with `{ "approved": true|false }`.
-- Turning AC off, or turning VIP off, clears VIP approval; re-declaring VIP
+- Declaring VIP is not enough: an admin must approve it after checking the
+  actual car. A VIP applicant must submit the car **model year** (required
+  when declaring VIP at sign-up, rider-to-driver switch, or in profile) plus
+  **exterior and interior car photos** — uploaded with the KYC documents, or
+  later from the profile screen. Photos use the same private storage as KYC
+  documents and are only visible to admin, never to riders.
+- VIP status (`vipStatus`): `pending_photos` (year/photos missing) →
+  `pending_approval` (ready for admin to check) → `approved`. In the admin
+  dashboard's Drivers table, applicants show "VIP waiting for car photos/year"
+  or "VIP ready to check" with the model year; **View documents** shows the
+  exterior/interior photos next to the KYC documents. The **Approve VIP**
+  button stays disabled until year + both photos are submitted, and the API
+  (`POST /api/admin/drivers/:id/vip-approval`) returns 409 until then.
+  Drivers who declared VIP before photos existed are prompted in the app and
+  cannot be approved (or keep receiving VIP rides) until they submit them.
+- Replacing a car photo, or changing the vehicle model, model year or plate
+  after approval, resets VIP approval pending a fresh admin check. Turning
+  AC off, or turning VIP off, also clears VIP approval; re-declaring VIP
   needs fresh admin approval. Drivers can never approve themselves.
 
 ## Matching

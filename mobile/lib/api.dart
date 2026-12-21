@@ -97,6 +97,7 @@ class Api {
     required String vehicleModel,
     bool hasAirConditioning = false,
     bool offersVip = false,
+    int? vehicleYear,
     required String licenseNumber,
     required String gender,
     required String cnicNumber,
@@ -116,6 +117,7 @@ class Api {
       'vehicleModel': vehicleModel,
       'hasAirConditioning': vehicleType == 'car' && hasAirConditioning,
       'offersVip': vehicleType == 'car' && hasAirConditioning && offersVip,
+      if (vehicleYear != null) 'vehicleYear': vehicleYear,
       'licenseNumber': licenseNumber,
       if (otpTicket != null) 'otpTicket': otpTicket,
     });
@@ -184,12 +186,13 @@ class Api {
     return raw.map((key, value) => MapEntry(key, Place.fromJson(value as Map<String, dynamic>)));
   }
 
-  static Future<AppUser> updateProfile({required String name, String? profilePhotoData, bool? hasAirConditioning, bool? offersVip}) async {
+  static Future<AppUser> updateProfile({required String name, String? profilePhotoData, bool? hasAirConditioning, bool? offersVip, int? vehicleYear}) async {
     final r = await _request('POST', '/api/me/profile', body: {
       'name': name,
       if (profilePhotoData != null) 'profilePhotoData': profilePhotoData,
       if (hasAirConditioning != null) 'hasAirConditioning': hasAirConditioning,
       if (offersVip != null) 'offersVip': offersVip,
+      if (vehicleYear != null) 'vehicleYear': vehicleYear,
     });
     return AppUser.fromJson(r['user'] as Map<String, dynamic>);
   }
@@ -201,6 +204,7 @@ class Api {
     required String vehicleModel,
     bool hasAirConditioning = false,
     bool offersVip = false,
+    int? vehicleYear,
     required String licenseNumber,
   }) async {
     final r = await _request('POST', '/api/me/driver-profile', body: {
@@ -209,6 +213,7 @@ class Api {
       'vehicleModel': vehicleModel,
       'hasAirConditioning': vehicleType == 'car' && hasAirConditioning,
       'offersVip': vehicleType == 'car' && hasAirConditioning && offersVip,
+      if (vehicleYear != null) 'vehicleYear': vehicleYear,
       'licenseNumber': licenseNumber,
     });
     return AppUser.fromJson(r['user'] as Map<String, dynamic>);
@@ -304,6 +309,11 @@ class Api {
 
   static Future<void> uploadDriverDocuments({required String cnicNumber, required Map<String, String> documents}) async {
     await _request('POST', '/api/driver/documents', body: {'cnicNumber': cnicNumber, 'documents': documents});
+  }
+
+  /// Exterior/interior car photos for VIP verification (admin checks the car).
+  static Future<void> uploadVipCarPhotos({required Map<String, String> photos}) async {
+    await _request('POST', '/api/driver/vip-car-photos', body: {'photos': photos});
   }
 
   static Future<String> sendSos({required double lat, required double lng, String? rideId, String message = 'Emergency assistance requested'}) async {

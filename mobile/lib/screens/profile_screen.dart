@@ -19,6 +19,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _name;
+  late final TextEditingController _vehicleYear;
   String? _photoData;
   bool _photoChanged = false;
   bool _hasAirConditioning = false;
@@ -31,6 +32,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     final user = appState.user!;
     _name = TextEditingController(text: user.name);
+    _vehicleYear = TextEditingController(text: user.vehicleYear?.toString() ?? '');
     _photoData = user.profilePhotoData;
     _hasAirConditioning = user.hasAirConditioning;
     _offersVip = user.offersVip;
@@ -39,6 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _vehicleYear.dispose();
     super.dispose();
   }
 
@@ -55,6 +58,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() { _photoData = data; _photoChanged = true; });
   }
 
+  Future<void> _pickVipCarPhoto(String kind) async {
+    final source = await showModalBottomSheet<ImageSource>(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      ListTile(leading: const Icon(Icons.camera_alt), title: const Text('Take a photo'), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+      ListTile(leading: const Icon(Icons.photo_library), title: const Text('Choose from gallery'), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+    ])));
+    if (source == null) return;
+    final picked = await ImagePicker().pickImage(source: source, imageQuality: 65, maxWidth: 1400);
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (bytes.length > 1500 * 1024) {
+      if (mounted) showSnack(context, 'Image is too large. Retake it in good light.');
+      return;
+    }
+    final name = picked.name.toLowerCase();
+    final mime = name.endsWith('.png') ? 'image/png' : (name.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+    setState(() { _saving = true; _error = null; });
+    try {
+      await Api.uploadVipCarPhotos(photos: {kind: 'data:$mime;base64,${base64Encode(bytes)}'});
+      appState.updateUser(await Api.me());
+      if (mounted) showSnack(context, 'Car photo uploaded. PRYDER admin will check it before VIP approval.');
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _vipStatusText(AppUser user) => switch (user.vipStatus) {
+        'approved' => 'VIP approved by PRYDER admin. You can receive VIP rides.',
+        'pending_approval' => 'Car photos received. Waiting for PRYDER admin to check your car and approve VIP.',
+        'pending_photos' => 'Submit your car model year plus exterior and interior car photos so PRYDER admin can check your car.',
+        _ => 'VIP cars must have AC. PRYDER admin approval is required before you receive VIP rides.',
+      };
+
   Future<void> _save() async {
     final user = appState.user!;
     if (_name.text.trim().length < 2) {
@@ -63,7 +100,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     setState(() { _saving = true; _error = null; });
     try {
-      final updated = await Api.updateProfile(name: _name.text.trim(), profilePhotoData: _photoChanged ? _photoData : null, hasAirConditioning: user.isDriver && user.vehicleType == 'car' ? _hasAirConditioning : null, offersVip: user.isDriver && user.vehicleType == 'car' ? _offersVip : null);
+      final updated = await Api.updateProfile(name: _name.text.trim(), profilePhotoData: _photoChanged ? _photoData : null, hasAirConditioning: user.isDriver && user.vehicleType == 'car' ? _hasAirConditioning : null, offersVip: user.isDriver && user.vehicleType == 'car' ? _offersVip : null, vehicleYear: user.isDriver && user.vehicleType == 'car' ? int.tryParse(_vehicleYear.text.trim()) : null);
       appState.updateUser(updated);
       if (mounted) { showSnack(context, 'Profile updated successfully.'); Navigator.pop(context); }
     } on ApiException catch (e) {
@@ -118,12 +155,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('I offer VIP service (premium car)'),
-              subtitle: Text(user.vipApproved
-                  ? 'VIP approved by PRYDER admin. You can receive VIP rides.'
-                  : 'VIP cars must have AC. PRYDER admin approval is required before you receive VIP rides.'),
+              subtitle: Text(_vipStatusText(user)),
               value: _offersVip,
               onChanged: _hasAirConditioning ? (v) => setState(() => _offersVip = v) : null,
             ),
+          if (user.vehicleType == 'car') ...[
+            TextField(
+              controller: _vehicleYear,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              decoration: const InputDecoration(labelText: 'Car model year (required for VIP)', hintText: 'e.g. 2022', border: OutlineInputBorder()),
+            ),
+            if (_offersVip) ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: const Text('VIP verification'),
+                subtitle: Text(_vipStatusText(user)),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(user.vipExteriorPhotoSubmitted ? Icons.check_circle : Icons.directions_car_outlined, color: user.vipExteriorPhotoSubmitted ? Colors.green : null),
+                title: const Text('Car photo: exterior'),
+                subtitle: Text(user.vipExteriorPhotoSubmitted ? 'Submitted — tap to replace (needs a fresh admin check)' : 'Required before VIP approval'),
+                trailing: IconButton(icon: const Icon(Icons.camera_alt), onPressed: _saving ? null : () => _pickVipCarPhoto('exterior')),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(user.vipInteriorPhotoSubmitted ? Icons.check_circle : Icons.airline_seat_recline_normal_outlined, color: user.vipInteriorPhotoSubmitted ? Colors.green : null),
+                title: const Text('Car photo: interior'),
+                subtitle: Text(user.vipInteriorPhotoSubmitted ? 'Submitted — tap to replace (needs a fresh admin check)' : 'Required before VIP approval'),
+                trailing: IconButton(icon: const Icon(Icons.camera_alt), onPressed: _saving ? null : () => _pickVipCarPhoto('interior')),
+              ),
+            ],
+          ],
           _info('Verification', user.verificationStatus.replaceAll('_', ' ').toUpperCase()),
           ListTile(
             contentPadding: EdgeInsets.zero,

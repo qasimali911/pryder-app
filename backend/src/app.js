@@ -230,7 +230,33 @@ async function persistRide(ride) {
   // VIP drivers declare offersVip (premium car); only an admin can set
   // vipApproved, and VIP always implies AC.
   const driverOffersVip = (u) => u.vehicleType === 'car' && u.offersVip === true;
-  const driverVipApproved = (u) => driverOffersVip(u) && u.vipApproved === true && driverHasAc(u);
+  // VIP verification: admin checks the actual car before approving, so a VIP
+  // applicant must submit the model year plus exterior and interior photos.
+  // Photos live in the same private storage as KYC documents (vipCarPhotos)
+  // and are only ever exposed to admin, never to riders.
+  const VIP_CAR_PHOTO_KINDS = ['exterior', 'interior'];
+  const vipPhotoSubmitted = (u, kind) => !!u.vipCarPhotos?.[kind]?.file;
+  const vipCheckReady = (u) => Number.isInteger(u.vehicleYear) && VIP_CAR_PHOTO_KINDS.every((kind) => vipPhotoSubmitted(u, kind));
+  const vipStatusOf = (u) => {
+    if (!driverOffersVip(u)) return 'not_vip';
+    if (!vipCheckReady(u)) return 'pending_photos';
+    return u.vipApproved === true && driverHasAc(u) ? 'approved' : 'pending_approval';
+  };
+  // Approved before photos existed? Eligibility pauses until photos + year
+  // are submitted and admin approves again.
+  const driverVipApproved = (u) => driverOffersVip(u) && u.vipApproved === true && driverHasAc(u) && vipCheckReady(u);
+  function parseVehicleYear(value, required) {
+    if (value === undefined || value === null || value === '') {
+      if (required) throw new HttpError(400, 'Enter your car model year for VIP verification.');
+      return null;
+    }
+    const year = typeof value === 'string' && /^\d{4}$/.test(value.trim()) ? Number(value.trim()) : value;
+    const maxYear = new Date().getFullYear() + 1;
+    if (!Number.isInteger(year) || year < 1990 || year > maxYear) {
+      throw new HttpError(400, `Car model year must be between 1990 and ${maxYear}.`);
+    }
+    return year;
+  }
   function parseOffersVip(value, vehicleType, hasAirConditioning) {
     if (value === undefined) return false;
     if (typeof value !== 'boolean') throw new HttpError(400, 'Tell us whether you offer VIP car service (true or false).');
@@ -437,9 +463,12 @@ async function persistRide(ride) {
         vehicleType: u.vehicleType,
         vehicleNumber: u.vehicleNumber,
         vehicleModel: u.vehicleModel,
+        vehicleYear: u.vehicleYear ?? null,
         hasAirConditioning: driverHasAc(u),
         offersVip: driverOffersVip(u),
         vipApproved: driverVipApproved(u),
+        vipStatus: vipStatusOf(u),
+        vipCarPhotos: { exterior: vipPhotoSubmitted(u, 'exterior'), interior: vipPhotoSubmitted(u, 'interior') },
         licenseNumber: u.licenseNumber,
         online: u.online,
         location: u.location,
@@ -806,6 +835,7 @@ async function expireStaleRequests() {
       user.vehicleModel = body.vehicleModel ? v.cleanString(body.vehicleModel, 'Vehicle model', 1, 40) : '';
       user.hasAirConditioning = parseAirConditioningFlag(body.hasAirConditioning, body.vehicleType, 'Tell us whether your car has air conditioning (true or false).');
       user.offersVip = parseOffersVip(body.offersVip, body.vehicleType, user.hasAirConditioning);
+      user.vehicleYear = parseVehicleYear(body.vehicleYear, user.offersVip);
       user.vipApproved = false; // only an admin can approve VIP, never the driver
       user.licenseNumber = v.cleanString(body.licenseNumber, 'License number', 5, 25);
       user.online = false;
@@ -1180,7 +1210,10 @@ async function expireStaleRequests() {
   route('GET', '/api/admin/users', { role: 'admin' }, () => ({ users: db.users.map((u) => ({
     id: u.id, role: u.role, name: u.name, email: u.email || null, emailVerified: u.emailVerified === true, phone: u.phone, gender: u.gender || null, hasProfilePhoto: !!u.profilePhotoData, createdAt: u.createdAt,
     vehicleType: u.vehicleType || null, vehicleNumber: u.vehicleNumber || null,
-    vehicleModel: u.vehicleModel || null, hasAirConditioning: driverHasAc(u), offersVip: driverOffersVip(u), vipApproved: driverVipApproved(u), licenseNumber: u.licenseNumber || null,
+    vehicleModel: u.vehicleModel || null, vehicleYear: u.vehicleYear ?? null, hasAirConditioning: driverHasAc(u), offersVip: driverOffersVip(u), vipApproved: driverVipApproved(u),
+    vipStatus: vipStatusOf(u), vipCheckReady: vipCheckReady(u),
+    vipCarPhotos: { exterior: vipPhotoSubmitted(u, 'exterior'), interior: vipPhotoSubmitted(u, 'interior') },
+    licenseNumber: u.licenseNumber || null,
     online: !!u.online, location: u.location || null, rating: u.rating ?? null, ratingCount: u.ratingCount ?? 0,
     phoneVerified: !!u.phoneVerified, cnicNumber: u.cnicNumber || null, documentsSubmitted: hasAllDriverDocuments(u),
     verificationStatus: u.role === 'driver' ? (u.verificationStatus || 'pending') : null,
@@ -1346,11 +1379,19 @@ async function expireStaleRequests() {
     if (typeof body.approved !== 'boolean') throw new HttpError(400, 'Set approved to true or false.');
     if (body.approved && !driverOffersVip(driver)) throw new HttpError(409, 'This driver has not declared VIP service.');
     if (body.approved && !driverHasAc(driver)) throw new HttpError(409, 'VIP cars must have air conditioning.');
+    if (body.approved && !vipCheckReady(driver)) {
+      const missing = [
+        ...(Number.isInteger(driver.vehicleYear) ? [] : ['model year']),
+        ...(vipPhotoSubmitted(driver, 'exterior') ? [] : ['exterior car photo']),
+        ...(vipPhotoSubmitted(driver, 'interior') ? [] : ['interior car photo']),
+      ];
+      throw new HttpError(409, `Check the car before approving VIP: driver still needs to submit ${missing.join(', ')}.`);
+    }
     driver.vipApproved = body.approved;
     if (coreRepository) await coreRepository.saveUser(driver);
     store.save();
     ping(driver.id, 'profile_changed');
-    return { ok: true, driver: { id: driver.id, offersVip: driverOffersVip(driver), vipApproved: driverVipApproved(driver), hasAirConditioning: driverHasAc(driver) } };
+    return { ok: true, driver: { id: driver.id, offersVip: driverOffersVip(driver), vipApproved: driverVipApproved(driver), vipStatus: vipStatusOf(driver), hasAirConditioning: driverHasAc(driver) } };
   });
 
   route('GET', '/api/admin/drivers/:id/documents', { role: 'admin' }, async ({ params }) => {
@@ -1365,7 +1406,18 @@ async function expireStaleRequests() {
         documents[kind] = { dataUrl: `data:${meta.mimeType};base64,${bytes.toString('base64')}`, uploadedAt: meta.uploadedAt };
       } catch { documents[kind] = { unavailable: true }; }
     }
-    return { cnicNumber: driver.cnicNumber || '', documents };
+    const vipCarPhotos = {};
+    for (const kind of VIP_CAR_PHOTO_KINDS) {
+      const meta = driver.vipCarPhotos?.[kind];
+      if (!meta) continue;
+      try {
+        const bytes = coreRepository?.downloadDriverDocument
+          ? await coreRepository.downloadDriverDocument(meta.storagePath || meta.file)
+          : fs.readFileSync(path.join(privateDocsDir, meta.file));
+        vipCarPhotos[kind] = { dataUrl: `data:${meta.mimeType};base64,${bytes.toString('base64')}`, uploadedAt: meta.uploadedAt };
+      } catch { vipCarPhotos[kind] = { unavailable: true }; }
+    }
+    return { cnicNumber: driver.cnicNumber || '', documents, vehicleYear: driver.vehicleYear ?? null, vipStatus: vipStatusOf(driver), vipCarPhotos };
   });
 
   route('GET', '/api/admin/sos', { role: 'admin' }, () => ({ alerts: [...db.sosAlerts].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map((a) => ({ ...a })) }));
@@ -1393,14 +1445,29 @@ route('POST', '/api/admin/sos/:id/resolve', { role: 'admin' }, async ({ user, pa
       throw new HttpError(409, 'Your vehicle is already verified. Contact support to change it.');
     }
     if (!cfg.VEHICLE_TYPES.includes(body.vehicleType)) throw new HttpError(400, 'Choose a vehicle type: bike, rickshaw or car');
+    const previousVehicle = { type: user.vehicleType, number: user.vehicleNumber, model: user.vehicleModel, year: user.vehicleYear ?? null };
+    const vehicleNumber = v.cleanString(body.vehicleNumber, 'Vehicle number', 3, 15).toUpperCase();
+    const vehicleModel = body.vehicleModel ? v.cleanString(body.vehicleModel, 'Vehicle model', 1, 40) : '';
+    const hasAirConditioning = parseAirConditioningFlag(body.hasAirConditioning, body.vehicleType, 'Tell us whether your car has air conditioning (true or false).');
+    const offersVip = parseOffersVip(body.offersVip, body.vehicleType, hasAirConditioning);
+    const vehicleYear = body.vehicleYear === undefined && Number.isInteger(user.vehicleYear)
+      ? user.vehicleYear
+      : parseVehicleYear(body.vehicleYear, offersVip);
+    const licenseNumber = v.cleanString(body.licenseNumber, 'License number', 5, 25);
     user.vehicleType = body.vehicleType;
-    user.vehicleNumber = v.cleanString(body.vehicleNumber, 'Vehicle number', 3, 15).toUpperCase();
-    user.vehicleModel = body.vehicleModel ? v.cleanString(body.vehicleModel, 'Vehicle model', 1, 40) : '';
-    user.hasAirConditioning = parseAirConditioningFlag(body.hasAirConditioning, body.vehicleType, 'Tell us whether your car has air conditioning (true or false).');
-    user.offersVip = parseOffersVip(body.offersVip, body.vehicleType, user.hasAirConditioning);
+    user.vehicleNumber = vehicleNumber;
+    user.vehicleModel = vehicleModel;
+    user.hasAirConditioning = hasAirConditioning;
+    user.offersVip = offersVip;
+    user.vehicleYear = vehicleYear;
     if (!user.offersVip) user.vipApproved = false;
+    // A different car than the one admin checked needs a fresh VIP check.
+    if (previousVehicle.type && (previousVehicle.type !== user.vehicleType || previousVehicle.number !== user.vehicleNumber
+      || (previousVehicle.model || '') !== user.vehicleModel || previousVehicle.year !== user.vehicleYear)) {
+      user.vipApproved = false;
+    }
     user.vipApproved = user.vipApproved === true;
-    user.licenseNumber = v.cleanString(body.licenseNumber, 'License number', 5, 25);
+    user.licenseNumber = licenseNumber;
     user.verificationStatus ||= 'pending';
     user.online = false;
     user.location ||= null;
@@ -1430,6 +1497,13 @@ route('POST', '/api/admin/sos/:id/resolve', { role: 'admin' }, async ({ user, pa
   });
 
  route('POST', '/api/me/profile', { auth: true }, async ({ user, body }) => {
+    // Validate VIP year before mutating anything.
+    if (body.offersVip === true) {
+      const effectiveYear = body.vehicleYear !== undefined ? parseVehicleYear(body.vehicleYear, false) : user.vehicleYear;
+      if (!Number.isInteger(effectiveYear)) throw new HttpError(400, 'Enter your car model year for VIP verification.');
+    } else if (body.vehicleYear !== undefined) {
+      parseVehicleYear(body.vehicleYear, false);
+    }
     if (body.name !== undefined) user.name = v.cleanString(body.name, 'Name', 2, 60);
     // Existing car drivers (registered before the AC/VIP options) can declare them here.
     if (body.hasAirConditioning !== undefined) {
@@ -1441,6 +1515,24 @@ route('POST', '/api/admin/sos/:id/resolve', { role: 'admin' }, async ({ user, pa
       if (!offersVip) user.vipApproved = false; // re-declaring VIP needs fresh admin approval
       user.offersVip = offersVip;
     }
+    // Vehicle identity edits: changing the checked car resets VIP approval.
+    let vehicleChanged = false;
+    if (body.vehicleYear !== undefined) {
+      const year = parseVehicleYear(body.vehicleYear, false);
+      if (year !== (user.vehicleYear ?? null)) vehicleChanged = true;
+      user.vehicleYear = year;
+    }
+    if (body.vehicleModel !== undefined) {
+      const model = body.vehicleModel ? v.cleanString(body.vehicleModel, 'Vehicle model', 1, 40) : '';
+      if (model !== (user.vehicleModel || '')) vehicleChanged = true;
+      user.vehicleModel = model;
+    }
+    if (body.vehicleNumber !== undefined) {
+      const number = v.cleanString(body.vehicleNumber, 'Vehicle number', 3, 15).toUpperCase();
+      if (number !== user.vehicleNumber) vehicleChanged = true;
+      user.vehicleNumber = number;
+    }
+    if (vehicleChanged) user.vipApproved = false;
     if (body.profilePhotoData !== undefined) {
       const photo = body.profilePhotoData;
       if (photo === null || photo === '') user.profilePhotoData = null;
@@ -2091,6 +2183,28 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
 
   // ---------- driver ----------
 
+  // Stores one private driver image (KYC document or VIP car photo) in the
+  // same private storage, replacing any previous file for that kind.
+  async function storePrivateDriverImage(user, collection, kind, dataUrl, label) {
+    const doc = decodeDocument(dataUrl, label);
+    const file = `${user.id}/${kind}-${crypto.randomUUID()}.${doc.extension}`;
+    const old = user[collection]?.[kind];
+    if (coreRepository?.uploadDriverDocument) {
+      await coreRepository.uploadDriverDocument(file, doc.bytes, doc.mimeType);
+      const oldPath = old?.storagePath || old?.file;
+      if (oldPath && coreRepository.deleteDriverDocument) {
+        try { await coreRepository.deleteDriverDocument(oldPath); } catch (error) { console.error('Could not remove replaced driver image:', error.message); }
+      }
+      user[collection][kind] = { file, storagePath: file, mimeType: doc.mimeType, uploadedAt: nowIso() };
+    } else {
+      fs.mkdirSync(privateDocsDir, { recursive: true });
+      const localFile = `${user.id}-${kind}-${crypto.randomUUID()}.${doc.extension}`;
+      fs.writeFileSync(path.join(privateDocsDir, localFile), doc.bytes, { mode: 0o600 });
+      if (old?.file) { try { fs.unlinkSync(path.join(privateDocsDir, old.file)); } catch {} }
+      user[collection][kind] = { file: localFile, mimeType: doc.mimeType, uploadedAt: nowIso() };
+    }
+  }
+
   route('POST', '/api/driver/documents', { role: 'driver' }, async ({ user, body }) => {
     const cnic = v.cnic(body.cnicNumber);
     if (user.cnicNumber && user.cnicNumber !== cnic) {
@@ -2101,25 +2215,9 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
     const entries = Object.entries(submitted).filter(([key]) => allowed.includes(key));
     const missing = allowed.filter((key) => !submitted[key]);
     if (missing.length) throw new HttpError(400, 'Please upload all four required documents: CNIC front, CNIC back, driving licence and vehicle registration.');
-    if (!coreRepository?.uploadDriverDocument) fs.mkdirSync(privateDocsDir, { recursive: true });
     user.documents ||= {};
     for (const [kind, dataUrl] of entries) {
-      const doc = decodeDocument(dataUrl, kind);
-      const file = `${user.id}/${kind}-${crypto.randomUUID()}.${doc.extension}`;
-      const old = user.documents[kind];
-      if (coreRepository?.uploadDriverDocument) {
-        await coreRepository.uploadDriverDocument(file, doc.bytes, doc.mimeType);
-        const oldPath = old?.storagePath || old?.file;
-        if (oldPath && coreRepository.deleteDriverDocument) {
-          try { await coreRepository.deleteDriverDocument(oldPath); } catch (error) { console.error('Could not remove replaced KYC document:', error.message); }
-        }
-        user.documents[kind] = { file, storagePath: file, mimeType: doc.mimeType, uploadedAt: nowIso() };
-      } else {
-        const localFile = `${user.id}-${kind}-${crypto.randomUUID()}.${doc.extension}`;
-        fs.writeFileSync(path.join(privateDocsDir, localFile), doc.bytes, { mode: 0o600 });
-        if (old?.file) { try { fs.unlinkSync(path.join(privateDocsDir, old.file)); } catch {} }
-        user.documents[kind] = { file: localFile, mimeType: doc.mimeType, uploadedAt: nowIso() };
-      }
+      await storePrivateDriverImage(user, 'documents', kind, dataUrl, kind);
     }
     user.cnicNumber = cnic;
     if (user.verificationStatus !== 'pending') user.verificationStatus = 'pending';
@@ -2130,6 +2228,23 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
 
     store.save();
     return { ok: true, documentsSubmitted: hasAllDriverDocuments(user), verificationStatus: user.verificationStatus || 'pending', message: 'Your application is waiting for KYC approval. You can go online and receive rides after the PRYDER admin team verifies your documents.' };
+  });
+
+  // VIP car photos for admin verification: exterior + interior of the actual
+  // car. Replacing a photo resets VIP approval pending a fresh check.
+  route('POST', '/api/driver/vip-car-photos', { role: 'driver' }, async ({ user, body }) => {
+    if (!driverOffersVip(user)) throw new HttpError(409, 'Declare VIP service on your car before uploading VIP car photos.');
+    const submitted = body.photos && typeof body.photos === 'object' ? body.photos : {};
+    const entries = Object.entries(submitted).filter(([key, value]) => VIP_CAR_PHOTO_KINDS.includes(key) && value);
+    if (!entries.length) throw new HttpError(400, 'Upload an exterior and an interior photo of your car.');
+    user.vipCarPhotos ||= {};
+    for (const [kind, dataUrl] of entries) {
+      await storePrivateDriverImage(user, 'vipCarPhotos', kind, dataUrl, `${kind} car photo`);
+    }
+    user.vipApproved = false; // admin must check the new photos
+    if (coreRepository) await coreRepository.saveUser(user);
+    store.save();
+    return { ok: true, vipStatus: vipStatusOf(user), vipCarPhotos: { exterior: vipPhotoSubmitted(user, 'exterior'), interior: vipPhotoSubmitted(user, 'interior') } };
   });
 
 route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) => {

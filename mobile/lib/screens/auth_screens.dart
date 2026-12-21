@@ -496,13 +496,14 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> with _SubmitMix
   final _plate = TextEditingController();
   final _model = TextEditingController();
   final _license = TextEditingController();
+  final _year = TextEditingController();
   String? _gender;
   bool? _hasAirConditioning; // car drivers must answer; null until they choose
   bool _offersVip = false; // premium car; needs AC + admin approval
 
   @override
   void dispose() {
-    for (final c in [_name, _phone, _email, _cnic, _password, _plate, _model, _license]) {
+    for (final c in [_name, _phone, _email, _cnic, _password, _plate, _model, _license, _year]) {
       c.dispose();
     }
     super.dispose();
@@ -521,7 +522,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> with _SubmitMix
       onSubmit: () => submit(
         (ticket) => Api.registerDriver(
           name: _name.text.trim(), phone: _phone.text, password: _password.text,
-          vehicleType: v.id, vehicleNumber: _plate.text.trim(), vehicleModel: _model.text.trim(), hasAirConditioning: _hasAirConditioning ?? false, offersVip: _offersVip,
+          vehicleType: v.id, vehicleNumber: _plate.text.trim(), vehicleModel: _model.text.trim(), hasAirConditioning: _hasAirConditioning ?? false, offersVip: _offersVip, vehicleYear: int.tryParse(_year.text.trim()),
           licenseNumber: _license.text.trim(), gender: _gender!, cnicNumber: _cnic.text, email: _email.text.trim(), otpTicket: ticket,
         ),
         phone: _phone.text, verifyPhone: true,
@@ -590,10 +591,23 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> with _SubmitMix
             onChanged: (x) => setState(() { _hasAirConditioning = x; if (x != true) _offersVip = false; }),
           ),
         if (v.id == 'car')
+          TextFormField(
+            controller: _year,
+            keyboardType: TextInputType.number,
+            maxLength: 4,
+            decoration: const InputDecoration(labelText: 'Car model year (required for VIP)', hintText: 'e.g. 2022', border: OutlineInputBorder()),
+            validator: (x) {
+              final year = int.tryParse((x ?? '').trim());
+              if (_offersVip && year == null) return 'Enter your car model year for VIP verification';
+              if (year != null && (year < 1990 || year > DateTime.now().year + 1)) return 'Enter a valid model year';
+              return null;
+            },
+          ),
+        if (v.id == 'car')
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('I offer VIP service (premium car)'),
-            subtitle: const Text('VIP cars must have AC. PRYDER admin approval is required before you receive VIP rides.'),
+            subtitle: const Text('VIP cars must have AC. You will upload exterior and interior car photos, and PRYDER admin approval is required before you receive VIP rides.'),
             value: _offersVip,
             onChanged: _hasAirConditioning == true ? (x) => setState(() => _offersVip = x) : null,
           ),
