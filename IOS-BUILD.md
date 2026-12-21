@@ -14,6 +14,20 @@ no Mac available, so iOS builds run on GitHub's macOS runners via
 
 Bundle identifier: **`com.pryder.app`** (same as the Android applicationId).
 
+## Step 0 — Activate the workflow file (one-time, 2 minutes)
+
+The workflow is committed as `ios-build-workflow.yml` in the repo root
+because the Muse GitHub App is not allowed to write files under
+`.github/workflows/`. Move it into place once, either:
+
+- on github.com: open `ios-build-workflow.yml` → pencil (edit) → change the
+  file name at the top to `.github/workflows/ios-build.yml` → Commit; or
+- locally: `mkdir -p .github/workflows && git mv ios-build-workflow.yml
+  .github/workflows/ios-build.yml && git commit && git push`.
+
+After that, the *iOS build* workflow appears in the Actions tab and the
+unsigned compile check runs on pull requests automatically.
+
 ## What is already set up in the repo
 
 - Bundle ID `com.pryder.app`, display name PRYDER, iOS 15 deployment target.
