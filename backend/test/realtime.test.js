@@ -266,19 +266,33 @@ test('rider receives one distinct approaching alert when the assigned driver is 
   assert.equal(s.push.calls.filter((c) => c.data.type === 'driver_approaching').length, 1);
 });
 
-test('driver movement nudges the rider, at most once every 3 seconds', { skip: NO_WS }, async (t) => {
-  const s = await startServer(t);
+test('driver movement nudges the rider, at most once per throttle window', { skip: NO_WS }, async (t) => {
+  // Shrink the production 3s throttle so the after-window case stays fast.
+  const throttleMs = 600;
+  const s = await startServer(t, { moveNudgeMs: throttleMs });
   const d = await s.driver('car');
   const rider = await s.rider();
   const wsRider = await s.connect(rider);
   const { ride } = (await s.api('POST', '/api/rides', { vehicleType: 'car', pickup: SADDAR, dropoff: CLIFTON }, rider)).body;
   await s.api('POST', `/api/rides/${ride.id}/accept`, {}, d);
-  await wsRider.next(type('ride_update'));
+  // Accepting pings the rider, and the async ETA-route refresh pings again
+  // when it resolves. Drain every pending ride_update until the socket is
+  // quiet, so only movement nudges can satisfy the assertions below —
+  // otherwise a late ETA ping lands in the silent() window and looks like
+  // a throttle failure.
+  for (let i = 0; i < 20 && (await wsRider.next(type('ride_update'), 250)) !== null; i += 1) { /* drain */ }
 
+  const movedAt = Date.now();
   await s.api('POST', '/api/driver/location', { lat: 24.86, lng: 67.02 }, d);
-  assert.equal((await wsRider.next(type('ride_update'))).rideId, ride.id);
+  assert.equal((await wsRider.next(type('ride_update'))).rideId, ride.id); // first movement nudges
+
   await s.api('POST', '/api/driver/location', { lat: 24.859, lng: 67.021 }, d);
-  assert.equal(await wsRider.silent(type('ride_update'), 200), true); // throttled
+  assert.equal(await wsRider.silent(type('ride_update'), 200), true); // inside the window: throttled
+
+  const waitMs = movedAt + throttleMs + 150 - Date.now();
+  if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+  await s.api('POST', '/api/driver/location', { lat: 24.858, lng: 67.022 }, d);
+  assert.equal((await wsRider.next(type('ride_update'))).rideId, ride.id); // after the window: nudges again
 });
 
 // ---------- device tokens ----------
