@@ -134,6 +134,10 @@ class AppUser {
   final bool hasAirConditioning; // car drivers only: the car has AC
   final bool offersVip; // car drivers only: declared premium VIP service
   final bool vipApproved; // admin-approved for VIP rides
+  final int? vehicleYear; // car model year, required for VIP verification
+  final String vipStatus; // not_vip | pending_photos | pending_approval | approved
+  final bool vipExteriorPhotoSubmitted;
+  final bool vipInteriorPhotoSubmitted;
   final bool online;
   final double rating;
   final int ratingCount;
@@ -156,6 +160,10 @@ class AppUser {
     this.hasAirConditioning = false,
     this.offersVip = false,
     this.vipApproved = false,
+    this.vehicleYear,
+    this.vipStatus = 'not_vip',
+    this.vipExteriorPhotoSubmitted = false,
+    this.vipInteriorPhotoSubmitted = false,
     this.online = false,
     this.rating = 0,
     this.ratingCount = 0,
@@ -181,6 +189,10 @@ class AppUser {
         hasAirConditioning: j['hasAirConditioning'] == true,
         offersVip: j['offersVip'] == true,
         vipApproved: j['vipApproved'] == true,
+        vehicleYear: (j['vehicleYear'] as num?)?.toInt(),
+        vipStatus: (j['vipStatus'] ?? 'not_vip') as String,
+        vipExteriorPhotoSubmitted: (j['vipCarPhotos'] as Map?)?['exterior'] == true,
+        vipInteriorPhotoSubmitted: (j['vipCarPhotos'] as Map?)?['interior'] == true,
         online: (j['online'] ?? false) as bool,
         rating: ((j['rating'] ?? 0) as num).toDouble(),
         ratingCount: ((j['ratingCount'] ?? 0) as num).toInt(),

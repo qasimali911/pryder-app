@@ -67,8 +67,13 @@ async function signupCarDriver(name, hasAirConditioning, offersVip) {
     licenseNumber: 'LIC12345',
     ...(hasAirConditioning === undefined ? {} : { hasAirConditioning }),
     ...(offersVip === undefined ? {} : { offersVip }),
+    ...(offersVip ? { vehicleYear: 2022 } : {}),
   });
   assert.equal(r.status, 201);
+  if (offersVip) {
+    const photos = { exterior: TEST_DOC, interior: TEST_DOC };
+    assert.equal((await api('POST', '/api/driver/vip-car-photos', { photos }, r.body.token)).status, 200);
+  }
   await approveDriver(r.body.token, id.cnicNumber);
   assert.equal((await api('POST', '/api/driver/status', { online: true, lat: SADDAR.lat, lng: SADDAR.lng }, r.body.token)).status, 200);
   return r.body.token;
@@ -199,7 +204,7 @@ test('VIP declaration requires an AC car and never self-approves', async () => {
   const selfApproved = await api('POST', '/api/auth/register', {
     role: 'driver', ...selfApprovedId, name: 'Self Approved', password: 'secret1', gender: 'male',
     vehicleType: 'car', vehicleNumber: 'ABC-123', vehicleModel: 'Cultus', licenseNumber: 'LIC12345',
-    hasAirConditioning: true, offersVip: true, vipApproved: true,
+    hasAirConditioning: true, offersVip: true, vehicleYear: 2022, vipApproved: true,
   });
   assert.equal(selfApproved.status, 201);
   assert.equal(selfApproved.body.user.vipApproved, false);

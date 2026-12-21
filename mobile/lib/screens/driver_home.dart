@@ -662,6 +662,16 @@ class _DriverHomeState extends State<DriverHome> {
         const SizedBox(height: 10),
         Row(children: [const Icon(Icons.verified_rounded, color: Color(0xFF31D6A0), size: 17), const SizedBox(width: 7), const Text('Verified driver account', style: TextStyle(color: Color(0xFF8DE5C4), fontWeight: FontWeight.w700, fontSize: 12))]),
       ],
+      if (user.offersVip && user.vipStatus != 'approved') ...[
+        const SizedBox(height: 10),
+        Card(child: ListTile(
+          leading: const Icon(Icons.workspace_premium_outlined, color: Color(0xFFFFC857)),
+          title: Text(user.vipStatus == 'pending_photos' ? 'VIP: car photos needed' : 'VIP: waiting for admin check', style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(user.vipStatus == 'pending_photos'
+              ? 'Submit your car model year plus exterior and interior car photos in your profile so PRYDER admin can check your car before VIP approval.'
+              : 'Your car photos are with PRYDER admin. VIP rides unlock after approval.'),
+        )),
+      ],
       if (e != null) ...[
         const SizedBox(height: 14),
         Row(children: [

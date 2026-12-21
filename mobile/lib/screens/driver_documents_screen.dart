@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
+import '../state.dart';
 import '../widgets.dart';
 
 class DriverDocumentsScreen extends StatefulWidget {
@@ -18,6 +19,13 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
   final Map<String, String> _images = {};
   bool _busy = false;
   String? _error;
+
+  // VIP applicants also submit photos of the actual car for admin to check.
+  bool get _needsVipPhotos => appState.user?.offersVip == true;
+  static const _vipItems = <String, String>{
+    'exterior': 'VIP car photo: exterior',
+    'interior': 'VIP car photo: interior',
+  };
 
   static const _items = <String, String>{
     'cnicFront': 'CNIC front side',
@@ -51,9 +59,16 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
     if (_cnic.text.trim().length < 5) { setState(() => _error = 'Enter your CNIC number.'); return; }
     final missing = _items.keys.where((key) => !_images.containsKey(key)).toList();
     if (missing.isNotEmpty) { setState(() => _error = 'Please photograph all four documents before submitting.'); return; }
+    if (_needsVipPhotos && _vipItems.keys.any((key) => !_images.containsKey(key))) {
+      setState(() => _error = 'VIP drivers must also submit exterior and interior photos of the car.');
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     try {
-      await Api.uploadDriverDocuments(cnicNumber: _cnic.text.trim(), documents: _images);
+      await Api.uploadDriverDocuments(cnicNumber: _cnic.text.trim(), documents: {for (final key in _items.keys) key: _images[key]!});
+      if (_needsVipPhotos) {
+        await Api.uploadVipCarPhotos(photos: {for (final key in _vipItems.keys) key: _images[key]!});
+      }
       if (mounted) { showSnack(context, 'Application submitted. Waiting for KYC approval. You can go online after admin verification.'); Navigator.pop(context, true); }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -68,7 +83,7 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
       const SizedBox(height: 16),
       TextField(controller: _cnic, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'CNIC number', hintText: 'xxxxx-xxxxxxx-x', border: OutlineInputBorder())),
       const SizedBox(height: 16),
-      for (final item in _items.entries) Card(child: ListTile(
+      for (final item in [..._items.entries, if (_needsVipPhotos) ..._vipItems.entries]) Card(child: ListTile(
         leading: Icon(_images.containsKey(item.key) ? Icons.check_circle : Icons.badge_outlined, color: _images.containsKey(item.key) ? Colors.green : null),
         title: Text(item.value), subtitle: Text(_images.containsKey(item.key) ? 'Photo selected' : 'Choose camera or photo gallery'),
         trailing: IconButton(icon: const Icon(Icons.camera_alt), onPressed: _busy ? null : () => _pick(item.key)),
