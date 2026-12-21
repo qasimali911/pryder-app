@@ -5,7 +5,7 @@ const path = require('node:path');
 const cfg = require('./config');
 const { HttpError } = require('./errors');
 const { hashPassword, verifyPassword, signToken, verifyToken } = require('./auth');
-const { RATES, quote, haversineKm, round1, ROAD_FACTOR } = require('./fare');
+const { RATES, AC_CAR_FARE_MULTIPLIER, VIP_CAR_FARE_MULTIPLIER, quote, haversineKm, round1, ROAD_FACTOR } = require('./fare');
 const { PLACES } = require('./places');
 const { createGeo } = require('./geo');
 const { createRealtime } = require('./realtime');
@@ -46,6 +46,10 @@ const coreRepository = opts.coreRepository || null;
       action = 'driver.commission_settlement.recorded'; targetType = 'driver';
       summary = 'Manual driver commission settlement recorded.';
       metadata = { amount: Number(body.amount || 0), currency: 'PKR' };
+    } else if (pathname.startsWith('/api/admin/drivers/') && pathname.endsWith('/vip-approval')) {
+      action = body.approved ? 'driver.vip.approved' : 'driver.vip.revoked'; targetType = 'driver';
+      summary = body.approved ? 'Driver approved for VIP car rides.' : 'Driver VIP approval revoked.';
+      metadata = { approved: body.approved === true };
     } else if (pathname.startsWith('/api/admin/drivers/') && pathname.endsWith('/verification')) {
       action = `driver.verification.${body.status}`; targetType = 'driver';
       summary = `Driver verification status changed to ${body.status}.`;
@@ -213,6 +217,39 @@ async function persistRide(ride) {
     }
   }
 
+  // AC is a car-only feature. Drivers declare hasAirConditioning when they
+  // register their car; riders set requiresAirConditioning when booking.
+  // Existing drivers/rides without the field are treated as no-AC / any car.
+  function parseAirConditioningFlag(value, vehicleType, message) {
+    if (value === undefined) return false;
+    if (typeof value !== 'boolean') throw new HttpError(400, message);
+    if (value && vehicleType !== 'car') throw new HttpError(400, 'Air conditioning is only available for cars.');
+    return value;
+  }
+  const driverHasAc = (u) => u.vehicleType === 'car' && u.hasAirConditioning === true;
+  // VIP drivers declare offersVip (premium car); only an admin can set
+  // vipApproved, and VIP always implies AC.
+  const driverOffersVip = (u) => u.vehicleType === 'car' && u.offersVip === true;
+  const driverVipApproved = (u) => driverOffersVip(u) && u.vipApproved === true && driverHasAc(u);
+  function parseOffersVip(value, vehicleType, hasAirConditioning) {
+    if (value === undefined) return false;
+    if (typeof value !== 'boolean') throw new HttpError(400, 'Tell us whether you offer VIP car service (true or false).');
+    if (value && vehicleType !== 'car') throw new HttpError(400, 'VIP service is only available for cars.');
+    if (value && !hasAirConditioning) throw new HttpError(400, 'VIP cars must have air conditioning.');
+    return value;
+  }
+  // Car service tiers: 'normal' | 'ac' | 'vip'. Older rides only have
+  // requiresAirConditioning, which maps to the AC tier.
+  const SERVICE_TIERS = ['normal', 'ac', 'vip'];
+  const rideTier = (ride) => (SERVICE_TIERS.includes(ride.serviceTier) ? ride.serviceTier : (ride.requiresAirConditioning === true ? 'ac' : 'normal'));
+  const rideNeedsAc = (ride) => rideTier(ride) !== 'normal';
+  const driverEligibleForTier = (u, ride) => {
+    const tier = rideTier(ride);
+    if (tier === 'vip') return driverVipApproved(u);
+    if (tier === 'ac') return driverHasAc(u);
+    return true;
+  };
+
   function eligibleDrivers(ride) {
     return db.users
       .filter(
@@ -221,6 +258,7 @@ async function persistRide(ride) {
           u.online &&
           u.vehicleType === ride.vehicleType &&
           (ride.preferredDriverGender !== 'female' || u.gender === 'female') &&
+          driverEligibleForTier(u, ride) &&
           !ride.excludedDrivers.includes(u.id) &&
           !driverActiveRide(u.id) &&
           (!u.location || haversineKm(u.location, ride.pickup) <= cfg.DRIVER_RADIUS_KM)
@@ -231,7 +269,7 @@ async function persistRide(ride) {
   /** A ride is waiting for a driver: tell every matching driver right away. */
   function announceRequest(ride) {
     const drivers = eligibleDrivers(ride);
-    const label = RATES[ride.vehicleType].label.toLowerCase();
+    const label = (rideTier(ride) === 'vip' ? 'VIP ' : rideTier(ride) === 'ac' ? 'AC ' : '') + RATES[ride.vehicleType].label.toLowerCase();
     drivers.forEach((d, i) => {
       ping(d.id, 'requests_changed');
       // Push only the 20 closest drivers, and never the same driver more than once per 15 seconds.
@@ -399,6 +437,9 @@ async function persistRide(ride) {
         vehicleType: u.vehicleType,
         vehicleNumber: u.vehicleNumber,
         vehicleModel: u.vehicleModel,
+        hasAirConditioning: driverHasAc(u),
+        offersVip: driverOffersVip(u),
+        vipApproved: driverVipApproved(u),
         licenseNumber: u.licenseNumber,
         online: u.online,
         location: u.location,
@@ -421,6 +462,9 @@ async function persistRide(ride) {
     vehicleType: u.vehicleType,
     vehicleNumber: u.vehicleNumber,
     vehicleModel: u.vehicleModel,
+    hasAirConditioning: driverHasAc(u),
+    offersVip: driverOffersVip(u),
+    vipApproved: driverVipApproved(u),
     rating: u.rating,
     ratingCount: u.ratingCount,
     completedRides: completedRidesOf(u.id),
@@ -667,6 +711,8 @@ async function expireStaleRequests() {
     currency: 'PKR',
     commissionRate: cfg.COMMISSION_RATE,
     vehicleTypes: Object.entries(RATES).map(([id, r]) => ({ id, label: r.label, seats: r.seats })),
+    acCarFareMultiplier: AC_CAR_FARE_MULTIPLIER,
+    vipCarFareMultiplier: VIP_CAR_FARE_MULTIPLIER,
     places: PLACES,
   }));
 
@@ -758,6 +804,9 @@ async function expireStaleRequests() {
       user.vehicleType = body.vehicleType;
       user.vehicleNumber = v.cleanString(body.vehicleNumber, 'Vehicle number', 3, 15).toUpperCase();
       user.vehicleModel = body.vehicleModel ? v.cleanString(body.vehicleModel, 'Vehicle model', 1, 40) : '';
+      user.hasAirConditioning = parseAirConditioningFlag(body.hasAirConditioning, body.vehicleType, 'Tell us whether your car has air conditioning (true or false).');
+      user.offersVip = parseOffersVip(body.offersVip, body.vehicleType, user.hasAirConditioning);
+      user.vipApproved = false; // only an admin can approve VIP, never the driver
       user.licenseNumber = v.cleanString(body.licenseNumber, 'License number', 5, 25);
       user.online = false;
       user.verificationStatus = 'pending';
@@ -1013,7 +1062,7 @@ async function expireStaleRequests() {
         const driver = r.driverId ? findUser(r.driverId) : null;
         const rider = findUser(r.riderId);
         return {
-          id: r.id, status: r.status, vehicleType: r.vehicleType,
+          id: r.id, status: r.status, vehicleType: r.vehicleType, requiresAirConditioning: rideNeedsAc(r), serviceTier: rideTier(r),
           pickup: r.pickup?.name || '', dropoff: r.dropoff?.name || '',
           createdAt: r.createdAt, acceptedAt: r.acceptedAt || null,
           startedAt: r.startedAt || null,
@@ -1031,6 +1080,7 @@ async function expireStaleRequests() {
       return {
         id: u.id, name: u.name, phone: u.phone,
         vehicleType: u.vehicleType || null, vehicleNumber: u.vehicleNumber || null,
+        hasAirConditioning: driverHasAc(u), offersVip: driverOffersVip(u), vipApproved: driverVipApproved(u),
         online: !!u.online, verificationStatus: u.verificationStatus || 'pending',
         location: u.location || null, locationAt: u.locationAt || null,
         locationAgeSeconds: ageMs === null ? null : Math.floor(ageMs / 1000),
@@ -1130,7 +1180,7 @@ async function expireStaleRequests() {
   route('GET', '/api/admin/users', { role: 'admin' }, () => ({ users: db.users.map((u) => ({
     id: u.id, role: u.role, name: u.name, email: u.email || null, emailVerified: u.emailVerified === true, phone: u.phone, gender: u.gender || null, hasProfilePhoto: !!u.profilePhotoData, createdAt: u.createdAt,
     vehicleType: u.vehicleType || null, vehicleNumber: u.vehicleNumber || null,
-    vehicleModel: u.vehicleModel || null, licenseNumber: u.licenseNumber || null,
+    vehicleModel: u.vehicleModel || null, hasAirConditioning: driverHasAc(u), offersVip: driverOffersVip(u), vipApproved: driverVipApproved(u), licenseNumber: u.licenseNumber || null,
     online: !!u.online, location: u.location || null, rating: u.rating ?? null, ratingCount: u.ratingCount ?? 0,
     phoneVerified: !!u.phoneVerified, cnicNumber: u.cnicNumber || null, documentsSubmitted: hasAllDriverDocuments(u),
     verificationStatus: u.role === 'driver' ? (u.verificationStatus || 'pending') : null,
@@ -1139,7 +1189,7 @@ async function expireStaleRequests() {
 
   route('GET', '/api/admin/rides', { role: 'admin' }, () => ({ rides: [...db.rides].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map((r) => {
     const rider = findUser(r.riderId); const driver = r.driverId ? findUser(r.driverId) : null;
-    return { id: r.id, status: r.status, vehicleType: r.vehicleType, pickup: r.pickup?.name || '', dropoff: r.dropoff?.name || '', fare: r.fare, paymentMethod: r.paymentMethod || 'cash', paymentStatus: r.paymentStatus || 'unpaid', paymentReference: r.paymentReference || null, paymentConfirmedAt: r.paymentConfirmedAt || null, driverPayoutStatus: r.driverPayoutStatus || (r.paymentMethod === 'cash' ? 'not_applicable' : 'awaiting_collection'), driverPayoutAmount: r.driverPayoutAmount || earningOf(r.fare), driverPayoutReference: r.driverPayoutReference || null, driverPayoutPaidAt: r.driverPayoutPaidAt || null, createdAt: r.createdAt, completedAt: r.completedAt || null, riderName: rider?.name || 'Unknown', riderPhone: rider?.phone || '', driverName: driver?.name || '', driverPhone: driver?.phone || '' };
+    return { id: r.id, status: r.status, vehicleType: r.vehicleType, requiresAirConditioning: rideNeedsAc(r), serviceTier: rideTier(r), pickup: r.pickup?.name || '', dropoff: r.dropoff?.name || '', fare: r.fare, paymentMethod: r.paymentMethod || 'cash', paymentStatus: r.paymentStatus || 'unpaid', paymentReference: r.paymentReference || null, paymentConfirmedAt: r.paymentConfirmedAt || null, driverPayoutStatus: r.driverPayoutStatus || (r.paymentMethod === 'cash' ? 'not_applicable' : 'awaiting_collection'), driverPayoutAmount: r.driverPayoutAmount || earningOf(r.fare), driverPayoutReference: r.driverPayoutReference || null, driverPayoutPaidAt: r.driverPayoutPaidAt || null, createdAt: r.createdAt, completedAt: r.completedAt || null, riderName: rider?.name || 'Unknown', riderPhone: rider?.phone || '', driverName: driver?.name || '', driverPhone: driver?.phone || '' };
   }) }));
 
   route('POST', '/api/admin/rides/:id/payment', { role: 'admin' }, async ({ params, body }) => {
@@ -1288,6 +1338,21 @@ async function expireStaleRequests() {
     return { ok: true, driver: { id: driver.id, verificationStatus: driver.verificationStatus, online: driver.online } };
   });
 
+  // Admin approves/revokes a driver's VIP eligibility. The driver must have
+  // declared offersVip (premium AC car) first; approval alone is not enough.
+  route('POST', '/api/admin/drivers/:id/vip-approval', { role: 'admin' }, async ({ params, body }) => {
+    const driver = findUser(params.id);
+    if (!driver || driver.role !== 'driver') throw new HttpError(404, 'Driver not found');
+    if (typeof body.approved !== 'boolean') throw new HttpError(400, 'Set approved to true or false.');
+    if (body.approved && !driverOffersVip(driver)) throw new HttpError(409, 'This driver has not declared VIP service.');
+    if (body.approved && !driverHasAc(driver)) throw new HttpError(409, 'VIP cars must have air conditioning.');
+    driver.vipApproved = body.approved;
+    if (coreRepository) await coreRepository.saveUser(driver);
+    store.save();
+    ping(driver.id, 'profile_changed');
+    return { ok: true, driver: { id: driver.id, offersVip: driverOffersVip(driver), vipApproved: driverVipApproved(driver), hasAirConditioning: driverHasAc(driver) } };
+  });
+
   route('GET', '/api/admin/drivers/:id/documents', { role: 'admin' }, async ({ params }) => {
     const driver = findUser(params.id);
     if (!driver || driver.role !== 'driver') throw new HttpError(404, 'Driver not found');
@@ -1331,6 +1396,10 @@ route('POST', '/api/admin/sos/:id/resolve', { role: 'admin' }, async ({ user, pa
     user.vehicleType = body.vehicleType;
     user.vehicleNumber = v.cleanString(body.vehicleNumber, 'Vehicle number', 3, 15).toUpperCase();
     user.vehicleModel = body.vehicleModel ? v.cleanString(body.vehicleModel, 'Vehicle model', 1, 40) : '';
+    user.hasAirConditioning = parseAirConditioningFlag(body.hasAirConditioning, body.vehicleType, 'Tell us whether your car has air conditioning (true or false).');
+    user.offersVip = parseOffersVip(body.offersVip, body.vehicleType, user.hasAirConditioning);
+    if (!user.offersVip) user.vipApproved = false;
+    user.vipApproved = user.vipApproved === true;
     user.licenseNumber = v.cleanString(body.licenseNumber, 'License number', 5, 25);
     user.verificationStatus ||= 'pending';
     user.online = false;
@@ -1362,6 +1431,16 @@ route('POST', '/api/admin/sos/:id/resolve', { role: 'admin' }, async ({ user, pa
 
  route('POST', '/api/me/profile', { auth: true }, async ({ user, body }) => {
     if (body.name !== undefined) user.name = v.cleanString(body.name, 'Name', 2, 60);
+    // Existing car drivers (registered before the AC/VIP options) can declare them here.
+    if (body.hasAirConditioning !== undefined) {
+      user.hasAirConditioning = parseAirConditioningFlag(body.hasAirConditioning, user.vehicleType, 'Tell us whether your car has air conditioning (true or false).');
+      if (!user.hasAirConditioning) { user.offersVip = false; user.vipApproved = false; } // VIP implies AC
+    }
+    if (body.offersVip !== undefined) {
+      const offersVip = parseOffersVip(body.offersVip, user.vehicleType, user.hasAirConditioning === true);
+      if (!offersVip) user.vipApproved = false; // re-declaring VIP needs fresh admin approval
+      user.offersVip = offersVip;
+    }
     if (body.profilePhotoData !== undefined) {
       const photo = body.profilePhotoData;
       if (photo === null || photo === '') user.profilePhotoData = null;
@@ -1516,11 +1595,11 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
           Date.parse(u.locationAt) >= cutoff &&
           !driverActiveRide(u.id)
       )
-      .map((u) => ({ vehicleType: u.vehicleType, lat: u.location.lat, lng: u.location.lng, km: haversineKm(center, u.location) }))
+      .map((u) => ({ vehicleType: u.vehicleType, hasAirConditioning: driverHasAc(u), vipApproved: driverVipApproved(u), lat: u.location.lat, lng: u.location.lng, km: haversineKm(center, u.location) }))
       .filter((d) => d.km <= cfg.NEARBY_RADIUS_KM)
       .sort((a, b) => a.km - b.km)
       .slice(0, 30)
-      .map((d) => ({ vehicleType: d.vehicleType, lat: Math.round(d.lat * 1e4) / 1e4, lng: Math.round(d.lng * 1e4) / 1e4 }));
+      .map((d) => ({ vehicleType: d.vehicleType, hasAirConditioning: d.hasAirConditioning, vipApproved: d.vipApproved, lat: Math.round(d.lat * 1e4) / 1e4, lng: Math.round(d.lng * 1e4) / 1e4 }));
     return { drivers };
   });
 
@@ -1535,6 +1614,13 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
     const paymentMethod = body.paymentMethod || 'cash';
     if (body.preferredDriverGender !== undefined && !['any', 'female'].includes(body.preferredDriverGender)) throw new HttpError(400, 'Choose any driver or female drivers only.');
     if (body.preferredDriverGender === 'female' && user.gender !== 'female') throw new HttpError(403, 'Only female riders can request female drivers only.');
+    const requiresAirConditioning = parseAirConditioningFlag(body.requiresAirConditioning, body.vehicleType, 'Choose a normal, AC or VIP car.');
+    if (body.serviceTier !== undefined && !SERVICE_TIERS.includes(body.serviceTier)) throw new HttpError(400, 'Choose a normal, AC or VIP car.');
+    const serviceTier = body.serviceTier ?? (requiresAirConditioning ? 'ac' : 'normal');
+    if (serviceTier !== 'normal' && body.vehicleType !== 'car') throw new HttpError(400, 'AC and VIP tiers are only available for cars.');
+    if (body.requiresAirConditioning !== undefined && requiresAirConditioning !== (serviceTier !== 'normal')) {
+      throw new HttpError(400, 'Choose a normal, AC or VIP car.');
+    }
     if (!['cash', 'jazzcash', 'easypaisa'].includes(paymentMethod)) throw new HttpError(400, 'Choose cash, JazzCash or Easypaisa');
     geoLimit(user);
     const { pickup, dropoff, plan, q } = await planTrip(body);
@@ -1553,12 +1639,14 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
       durationMin: q.options[body.vehicleType].durationMin,
       route: plan.points,
       routeApproximate: plan.approximate,
-      fare: q.options[body.vehicleType].fare,
-      baseFare: q.options[body.vehicleType].fare,
+      fare: q.options[serviceTier === 'vip' ? 'car_vip' : serviceTier === 'ac' ? 'car_ac' : body.vehicleType].fare,
+      baseFare: q.options[serviceTier === 'vip' ? 'car_vip' : serviceTier === 'ac' ? 'car_ac' : body.vehicleType].fare,
       fareNegotiation: null,
       fareNegotiationHistory: [],
       paymentMethod,
       preferredDriverGender: body.preferredDriverGender === 'female' ? 'female' : 'any',
+      requiresAirConditioning: serviceTier !== 'normal',
+      serviceTier,
       paymentStatus: 'unpaid',
       paymentReference: null,
       paymentConfirmedAt: null,
@@ -2093,11 +2181,14 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
           r.status === 'requested' &&
           r.vehicleType === user.vehicleType &&
           (r.preferredDriverGender !== 'female' || user.gender === 'female') &&
+          driverEligibleForTier(user, r) &&
           !r.excludedDrivers.includes(user.id)
       )
       .map((r) => ({
         id: r.id,
         vehicleType: r.vehicleType,
+        requiresAirConditioning: rideNeedsAc(r),
+        serviceTier: rideTier(r),
         pickup: r.pickup,
         dropoff: r.dropoff,
         distanceKm: r.distanceKm,
@@ -2206,6 +2297,8 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     if (ride.status !== 'requested') throw new HttpError(409, 'This ride is no longer available');
     if (ride.vehicleType !== user.vehicleType) throw new HttpError(403, 'This ride needs a different vehicle type');
     if (ride.preferredDriverGender === 'female' && user.gender !== 'female') throw new HttpError(403, 'This rider requested a female driver only.');
+    if (rideTier(ride) === 'vip' && !driverVipApproved(user)) throw new HttpError(403, 'This rider requested a VIP car. Only admin-approved VIP drivers can accept it.');
+    if (rideTier(ride) === 'ac' && !driverHasAc(user)) throw new HttpError(403, 'This rider requested an air-conditioned car.');
     if (ride.excludedDrivers.includes(user.id)) throw new HttpError(403, 'You cancelled this ride earlier');
     ride.status = 'accepted';
     ride.driverId = user.id;

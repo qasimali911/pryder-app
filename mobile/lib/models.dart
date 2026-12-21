@@ -131,6 +131,9 @@ class AppUser {
   final String? vehicleType;
   final String? vehicleNumber;
   final String? vehicleModel;
+  final bool hasAirConditioning; // car drivers only: the car has AC
+  final bool offersVip; // car drivers only: declared premium VIP service
+  final bool vipApproved; // admin-approved for VIP rides
   final bool online;
   final double rating;
   final int ratingCount;
@@ -150,6 +153,9 @@ class AppUser {
     this.vehicleType,
     this.vehicleNumber,
     this.vehicleModel,
+    this.hasAirConditioning = false,
+    this.offersVip = false,
+    this.vipApproved = false,
     this.online = false,
     this.rating = 0,
     this.ratingCount = 0,
@@ -172,6 +178,9 @@ class AppUser {
         vehicleType: j['vehicleType'] as String?,
         vehicleNumber: j['vehicleNumber'] as String?,
         vehicleModel: j['vehicleModel'] as String?,
+        hasAirConditioning: j['hasAirConditioning'] == true,
+        offersVip: j['offersVip'] == true,
+        vipApproved: j['vipApproved'] == true,
         online: (j['online'] ?? false) as bool,
         rating: ((j['rating'] ?? 0) as num).toDouble(),
         ratingCount: ((j['ratingCount'] ?? 0) as num).toInt(),
@@ -190,6 +199,9 @@ class Party {
   final String? vehicleType;
   final String? vehicleNumber;
   final String? vehicleModel;
+  final bool hasAirConditioning;
+  final bool offersVip;
+  final bool vipApproved;
   final double rating;
   final int ratingCount;
   final LatLng? location; // the driver's live position while the ride is active
@@ -202,6 +214,9 @@ class Party {
     this.vehicleType,
     this.vehicleNumber,
     this.vehicleModel,
+    this.hasAirConditioning = false,
+    this.offersVip = false,
+    this.vipApproved = false,
     this.rating = 0,
     this.ratingCount = 0,
     this.location,
@@ -215,6 +230,9 @@ class Party {
         vehicleType: j['vehicleType'] as String?,
         vehicleNumber: j['vehicleNumber'] as String?,
         vehicleModel: j['vehicleModel'] as String?,
+        hasAirConditioning: j['hasAirConditioning'] == true,
+        offersVip: j['offersVip'] == true,
+        vipApproved: j['vipApproved'] == true,
         rating: ((j['rating'] ?? 0) as num).toDouble(),
         ratingCount: ((j['ratingCount'] ?? 0) as num).toInt(),
         location: _parseLatLng(j['location']),
@@ -227,6 +245,8 @@ class Ride {
   final String id;
   final String status; // requested, accepted, arrived, started, completed, cancelled
   final String vehicleType;
+  final bool requiresAirConditioning; // rider asked for an AC or VIP car
+  final String serviceTier; // 'normal' | 'ac' | 'vip' (car rides)
   final Place pickup;
   final Place dropoff;
   final double distanceKm;
@@ -257,6 +277,8 @@ class Ride {
     required this.id,
     required this.status,
     required this.vehicleType,
+    this.requiresAirConditioning = false,
+    this.serviceTier = 'normal',
     required this.pickup,
     required this.dropoff,
     required this.distanceKm,
@@ -290,6 +312,8 @@ class Ride {
         id: j['id'] as String,
         status: j['status'] as String,
         vehicleType: j['vehicleType'] as String,
+        requiresAirConditioning: j['requiresAirConditioning'] == true,
+        serviceTier: (j['serviceTier'] as String?) ?? (j['requiresAirConditioning'] == true ? 'ac' : 'normal'),
         pickup: Place.fromJson(j['pickup'] as Map<String, dynamic>),
         dropoff: Place.fromJson(j['dropoff'] as Map<String, dynamic>),
         distanceKm: (j['distanceKm'] as num).toDouble(),
@@ -328,6 +352,8 @@ class RideRequest {
   final int fare;
   final int earning;
   final String riderName;
+  final bool requiresAirConditioning;
+  final String serviceTier;
   final double? distanceToPickupKm;
 
   const RideRequest({
@@ -339,6 +365,8 @@ class RideRequest {
     required this.fare,
     required this.earning,
     required this.riderName,
+    this.requiresAirConditioning = false,
+    this.serviceTier = 'normal',
     this.distanceToPickupKm,
   });
 
@@ -351,6 +379,8 @@ class RideRequest {
         fare: (j['fare'] as num).toInt(),
         earning: (j['earning'] as num).toInt(),
         riderName: j['riderName'] as String,
+        requiresAirConditioning: j['requiresAirConditioning'] == true,
+        serviceTier: (j['serviceTier'] as String?) ?? (j['requiresAirConditioning'] == true ? 'ac' : 'normal'),
         distanceToPickupKm: (j['distanceToPickupKm'] as num?)?.toDouble(),
       );
 }
@@ -383,12 +413,16 @@ class Quote {
 /// An anonymous free driver near the rider (no name or id is ever sent).
 class NearbyDriver {
   final String vehicleType;
+  final bool hasAirConditioning;
+  final bool vipApproved;
   final LatLng point;
-  const NearbyDriver(this.vehicleType, this.point);
+  const NearbyDriver(this.vehicleType, this.point, {this.hasAirConditioning = false, this.vipApproved = false});
 
   factory NearbyDriver.fromJson(Map<String, dynamic> j) => NearbyDriver(
         j['vehicleType'] as String,
         LatLng((j['lat'] as num).toDouble(), (j['lng'] as num).toDouble()),
+        hasAirConditioning: j['hasAirConditioning'] == true,
+        vipApproved: j['vipApproved'] == true,
       );
 }
 

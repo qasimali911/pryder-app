@@ -21,6 +21,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _name;
   String? _photoData;
   bool _photoChanged = false;
+  bool _hasAirConditioning = false;
+  bool _offersVip = false;
   bool _saving = false;
   String? _error;
 
@@ -30,6 +32,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = appState.user!;
     _name = TextEditingController(text: user.name);
     _photoData = user.profilePhotoData;
+    _hasAirConditioning = user.hasAirConditioning;
+    _offersVip = user.offersVip;
   }
 
   @override
@@ -52,13 +56,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _save() async {
+    final user = appState.user!;
     if (_name.text.trim().length < 2) {
       setState(() => _error = 'Enter your full name.');
       return;
     }
     setState(() { _saving = true; _error = null; });
     try {
-      final updated = await Api.updateProfile(name: _name.text.trim(), profilePhotoData: _photoChanged ? _photoData : null);
+      final updated = await Api.updateProfile(name: _name.text.trim(), profilePhotoData: _photoChanged ? _photoData : null, hasAirConditioning: user.isDriver && user.vehicleType == 'car' ? _hasAirConditioning : null, offersVip: user.isDriver && user.vehicleType == 'car' ? _offersVip : null);
       appState.updateUser(updated);
       if (mounted) { showSnack(context, 'Profile updated successfully.'); Navigator.pop(context); }
     } on ApiException catch (e) {
@@ -101,6 +106,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 8),
           _info('Vehicle', '${vehicleById(user.vehicleType ?? 'car').label} · ${user.vehicleModel ?? ''}'),
           _info('Registration', user.vehicleNumber ?? 'Not provided'),
+          if (user.vehicleType == 'car')
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('My car has air conditioning (AC)'),
+              subtitle: const Text('AC riders will only be matched with drivers who have AC.'),
+              value: _hasAirConditioning,
+              onChanged: (v) => setState(() { _hasAirConditioning = v; if (!v) _offersVip = false; }),
+            ),
+          if (user.vehicleType == 'car')
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('I offer VIP service (premium car)'),
+              subtitle: Text(user.vipApproved
+                  ? 'VIP approved by PRYDER admin. You can receive VIP rides.'
+                  : 'VIP cars must have AC. PRYDER admin approval is required before you receive VIP rides.'),
+              value: _offersVip,
+              onChanged: _hasAirConditioning ? (v) => setState(() => _offersVip = v) : null,
+            ),
           _info('Verification', user.verificationStatus.replaceAll('_', ' ').toUpperCase()),
           ListTile(
             contentPadding: EdgeInsets.zero,

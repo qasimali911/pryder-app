@@ -84,7 +84,7 @@ test('nearby drivers: only fresh, online, free drivers inside the radius, anonym
   assert.equal(res.body.drivers.length, 1);
   const d = res.body.drivers[0];
   assert.equal(d.vehicleType, 'bike');
-  assert.deepEqual(Object.keys(d).sort(), ['lat', 'lng', 'vehicleType']); // no name, phone or id
+  assert.deepEqual(Object.keys(d).sort(), ['hasAirConditioning', 'lat', 'lng', 'vehicleType', 'vipApproved']); // no name, phone or id
 
   // driver-only role cannot use the rider endpoint
   assert.equal((await api('GET', `/api/drivers/nearby?lat=${SADDAR.lat}&lng=${SADDAR.lng}`, undefined, near)).status, 403);

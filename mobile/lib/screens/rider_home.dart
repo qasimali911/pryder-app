@@ -43,6 +43,7 @@ class _RiderHomeState extends State<RiderHome> {
   String _vehicle = 'car';
   String _paymentMethod = 'cash';
   String _preferredDriverGender = 'any';
+  String _serviceTier = 'normal'; // car rides only: 'normal' | 'ac' | 'vip'
   final TextEditingController _paymentReferenceController = TextEditingController();
   bool _paymentReferenceSubmitted = false;
   bool _quoting = false;
@@ -307,7 +308,7 @@ class _RiderHomeState extends State<RiderHome> {
     });
     try {
       final requestedGender = appState.user?.gender == 'female' ? _preferredDriverGender : 'any';
-      final ride = await Api.requestRide(vehicleType: _vehicle, pickup: p, dropoff: d, paymentMethod: _paymentMethod, preferredDriverGender: requestedGender);
+      final ride = await Api.requestRide(vehicleType: _vehicle, pickup: p, dropoff: d, paymentMethod: _paymentMethod, preferredDriverGender: requestedGender, serviceTier: _vehicle == 'car' ? _serviceTier : 'normal');
       if (mounted) {
         setState(() {
           _ride = ride;
@@ -579,8 +580,33 @@ class _RiderHomeState extends State<RiderHome> {
           Text('Estimated fare  ·  ${quote.distanceKm.toStringAsFixed(1)} km', style: Theme.of(context).textTheme.titleMedium),
           const Text('The final fare may change only if you and your driver agree to a fare negotiation.', style: TextStyle(color: Colors.grey, fontSize: 12)),
           const SizedBox(height: 8),
-          for (final v in vehicles) _vehicleOption(v, quote.options[v.id]),
-          const SizedBox(height: 4),
+          for (final v in vehicles) _vehicleOption(v, v.id == 'car' && _serviceTier != 'normal' ? (quote.options[_serviceTier == 'vip' ? 'car_vip' : 'car_ac'] ?? quote.options[v.id]) : quote.options[v.id]),
+          if (_vehicle == 'car') ...[
+            const SizedBox(height: 8),
+            Text('Car type', style: Theme.of(context).textTheme.titleMedium),
+            Card(child: Column(children: [
+              RadioListTile<String>(
+                value: 'normal', groupValue: _serviceTier,
+                onChanged: (v) => setState(() => _serviceTier = v!),
+                title: const Text('Normal car'),
+                subtitle: Text(quote.options['car'] == null ? 'Any car driver' : 'Any car driver · ${pkr(quote.options['car']!.fare)}'),
+              ),
+              const Divider(height: 1),
+              RadioListTile<String>(
+                value: 'ac', groupValue: _serviceTier,
+                onChanged: (v) => setState(() => _serviceTier = v!),
+                title: const Text('AC car'),
+                subtitle: Text(quote.options['car_ac'] == null ? 'Air-conditioned cars only' : 'Air-conditioned cars only · ${pkr(quote.options['car_ac']!.fare)}'),
+              ),
+              const Divider(height: 1),
+              RadioListTile<String>(
+                value: 'vip', groupValue: _serviceTier,
+                onChanged: (v) => setState(() => _serviceTier = v!),
+                title: const Text('VIP car'),
+                subtitle: Text(quote.options['car_vip'] == null ? 'Premium AC cars, admin-approved drivers' : 'Premium AC cars, admin-approved drivers · ${pkr(quote.options['car_vip']!.fare)}'),
+              ),
+            ])),
+          ],
           const SizedBox(height: 8),
           if (appState.user?.gender == 'female') ...[
             Text('Driver preference', style: Theme.of(context).textTheme.titleMedium),
@@ -617,7 +643,7 @@ class _RiderHomeState extends State<RiderHome> {
           onPressed: (quote == null || _requesting) ? null : _request,
           child: _requesting
               ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(quote == null ? 'Choose pickup and drop-off' : 'Request ${vehicleById(_vehicle).label}'),
+              : Text(quote == null ? 'Choose pickup and drop-off' : 'Request ${_vehicle == 'car' && _serviceTier == 'vip' ? 'VIP car' : _vehicle == 'car' && _serviceTier == 'ac' ? 'AC car' : vehicleById(_vehicle).label}'),
         ),
       ],
     );
@@ -687,7 +713,7 @@ class _RiderHomeState extends State<RiderHome> {
     if (option == null) return const SizedBox.shrink();
     final selected = _vehicle == v.id;
     final primary = Theme.of(context).colorScheme.primary;
-    final nearbyCount = _nearby.where((d) => d.vehicleType == v.id).length;
+    final nearbyCount = _nearby.where((d) => d.vehicleType == v.id && (v.id != 'car' || _serviceTier == 'normal' || (_serviceTier == 'ac' ? d.hasAirConditioning : d.vipApproved))).length;
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),

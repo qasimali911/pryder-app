@@ -95,6 +95,8 @@ class Api {
     required String vehicleType,
     required String vehicleNumber,
     required String vehicleModel,
+    bool hasAirConditioning = false,
+    bool offersVip = false,
     required String licenseNumber,
     required String gender,
     required String cnicNumber,
@@ -112,6 +114,8 @@ class Api {
       'vehicleType': vehicleType,
       'vehicleNumber': vehicleNumber,
       'vehicleModel': vehicleModel,
+      'hasAirConditioning': vehicleType == 'car' && hasAirConditioning,
+      'offersVip': vehicleType == 'car' && hasAirConditioning && offersVip,
       'licenseNumber': licenseNumber,
       if (otpTicket != null) 'otpTicket': otpTicket,
     });
@@ -180,10 +184,12 @@ class Api {
     return raw.map((key, value) => MapEntry(key, Place.fromJson(value as Map<String, dynamic>)));
   }
 
-  static Future<AppUser> updateProfile({required String name, String? profilePhotoData}) async {
+  static Future<AppUser> updateProfile({required String name, String? profilePhotoData, bool? hasAirConditioning, bool? offersVip}) async {
     final r = await _request('POST', '/api/me/profile', body: {
       'name': name,
       if (profilePhotoData != null) 'profilePhotoData': profilePhotoData,
+      if (hasAirConditioning != null) 'hasAirConditioning': hasAirConditioning,
+      if (offersVip != null) 'offersVip': offersVip,
     });
     return AppUser.fromJson(r['user'] as Map<String, dynamic>);
   }
@@ -193,12 +199,16 @@ class Api {
     required String vehicleType,
     required String vehicleNumber,
     required String vehicleModel,
+    bool hasAirConditioning = false,
+    bool offersVip = false,
     required String licenseNumber,
   }) async {
     final r = await _request('POST', '/api/me/driver-profile', body: {
       'vehicleType': vehicleType,
       'vehicleNumber': vehicleNumber,
       'vehicleModel': vehicleModel,
+      'hasAirConditioning': vehicleType == 'car' && hasAirConditioning,
+      'offersVip': vehicleType == 'car' && hasAirConditioning && offersVip,
       'licenseNumber': licenseNumber,
     });
     return AppUser.fromJson(r['user'] as Map<String, dynamic>);
@@ -341,6 +351,7 @@ class Api {
     required Place dropoff,
     String paymentMethod = 'cash',
     String preferredDriverGender = 'any',
+    String serviceTier = 'normal',
   }) async {
     final r = await _request('POST', '/api/rides', body: {
       'vehicleType': vehicleType,
@@ -348,6 +359,8 @@ class Api {
       'dropoff': dropoff.toJson(),
       'paymentMethod': paymentMethod,
       'preferredDriverGender': preferredDriverGender,
+      'serviceTier': vehicleType == 'car' ? serviceTier : 'normal',
+      'requiresAirConditioning': vehicleType == 'car' && serviceTier != 'normal',
     });
     return Ride.fromJson(r['ride'] as Map<String, dynamic>);
   }
