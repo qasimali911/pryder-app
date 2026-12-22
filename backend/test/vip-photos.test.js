@@ -68,7 +68,10 @@ test('VIP declaration requires a sensible model year', async () => {
   const me = await meOf(ok.body.token);
   assert.equal(me.vehicleYear, 2022);
   assert.equal(me.vipStatus, 'pending_photos');
-  assert.deepEqual(me.vipCarPhotos, { exterior: false, interior: false });
+  assert.equal(me.vipCarPhotos.exterior, false);
+  assert.equal(me.vipCarPhotos.interior, false);
+  assert.deepEqual(me.vipCarPhotos.extra, []);
+  assert.equal(me.vipCarPhotos.extraMax, 6);
 
   // Non-VIP drivers need no year, but a supplied year is still validated.
   assert.equal((await signupDriver('Plain No Year')).status, 201);
@@ -111,7 +114,9 @@ test('admin cannot approve VIP until year and both car photos are submitted', as
   const row = adminUsers.body.users.find((u) => u.id === id);
   assert.equal(row.vehicleYear, 2023);
   assert.equal(row.vipStatus, 'approved');
-  assert.deepEqual(row.vipCarPhotos, { exterior: true, interior: true });
+  assert.equal(row.vipCarPhotos.exterior, true);
+  assert.equal(row.vipCarPhotos.interior, true);
+  assert.deepEqual(row.vipCarPhotos.extra, []);
 });
 
 test('existing VIP driver without photos is prompted and blocked until submitted', async () => {
@@ -173,4 +178,74 @@ test('non-VIP drivers are unaffected', async () => {
   const vip = await signupDriver('VIP Bad Photo', { offersVip: true, vehicleYear: 2022 });
   assert.equal((await api('POST', '/api/driver/vip-car-photos', { photos: { exterior: 'not-an-image' } }, vip.body.token)).status, 400);
   assert.equal((await api('POST', '/api/driver/vip-car-photos', { photos: {} }, vip.body.token)).status, 400);
+});
+
+test('VIP drivers can add up to 6 optional extra car pictures', async () => {
+  const { body } = await signupDriver('VIP Extra Photos', { offersVip: true, vehicleYear: 2023 });
+  const token = body.token;
+  const id = body.user.id;
+
+  // Extra pictures alone do not satisfy the required exterior + interior.
+  const extraOnly = await api('POST', '/api/driver/vip-car-photos', { photos: { extra: [TEST_DOC, TEST_DOC] } }, token);
+  assert.equal(extraOnly.status, 200);
+  assert.equal(extraOnly.body.vipStatus, 'pending_photos');
+  assert.equal(extraOnly.body.vipCarPhotos.extra.length, 2);
+  assert.ok(extraOnly.body.vipCarPhotos.extra.every((m) => m.id && !m.file && !m.dataUrl));
+  assert.equal((await approveVip(id)).status, 409);
+
+  await api('POST', '/api/driver/vip-car-photos', { photos: PHOTOS }, token);
+  assert.equal((await approveVip(id)).status, 200);
+
+  // Fill up to the limit of 6, then one more is rejected and changes nothing.
+  const fill = await api('POST', '/api/driver/vip-car-photos', { photos: { extra: [TEST_DOC, TEST_DOC, TEST_DOC, TEST_DOC] } }, token);
+  assert.equal(fill.status, 200);
+  assert.equal(fill.body.vipCarPhotos.extra.length, 6);
+  // Adding extra pictures after approval resets it for a fresh admin check.
+  assert.equal((await meOf(token)).vipApproved, false);
+  assert.equal((await meOf(token)).vipStatus, 'pending_approval');
+  const over = await api('POST', '/api/driver/vip-car-photos', { photos: { extra: [TEST_DOC] } }, token);
+  assert.equal(over.status, 400);
+  assert.match(over.body.error || over.body.message || '', /up to 6 extra car pictures/);
+  assert.equal((await meOf(token)).vipCarPhotos.extra.length, 6);
+  // A batch that would cross the limit is rejected whole.
+  assert.equal((await api('POST', '/api/driver/vip-car-photos', { photos: { extra: [TEST_DOC, TEST_DOC] } }, token)).status, 400);
+  // Invalid extra image / non-list extra are rejected.
+  assert.equal((await api('POST', '/api/driver/vip-car-photos', { photos: { extra: ['not-an-image'] } }, token)).status, 400);
+  assert.equal((await api('POST', '/api/driver/vip-car-photos', { photos: { extra: TEST_DOC } }, token)).status, 400);
+
+  // Admin sees the extra gallery; the driver and riders never get URLs.
+  const docs = await api('GET', `/api/admin/drivers/${id}/documents`, undefined, adminToken);
+  assert.equal(docs.body.vipCarPhotos.extra.length, 6);
+  assert.ok(docs.body.vipCarPhotos.extra.every((m) => m.dataUrl.startsWith('data:image/png;base64,')));
+  assert.equal((await api('GET', `/api/admin/drivers/${id}/documents`, undefined, token)).status, 403);
+  const me = await meOf(token);
+  assert.ok(!JSON.stringify(me.vipCarPhotos).includes('data:image'));
+  assert.ok(!JSON.stringify(me.vipCarPhotos).includes('.png'));
+
+  // Replace one extra picture (same id), delete another; both reset approval.
+  assert.equal((await approveVip(id)).status, 200);
+  const firstId = me.vipCarPhotos.extra[0].id;
+  const replaced = await api('POST', `/api/driver/vip-car-photos/extra/${firstId}/replace`, { photo: TEST_DOC }, token);
+  assert.equal(replaced.status, 200);
+  assert.equal(replaced.body.vipCarPhotos.extra.length, 6);
+  assert.equal(replaced.body.vipCarPhotos.extra[0].id, firstId);
+  assert.equal((await meOf(token)).vipApproved, false);
+  assert.equal((await approveVip(id)).status, 200);
+
+  const secondId = me.vipCarPhotos.extra[1].id;
+  const deleted = await api('POST', `/api/driver/vip-car-photos/extra/${secondId}/delete`, {}, token);
+  assert.equal(deleted.status, 200);
+  assert.equal(deleted.body.vipCarPhotos.extra.length, 5);
+  assert.equal((await meOf(token)).vipApproved, false);
+
+  // Unknown ids and other drivers' pictures cannot be touched.
+  assert.equal((await api('POST', '/api/driver/vip-car-photos/extra/nope/delete', {}, token)).status, 404);
+  const other = await signupDriver('VIP Extra Other', { offersVip: true, vehicleYear: 2022 });
+  assert.equal((await api('POST', `/api/driver/vip-car-photos/extra/${firstId}/delete`, {}, other.body.token)).status, 404);
+  assert.equal((await api('POST', `/api/driver/vip-car-photos/extra/${firstId}/replace`, { photo: TEST_DOC }, other.body.token)).status, 404);
+  assert.equal((await meOf(token)).vipCarPhotos.extra.length, 5);
+
+  // Non-VIP drivers cannot add extra pictures.
+  const plain = await signupDriver('Plain Extra');
+  assert.equal((await api('POST', '/api/driver/vip-car-photos', { photos: { extra: [TEST_DOC] } }, plain.body.token)).status, 409);
 });

@@ -236,7 +236,21 @@ async function persistRide(ride) {
   // Photos live in the same private storage as KYC documents (vipCarPhotos)
   // and are only ever exposed to admin, never to riders.
   const VIP_CAR_PHOTO_KINDS = ['exterior', 'interior'];
+  // Optional extra car pictures (front, back, sides, seats, dashboard...)
+  // on top of the required exterior + interior. They never gate approval,
+  // but changing them after approval resets it for a fresh admin check,
+  // same as replacing a required photo.
+  const VIP_EXTRA_CAR_PHOTO_MAX = 6;
   const vipPhotoSubmitted = (u, kind) => !!u.vipCarPhotos?.[kind]?.file;
+  const vipExtraPhotos = (u) => (Array.isArray(u.vipCarPhotos?.extra) ? u.vipCarPhotos.extra.filter((m) => m?.id && m?.file) : []);
+  // Safe summary for the driver themself and admin lists: submitted flags,
+  // extra photo ids/timestamps and the limit. Never file paths or URLs.
+  const vipCarPhotoSummary = (u) => ({
+    exterior: vipPhotoSubmitted(u, 'exterior'),
+    interior: vipPhotoSubmitted(u, 'interior'),
+    extra: vipExtraPhotos(u).map((m) => ({ id: m.id, uploadedAt: m.uploadedAt })),
+    extraMax: VIP_EXTRA_CAR_PHOTO_MAX,
+  });
   const vipCheckReady = (u) => Number.isInteger(u.vehicleYear) && VIP_CAR_PHOTO_KINDS.every((kind) => vipPhotoSubmitted(u, kind));
   const vipStatusOf = (u) => {
     if (!driverOffersVip(u)) return 'not_vip';
@@ -469,7 +483,7 @@ async function persistRide(ride) {
         offersVip: driverOffersVip(u),
         vipApproved: driverVipApproved(u),
         vipStatus: vipStatusOf(u),
-        vipCarPhotos: { exterior: vipPhotoSubmitted(u, 'exterior'), interior: vipPhotoSubmitted(u, 'interior') },
+        vipCarPhotos: vipCarPhotoSummary(u),
         licenseNumber: u.licenseNumber,
         online: u.online,
         location: u.location,
@@ -1213,7 +1227,7 @@ async function expireStaleRequests() {
     vehicleType: u.vehicleType || null, vehicleNumber: u.vehicleNumber || null,
     vehicleModel: u.vehicleModel || null, vehicleYear: u.vehicleYear ?? null, hasAirConditioning: driverHasAc(u), offersVip: driverOffersVip(u), vipApproved: driverVipApproved(u),
     vipStatus: vipStatusOf(u), vipCheckReady: vipCheckReady(u),
-    vipCarPhotos: { exterior: vipPhotoSubmitted(u, 'exterior'), interior: vipPhotoSubmitted(u, 'interior') },
+    vipCarPhotos: vipCarPhotoSummary(u),
     licenseNumber: u.licenseNumber || null,
     online: !!u.online, location: u.location || null, rating: u.rating ?? null, ratingCount: u.ratingCount ?? 0,
     phoneVerified: !!u.phoneVerified, cnicNumber: u.cnicNumber || null, documentsSubmitted: hasAllDriverDocuments(u),
@@ -1417,6 +1431,15 @@ async function expireStaleRequests() {
           : fs.readFileSync(path.join(privateDocsDir, meta.file));
         vipCarPhotos[kind] = { dataUrl: `data:${meta.mimeType};base64,${bytes.toString('base64')}`, uploadedAt: meta.uploadedAt };
       } catch { vipCarPhotos[kind] = { unavailable: true }; }
+    }
+    vipCarPhotos.extra = [];
+    for (const meta of vipExtraPhotos(driver)) {
+      try {
+        const bytes = coreRepository?.downloadDriverDocument
+          ? await coreRepository.downloadDriverDocument(meta.storagePath || meta.file)
+          : fs.readFileSync(path.join(privateDocsDir, meta.file));
+        vipCarPhotos.extra.push({ id: meta.id, dataUrl: `data:${meta.mimeType};base64,${bytes.toString('base64')}`, uploadedAt: meta.uploadedAt });
+      } catch { vipCarPhotos.extra.push({ id: meta.id, unavailable: true }); }
     }
     return { cnicNumber: driver.cnicNumber || '', documents, vehicleYear: driver.vehicleYear ?? null, vipStatus: vipStatusOf(driver), vipCarPhotos };
   });
@@ -2186,24 +2209,37 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
 
   // Stores one private driver image (KYC document or VIP car photo) in the
   // same private storage, replacing any previous file for that kind.
-  async function storePrivateDriverImage(user, collection, kind, dataUrl, label) {
-    const doc = decodeDocument(dataUrl, label);
-    const file = `${user.id}/${kind}-${crypto.randomUUID()}.${doc.extension}`;
-    const old = user[collection]?.[kind];
+  async function deletePrivateDriverImage(meta) {
+    if (!meta) return;
     if (coreRepository?.uploadDriverDocument) {
-      await coreRepository.uploadDriverDocument(file, doc.bytes, doc.mimeType);
-      const oldPath = old?.storagePath || old?.file;
+      const oldPath = meta.storagePath || meta.file;
       if (oldPath && coreRepository.deleteDriverDocument) {
         try { await coreRepository.deleteDriverDocument(oldPath); } catch (error) { console.error('Could not remove replaced driver image:', error.message); }
       }
-      user[collection][kind] = { file, storagePath: file, mimeType: doc.mimeType, uploadedAt: nowIso() };
-    } else {
-      fs.mkdirSync(privateDocsDir, { recursive: true });
-      const localFile = `${user.id}-${kind}-${crypto.randomUUID()}.${doc.extension}`;
-      fs.writeFileSync(path.join(privateDocsDir, localFile), doc.bytes, { mode: 0o600 });
-      if (old?.file) { try { fs.unlinkSync(path.join(privateDocsDir, old.file)); } catch {} }
-      user[collection][kind] = { file: localFile, mimeType: doc.mimeType, uploadedAt: nowIso() };
+    } else if (meta.file) {
+      try { fs.unlinkSync(path.join(privateDocsDir, meta.file)); } catch {}
     }
+  }
+
+  // Stores the image bytes and returns its metadata; the caller decides
+  // where the metadata lives (a named slot, or the extra-photos list).
+  async function storePrivateImageFile(user, kind, dataUrl, label) {
+    const doc = decodeDocument(dataUrl, label);
+    if (coreRepository?.uploadDriverDocument) {
+      const file = `${user.id}/${kind}-${crypto.randomUUID()}.${doc.extension}`;
+      await coreRepository.uploadDriverDocument(file, doc.bytes, doc.mimeType);
+      return { file, storagePath: file, mimeType: doc.mimeType, uploadedAt: nowIso() };
+    }
+    fs.mkdirSync(privateDocsDir, { recursive: true });
+    const localFile = `${user.id}-${kind}-${crypto.randomUUID()}.${doc.extension}`;
+    fs.writeFileSync(path.join(privateDocsDir, localFile), doc.bytes, { mode: 0o600 });
+    return { file: localFile, mimeType: doc.mimeType, uploadedAt: nowIso() };
+  }
+
+  async function storePrivateDriverImage(user, collection, kind, dataUrl, label) {
+    const old = user[collection]?.[kind];
+    user[collection][kind] = await storePrivateImageFile(user, kind, dataUrl, label);
+    await deletePrivateDriverImage(old);
   }
 
   route('POST', '/api/driver/documents', { role: 'driver' }, async ({ user, body }) => {
@@ -2232,20 +2268,69 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
   });
 
   // VIP car photos for admin verification: exterior + interior of the actual
-  // car. Replacing a photo resets VIP approval pending a fresh check.
+  // car are required; drivers may also add up to VIP_EXTRA_CAR_PHOTO_MAX
+  // optional extra pictures (photos.extra, an array of image data URLs).
+  // Adding/replacing/removing any car photo resets VIP approval pending a
+  // fresh admin check.
   route('POST', '/api/driver/vip-car-photos', { role: 'driver' }, async ({ user, body }) => {
     if (!driverOffersVip(user)) throw new HttpError(409, 'Declare VIP service on your car before uploading VIP car photos.');
     const submitted = body.photos && typeof body.photos === 'object' ? body.photos : {};
     const entries = Object.entries(submitted).filter(([key, value]) => VIP_CAR_PHOTO_KINDS.includes(key) && value);
-    if (!entries.length) throw new HttpError(400, 'Upload an exterior and an interior photo of your car.');
+    const extra = submitted.extra === undefined ? [] : submitted.extra;
+    if (!Array.isArray(extra)) throw new HttpError(400, 'Extra car pictures must be a list of images.');
+    if (!entries.length && !extra.length) throw new HttpError(400, 'Upload an exterior and an interior photo of your car, or add extra car pictures.');
+    if (vipExtraPhotos(user).length + extra.length > VIP_EXTRA_CAR_PHOTO_MAX) {
+      throw new HttpError(400, `You can add up to ${VIP_EXTRA_CAR_PHOTO_MAX} extra car pictures. Remove one before adding more.`);
+    }
+    // Validate every image before storing any, so a bad file changes nothing.
+    for (const [kind, dataUrl] of entries) decodeDocument(dataUrl, `${kind} car photo`);
+    extra.forEach((dataUrl, i) => decodeDocument(dataUrl, `extra car picture ${i + 1}`));
     user.vipCarPhotos ||= {};
     for (const [kind, dataUrl] of entries) {
       await storePrivateDriverImage(user, 'vipCarPhotos', kind, dataUrl, `${kind} car photo`);
     }
+    if (extra.length) {
+      user.vipCarPhotos.extra = vipExtraPhotos(user);
+      for (const dataUrl of extra) {
+        const meta = await storePrivateImageFile(user, 'extra', dataUrl, 'extra car picture');
+        user.vipCarPhotos.extra.push({ id: crypto.randomUUID(), ...meta });
+      }
+    }
     user.vipApproved = false; // admin must check the new photos
     if (coreRepository) await coreRepository.saveUser(user);
     store.save();
-    return { ok: true, vipStatus: vipStatusOf(user), vipCarPhotos: { exterior: vipPhotoSubmitted(user, 'exterior'), interior: vipPhotoSubmitted(user, 'interior') } };
+    return { ok: true, vipStatus: vipStatusOf(user), vipCarPhotos: vipCarPhotoSummary(user) };
+  });
+
+  // Remove or replace one optional extra car picture (own photos only).
+  route('POST', '/api/driver/vip-car-photos/extra/:id/delete', { role: 'driver' }, async ({ user, params }) => {
+    const extra = vipExtraPhotos(user);
+    const index = extra.findIndex((m) => m.id === params.id);
+    if (index === -1) throw new HttpError(404, 'Extra car picture not found.');
+    const [removed] = extra.splice(index, 1);
+    user.vipCarPhotos.extra = extra;
+    await deletePrivateDriverImage(removed);
+    user.vipApproved = false; // car photos changed: fresh admin check
+    if (coreRepository) await coreRepository.saveUser(user);
+    store.save();
+    return { ok: true, vipStatus: vipStatusOf(user), vipCarPhotos: vipCarPhotoSummary(user) };
+  });
+
+  route('POST', '/api/driver/vip-car-photos/extra/:id/replace', { role: 'driver' }, async ({ user, params, body }) => {
+    if (!driverOffersVip(user)) throw new HttpError(409, 'Declare VIP service on your car before uploading VIP car photos.');
+    const extra = vipExtraPhotos(user);
+    const index = extra.findIndex((m) => m.id === params.id);
+    if (index === -1) throw new HttpError(404, 'Extra car picture not found.');
+    decodeDocument(body.photo, 'extra car picture'); // validate before storing
+    const old = extra[index];
+    const meta = await storePrivateImageFile(user, 'extra', body.photo, 'extra car picture');
+    extra[index] = { id: old.id, ...meta };
+    user.vipCarPhotos.extra = extra;
+    await deletePrivateDriverImage(old);
+    user.vipApproved = false; // car photos changed: fresh admin check
+    if (coreRepository) await coreRepository.saveUser(user);
+    store.save();
+    return { ok: true, vipStatus: vipStatusOf(user), vipCarPhotos: vipCarPhotoSummary(user) };
   });
 
 route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) => {

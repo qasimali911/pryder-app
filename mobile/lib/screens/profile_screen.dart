@@ -58,31 +58,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() { _photoData = data; _photoChanged = true; });
   }
 
-  Future<void> _pickVipCarPhoto(String kind) async {
+  Future<String?> _pickCarPhotoDataUrl() async {
     final source = await showModalBottomSheet<ImageSource>(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
       ListTile(leading: const Icon(Icons.camera_alt), title: const Text('Take a photo'), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
       ListTile(leading: const Icon(Icons.photo_library), title: const Text('Choose from gallery'), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
     ])));
-    if (source == null) return;
+    if (source == null) return null;
     final picked = await ImagePicker().pickImage(source: source, imageQuality: 65, maxWidth: 1400);
-    if (picked == null) return;
+    if (picked == null) return null;
     final bytes = await picked.readAsBytes();
     if (bytes.length > 1500 * 1024) {
       if (mounted) showSnack(context, 'Image is too large. Retake it in good light.');
-      return;
+      return null;
     }
     final name = picked.name.toLowerCase();
     final mime = name.endsWith('.png') ? 'image/png' : (name.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+    return 'data:$mime;base64,${base64Encode(bytes)}';
+  }
+
+  Future<void> _runVipPhotoAction(Future<void> Function() action, String doneMessage) async {
     setState(() { _saving = true; _error = null; });
     try {
-      await Api.uploadVipCarPhotos(photos: {kind: 'data:$mime;base64,${base64Encode(bytes)}'});
+      await action();
       appState.updateUser(await Api.me());
-      if (mounted) showSnack(context, 'Car photo uploaded. PRYDER admin will check it before VIP approval.');
+      if (mounted) showSnack(context, doneMessage);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _pickVipCarPhoto(String kind) async {
+    final dataUrl = await _pickCarPhotoDataUrl();
+    if (dataUrl == null) return;
+    await _runVipPhotoAction(
+      () => Api.uploadVipCarPhotos(photos: {kind: dataUrl}),
+      'Car photo uploaded. PRYDER admin will check it before VIP approval.',
+    );
+  }
+
+  Future<void> _addVipExtraCarPhoto() async {
+    final dataUrl = await _pickCarPhotoDataUrl();
+    if (dataUrl == null) return;
+    await _runVipPhotoAction(
+      () => Api.uploadVipCarPhotos(extraPhotos: [dataUrl]),
+      'Extra car picture added. PRYDER admin will check it before VIP approval.',
+    );
+  }
+
+  Future<void> _replaceVipExtraCarPhoto(String id) async {
+    final dataUrl = await _pickCarPhotoDataUrl();
+    if (dataUrl == null) return;
+    await _runVipPhotoAction(
+      () => Api.replaceVipExtraCarPhoto(id, dataUrl),
+      'Extra car picture replaced. PRYDER admin will check it before VIP approval.',
+    );
+  }
+
+  Future<void> _deleteVipExtraCarPhoto(String id) async {
+    await _runVipPhotoAction(
+      () => Api.deleteVipExtraCarPhoto(id),
+      'Extra car picture removed.',
+    );
   }
 
   String _vipStatusText(AppUser user) => switch (user.vipStatus) {
@@ -186,6 +224,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: const Text('Car photo: interior'),
                 subtitle: Text(user.vipInteriorPhotoSubmitted ? 'Submitted — tap to replace (needs a fresh admin check)' : 'Required before VIP approval'),
                 trailing: IconButton(icon: const Icon(Icons.camera_alt), onPressed: _saving ? null : () => _pickVipCarPhoto('interior')),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('More pictures of your car (optional)'),
+                subtitle: Text('Front, back, sides, seats, dashboard — up to ${user.vipExtraPhotoMax} extra pictures. ${user.vipExtraPhotoIds.length}/${user.vipExtraPhotoMax} added. Changing pictures needs a fresh admin check.'),
+              ),
+              for (var i = 0; i < user.vipExtraPhotoIds.length; i++)
+                ListTile(
+                  contentPadding: const EdgeInsets.only(left: 16),
+                  leading: const Icon(Icons.image_outlined),
+                  title: Text('Extra car picture ${i + 1}'),
+                  subtitle: const Text('Submitted for admin check'),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(icon: const Icon(Icons.camera_alt), tooltip: 'Replace picture', onPressed: _saving ? null : () => _replaceVipExtraCarPhoto(user.vipExtraPhotoIds[i])),
+                    IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Remove picture', onPressed: _saving ? null : () => _deleteVipExtraCarPhoto(user.vipExtraPhotoIds[i])),
+                  ]),
+                ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: _saving || user.vipExtraPhotoIds.length >= user.vipExtraPhotoMax ? null : _addVipExtraCarPhoto,
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: Text(user.vipExtraPhotoIds.length >= user.vipExtraPhotoMax ? 'Maximum ${user.vipExtraPhotoMax} pictures added' : 'Add more car pictures'),
+                ),
               ),
             ],
           ],

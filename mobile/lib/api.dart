@@ -311,9 +311,18 @@ class Api {
     await _request('POST', '/api/driver/documents', body: {'cnicNumber': cnicNumber, 'documents': documents});
   }
 
-  /// Exterior/interior car photos for VIP verification (admin checks the car).
-  static Future<void> uploadVipCarPhotos({required Map<String, String> photos}) async {
-    await _request('POST', '/api/driver/vip-car-photos', body: {'photos': photos});
+  /// Exterior/interior car photos for VIP verification (admin checks the
+  /// car), plus optional extra car pictures (up to 6 in total).
+  static Future<void> uploadVipCarPhotos({Map<String, String> photos = const {}, List<String> extraPhotos = const []}) async {
+    await _request('POST', '/api/driver/vip-car-photos', body: {'photos': {...photos, if (extraPhotos.isNotEmpty) 'extra': extraPhotos}});
+  }
+
+  static Future<void> deleteVipExtraCarPhoto(String id) async {
+    await _request('POST', '/api/driver/vip-car-photos/extra/$id/delete');
+  }
+
+  static Future<void> replaceVipExtraCarPhoto(String id, String photo) async {
+    await _request('POST', '/api/driver/vip-car-photos/extra/$id/replace', body: {'photo': photo});
   }
 
   static Future<String> sendSos({required double lat, required double lng, String? rideId, String message = 'Emergency assistance requested'}) async {
