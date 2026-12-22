@@ -138,6 +138,8 @@ class AppUser {
   final String vipStatus; // not_vip | pending_photos | pending_approval | approved
   final bool vipExteriorPhotoSubmitted;
   final bool vipInteriorPhotoSubmitted;
+  final List<String> vipExtraPhotoIds; // optional extra car pictures (ids only, never URLs)
+  final int vipExtraPhotoMax;
   final bool online;
   final double rating;
   final int ratingCount;
@@ -164,6 +166,8 @@ class AppUser {
     this.vipStatus = 'not_vip',
     this.vipExteriorPhotoSubmitted = false,
     this.vipInteriorPhotoSubmitted = false,
+    this.vipExtraPhotoIds = const [],
+    this.vipExtraPhotoMax = 6,
     this.online = false,
     this.rating = 0,
     this.ratingCount = 0,
@@ -193,6 +197,8 @@ class AppUser {
         vipStatus: (j['vipStatus'] ?? 'not_vip') as String,
         vipExteriorPhotoSubmitted: (j['vipCarPhotos'] as Map?)?['exterior'] == true,
         vipInteriorPhotoSubmitted: (j['vipCarPhotos'] as Map?)?['interior'] == true,
+        vipExtraPhotoIds: [for (final m in ((j['vipCarPhotos'] as Map?)?['extra'] as List? ?? const [])) if (m is Map && m['id'] is String) m['id'] as String],
+        vipExtraPhotoMax: (((j['vipCarPhotos'] as Map?)?['extraMax'] as num?) ?? 6).toInt(),
         online: (j['online'] ?? false) as bool,
         rating: ((j['rating'] ?? 0) as num).toDouble(),
         ratingCount: ((j['ratingCount'] ?? 0) as num).toInt(),

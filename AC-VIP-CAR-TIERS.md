@@ -34,8 +34,19 @@ options, and the ride stores `serviceTier` (`normal` / `ac` / `vip`) plus
   (`POST /api/admin/drivers/:id/vip-approval`) returns 409 until then.
   Drivers who declared VIP before photos existed are prompted in the app and
   cannot be approved (or keep receiving VIP rides) until they submit them.
-- Replacing a car photo, or changing the vehicle model, model year or plate
-  after approval, resets VIP approval pending a fresh admin check. Turning
+- VIP drivers can also upload **up to 6 optional extra car pictures**
+  (front, back, sides, seats, dashboard, boot — free choice) at the
+  documents step or later from profile, and can replace or delete each one
+  (`POST /api/driver/vip-car-photos` with `photos.extra`, plus
+  `.../extra/:id/replace` and `.../extra/:id/delete`). Extra pictures are
+  stored in `vipCarPhotos.extra` in the same private storage, shown to admin
+  as a gallery in **View documents**, and never exposed to riders (the
+  driver's own profile only gets photo ids and the limit, no URLs). They
+  are optional: they never block VIP approval, which still only needs the
+  model year plus exterior and interior photos.
+- Replacing a car photo, adding/replacing/removing an extra car picture, or
+  changing the vehicle model, model year or plate after approval, resets VIP
+  approval pending a fresh admin check. Turning
   AC off, or turning VIP off, also clears VIP approval; re-declaring VIP
   needs fresh admin approval. Drivers can never approve themselves.
 
