@@ -339,7 +339,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                   ),
                   children: [
                     TileLayer(
-                      urlTemplate: AppConfig.tileUrl,
+                      urlTemplate: AppConfig.tileUrl(dark: Theme.of(context).brightness == Brightness.dark),
                       additionalOptions: AppConfig.tileAdditionalOptions,
                       userAgentPackageName: AppConfig.tileUserAgent,
                     ),

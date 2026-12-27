@@ -58,7 +58,7 @@ class PlaceField extends StatelessWidget {
         title: Text(
           p?.name ?? label,
           style: TextStyle(
-            color: p == null ? Colors.grey.shade600 : null,
+            color: p == null ? Theme.of(context).colorScheme.onSurfaceVariant : null,
             fontWeight: p == null ? FontWeight.normal : FontWeight.w600,
           ),
         ),
@@ -113,7 +113,7 @@ class RouteSummary extends StatelessWidget {
             _stop(Icons.circle, Colors.green.shade700, pickup.name),
             Padding(
               padding: const EdgeInsets.only(left: 9),
-              child: Container(width: 2, height: 16, color: Colors.grey.shade300),
+              child: Container(width: 2, height: 16, color: Theme.of(context).colorScheme.outlineVariant),
             ),
             _stop(Icons.location_on, Colors.red.shade700, dropoff.name),
             const Divider(height: 24),
@@ -126,7 +126,7 @@ class RouteSummary extends StatelessWidget {
             ),
             if (earning != null && earning! > 0) ...[
               const SizedBox(height: 4),
-              Text('You earn ${pkr(earning!)}', style: TextStyle(color: Colors.green.shade800)),
+              Text('You earn ${pkr(earning!)}', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
             ],
           ],
         ),

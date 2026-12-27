@@ -38,14 +38,15 @@ class AppConfig {
 
   static bool get usesMapboxTiles => _mapboxPublicToken.isNotEmpty;
 
-  /// Mapbox Streets style (light streets, matches Pryder's light UI) via the Static Tiles API,
-  /// rendered by the existing flutter_map TileLayer. The token is passed through
-  /// TileLayer additionalOptions, not baked into this template.
-  static String tileUrlFor(String mapboxToken) => mapboxToken.isEmpty
+  /// Mapbox style matching the app theme — Streets (light) by day, Dark at
+  /// night — via the Static Tiles API, rendered by the existing flutter_map
+  /// TileLayer. The token is passed through TileLayer additionalOptions, not
+  /// baked into this template. Without a token both themes use OpenStreetMap.
+  static String tileUrlFor(String mapboxToken, {bool dark = false}) => mapboxToken.isEmpty
       ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-      : 'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/{z}/{x}/{y}@2x?access_token={accessToken}';
+      : 'https://api.mapbox.com/styles/v1/mapbox/${dark ? 'dark-v11' : 'streets-v12'}/tiles/256/{z}/{x}/{y}@2x?access_token={accessToken}';
 
-  static String get tileUrl => tileUrlFor(_mapboxPublicToken);
+  static String tileUrl({bool dark = false}) => tileUrlFor(_mapboxPublicToken, dark: dark);
 
   static Map<String, String> get tileAdditionalOptions =>
       usesMapboxTiles ? {'accessToken': _mapboxPublicToken} : const {};
