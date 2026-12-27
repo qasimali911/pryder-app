@@ -4,7 +4,8 @@ publish_to: "none"
 version: 1.0.0+2
 
 environment:
-  sdk: ">=3.3.0 <4.0.0"
+  sdk: ">=3.12.0 <4.0.0"
+  flutter: ">=3.44.2"
 
 dependencies:
   flutter:
@@ -12,7 +13,7 @@ dependencies:
   http: ^1.2.0
   shared_preferences: ^2.2.0
   flutter_map: ^7.0.2
-  mapbox_maps_flutter: ^2.0.0
+  mapbox_maps_flutter: ^3.36.0
   latlong2: ^0.9.1
   geolocator: ^13.0.2
   geolocator_android: ^4.6.0
