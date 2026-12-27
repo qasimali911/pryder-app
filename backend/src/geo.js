@@ -1,6 +1,6 @@
 'use strict';
 const cfg = require('./config');
-const { PLACES } = require('./places');
+const { PLACES, searchLocalPlaces, nearestLocalPlace, normalizePlaceName } = require('./places');
 const { haversineKm, ROAD_FACTOR } = require('./fare');
 
 /**
@@ -52,13 +52,28 @@ const pinned = (lat, lng) => ({
   lng,
 });
 
+/** Built-in places first, then provider results, deduped by name + proximity. */
+function mergePlaces(local, provider, limit = 8) {
+  const out = [...local];
+  for (const r of provider || []) {
+    const dup = out.some(
+      (o) => normalizePlaceName(o.name) === normalizePlaceName(r.name) &&
+        Math.hypot((o.lat - r.lat) * 111, (o.lng - r.lng) * 96) < 1
+    );
+    if (!dup) out.push(r);
+    if (out.length >= limit) break;
+  }
+  return out.slice(0, limit);
+}
+
 /** Works with no internet: searches the starter landmarks, draws straight-line routes. */
 const offlineGeo = {
-  async search(q) {
+  async search(q, near) {
+    const local = searchLocalPlaces(q, near);
     const needle = q.toLowerCase();
-    return PLACES.filter((p) => p.name.toLowerCase().includes(needle) || p.city.toLowerCase().includes(needle))
-      .slice(0, 6)
+    const starter = PLACES.filter((p) => p.name.toLowerCase().includes(needle) || p.city.toLowerCase().includes(needle))
       .map((p) => ({ name: p.name, address: `${p.name}, ${p.city}`, lat: p.lat, lng: p.lng }));
+    return mergePlaces(local, starter);
   },
   async reverse(lat, lng) {
     let best = null;
@@ -71,7 +86,7 @@ const offlineGeo = {
       }
     }
     if (best && bestKm <= 2) return { name: best.name, address: `${best.name}, ${best.city}`, lat, lng };
-    return pinned(lat, lng);
+    return nearestLocalPlace(lat, lng) || pinned(lat, lng);
   },
   async route(a, b) {
     return straightRoute(a, b);
@@ -216,12 +231,13 @@ function createGeo(options = {}) {
 
   return {
     async search(q, near) {
+      const local = searchLocalPlaces(q, near); // Kohat/Peshawar small areas providers miss
       const key = `s|${q.toLowerCase()}|${near ? `${near.lat.toFixed(1)},${near.lng.toFixed(1)}` : ''}`;
       const cached = cache.get(key);
-      if (cached) return cached;
+      if (cached) return mergePlaces(local, cached);
       if (mapboxToken) {
         try {
-          return await mapboxSearch(q, near); // not cached: Mapbox temporary-geocoding terms
+          return mergePlaces(local, await mapboxSearch(q, near)); // not cached: Mapbox temporary-geocoding terms
         } catch (err) {
           console.warn(`mapbox search failed (${err.message}); falling back to Nominatim`);
         }
@@ -242,10 +258,10 @@ function createGeo(options = {}) {
           }))
           .filter(inArea);
         cache.set(key, results);
-        return results;
+        return mergePlaces(local, results);
       } catch (err) {
         console.warn(`geo search failed (${err.message}); using offline places`);
-        return offlineGeo.search(q);
+        return offlineGeo.search(q, near);
       }
     },
 

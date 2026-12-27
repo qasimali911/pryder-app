@@ -1,0 +1,4306 @@
+{
+ "source": "OpenStreetMap contributors (ODbL) via Overpass, Kohat + Peshawar district boundaries, plus hand-checked manual additions; rebuild with backend/scripts/build-local-places.py",
+ "places": [
+  {
+   "name": "Akhorwal",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.73058,
+   "lng": 71.51124,
+   "aliases": []
+  },
+  {
+   "name": "Akhtari Meila",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.65895,
+   "lng": 71.54341,
+   "aliases": []
+  },
+  {
+   "name": "Alam Khan Kaley",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.68367,
+   "lng": 71.52898,
+   "aliases": []
+  },
+  {
+   "name": "Atariwal",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.72675,
+   "lng": 71.51644,
+   "aliases": []
+  },
+  {
+   "name": "Babozi",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.67882,
+   "lng": 71.54142,
+   "aliases": []
+  },
+  {
+   "name": "Babri Banda",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.53577,
+   "lng": 71.56357,
+   "aliases": []
+  },
+  {
+   "name": "Banda Gul Hasan",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.53446,
+   "lng": 71.82036,
+   "aliases": []
+  },
+  {
+   "name": "Banda Palosai",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.34029,
+   "lng": 71.47189,
+   "aliases": []
+  },
+  {
+   "name": "Bar",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.56719,
+   "lng": 71.32097,
+   "aliases": []
+  },
+  {
+   "name": "Bar Malang Khel - Kargho",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66604,
+   "lng": 71.48874,
+   "aliases": []
+  },
+  {
+   "name": "Basheeran Kalay",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66668,
+   "lng": 71.55787,
+   "aliases": []
+  },
+  {
+   "name": "Bazi Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.69426,
+   "lng": 71.49612,
+   "aliases": []
+  },
+  {
+   "name": "Bazid Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.6085,
+   "lng": 71.58251,
+   "aliases": []
+  },
+  {
+   "name": "Bhawal Nagar",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.57695,
+   "lng": 71.45592,
+   "aliases": []
+  },
+  {
+   "name": "Bhora Garhi",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.49897,
+   "lng": 71.53845,
+   "aliases": []
+  },
+  {
+   "name": "Billitang",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.52412,
+   "lng": 71.55769,
+   "aliases": [
+    "Bilitang"
+   ]
+  },
+  {
+   "name": "Boi khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66502,
+   "lng": 71.49397,
+   "aliases": []
+  },
+  {
+   "name": "Boodian",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66149,
+   "lng": 71.54695,
+   "aliases": []
+  },
+  {
+   "name": "Bosh Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.64682,
+   "lng": 71.50139,
+   "aliases": []
+  },
+  {
+   "name": "Bosti Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.65368,
+   "lng": 71.45977,
+   "aliases": []
+  },
+  {
+   "name": "Braghzai Khurd",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.29406,
+   "lng": 71.47389,
+   "aliases": []
+  },
+  {
+   "name": "Braghzi Kalan",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.26649,
+   "lng": 71.46704,
+   "aliases": []
+  },
+  {
+   "name": "Chambai",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.51289,
+   "lng": 71.41337,
+   "aliases": []
+  },
+  {
+   "name": "Chanda",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.24501,
+   "lng": 71.54605,
+   "aliases": []
+  },
+  {
+   "name": "Chashanna Ghunda",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.36796,
+   "lng": 71.59583,
+   "aliases": []
+  },
+  {
+   "name": "Chichina",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.46769,
+   "lng": 71.36649,
+   "aliases": []
+  },
+  {
+   "name": "Chorlakai",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.59094,
+   "lng": 71.93951,
+   "aliases": [
+    "Chorlaki"
+   ]
+  },
+  {
+   "name": "Chorlakki",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.59207,
+   "lng": 71.94101,
+   "aliases": [
+    "Chorlaki"
+   ]
+  },
+  {
+   "name": "Dara Adam Khel",
+   "city": "Kohat",
+   "type": "town",
+   "lat": 33.68501,
+   "lng": 71.51662,
+   "aliases": []
+  },
+  {
+   "name": "Darmalak Kalay",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.4125,
+   "lng": 71.25422,
+   "aliases": [
+    "Darmalak"
+   ]
+  },
+  {
+   "name": "Dheri Banda",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.50102,
+   "lng": 71.49426,
+   "aliases": []
+  },
+  {
+   "name": "Dheri Banda",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.56861,
+   "lng": 71.43878,
+   "aliases": []
+  },
+  {
+   "name": "Dhoda",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.47421,
+   "lng": 71.48534,
+   "aliases": [
+    "Dhodha"
+   ]
+  },
+  {
+   "name": "Dhok Bute",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.06066,
+   "lng": 71.7115,
+   "aliases": []
+  },
+  {
+   "name": "Dingaan Kouz Kalay",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66508,
+   "lng": 71.55473,
+   "aliases": []
+  },
+  {
+   "name": "Eid Gah Gaon",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.50765,
+   "lng": 71.7224,
+   "aliases": []
+  },
+  {
+   "name": "Feroz Mela",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.68215,
+   "lng": 71.53448,
+   "aliases": []
+  },
+  {
+   "name": "Gada Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.47184,
+   "lng": 71.40288,
+   "aliases": []
+  },
+  {
+   "name": "Gamkol",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.61265,
+   "lng": 71.45366,
+   "aliases": []
+  },
+  {
+   "name": "Gandialy Bala",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.52909,
+   "lng": 71.61363,
+   "aliases": []
+  },
+  {
+   "name": "Gandialy Payan",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.52467,
+   "lng": 71.62353,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Ata Khan",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.58753,
+   "lng": 71.43284,
+   "aliases": []
+  },
+  {
+   "name": "Germani Kaley",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.68372,
+   "lng": 71.52346,
+   "aliases": []
+  },
+  {
+   "name": "Ghamkol Sharif",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.6274,
+   "lng": 71.43759,
+   "aliases": []
+  },
+  {
+   "name": "Ghariba",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.65197,
+   "lng": 71.76008,
+   "aliases": []
+  },
+  {
+   "name": "Ghazi Abad",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.51593,
+   "lng": 71.60355,
+   "aliases": []
+  },
+  {
+   "name": "Ghorzai",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.5089,
+   "lng": 71.72756,
+   "aliases": []
+  },
+  {
+   "name": "Ghorzai Payan",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.50131,
+   "lng": 71.72903,
+   "aliases": []
+  },
+  {
+   "name": "Ghorzandi",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.38344,
+   "lng": 71.17183,
+   "aliases": []
+  },
+  {
+   "name": "Ghulam Banda",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.54899,
+   "lng": 71.53277,
+   "aliases": []
+  },
+  {
+   "name": "    - Giddarr",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66065,
+   "lng": 71.543,
+   "aliases": []
+  },
+  {
+   "name": "Gozdara",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.63016,
+   "lng": 71.79095,
+   "aliases": []
+  },
+  {
+   "name": "Gumbat",
+   "city": "Kohat",
+   "type": "town",
+   "lat": 33.4964,
+   "lng": 71.6748,
+   "aliases": [
+    "Seni Gumbat"
+   ]
+  },
+  {
+   "name": "Gurji Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66519,
+   "lng": 71.52914,
+   "aliases": []
+  },
+  {
+   "name": "Haji Abad",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.49819,
+   "lng": 71.55187,
+   "aliases": []
+  },
+  {
+   "name": "Hakeem Abad",
+   "city": "Kohat",
+   "type": "neighbourhood",
+   "lat": 33.59868,
+   "lng": 71.32934,
+   "aliases": []
+  },
+  {
+   "name": "Hindki Banda",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.42701,
+   "lng": 71.3143,
+   "aliases": []
+  },
+  {
+   "name": "Jabbar",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.54612,
+   "lng": 71.87382,
+   "aliases": []
+  },
+  {
+   "name": "Jadeed Banda",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.48879,
+   "lng": 71.49434,
+   "aliases": []
+  },
+  {
+   "name": "Jangal Khel",
+   "city": "Kohat",
+   "type": "neighbourhood",
+   "lat": 33.5994,
+   "lng": 71.4394,
+   "aliases": [
+    "Jangalkhel"
+   ]
+  },
+  {
+   "name": "Jarma",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.5258,
+   "lng": 71.4515,
+   "aliases": [
+    "Jurma"
+   ]
+  },
+  {
+   "name": "Kaghazi",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.58953,
+   "lng": 71.35686,
+   "aliases": []
+  },
+  {
+   "name": "Kalla Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.73252,
+   "lng": 71.5249,
+   "aliases": []
+  },
+  {
+   "name": "Kalu China Banda",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.58043,
+   "lng": 71.4708,
+   "aliases": []
+  },
+  {
+   "name": "Kamar",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.52994,
+   "lng": 71.95518,
+   "aliases": []
+  },
+  {
+   "name": "Kamar Dand",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.62467,
+   "lng": 71.75235,
+   "aliases": []
+  },
+  {
+   "name": "Kandar Kalay",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.5466,
+   "lng": 71.83514,
+   "aliases": []
+  },
+  {
+   "name": "Kandoli Kalay",
+   "city": "Kohat",
+   "type": "hamlet",
+   "lat": 33.72085,
+   "lng": 71.54259,
+   "aliases": []
+  },
+  {
+   "name": "Kassu Kala",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.60522,
+   "lng": 71.41466,
+   "aliases": []
+  },
+  {
+   "name": "Kasu Kalay",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.60647,
+   "lng": 71.41628,
+   "aliases": []
+  },
+  {
+   "name": "KDA",
+   "city": "Kohat",
+   "type": "neighbourhood",
+   "lat": 33.605,
+   "lng": 71.465,
+   "aliases": [
+    "KDA Kohat",
+    "Kohat Development Authority"
+   ]
+  },
+  {
+   "name": "Kerrosam",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.30302,
+   "lng": 71.46026,
+   "aliases": []
+  },
+  {
+   "name": "Khaddar Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.41153,
+   "lng": 71.41404,
+   "aliases": []
+  },
+  {
+   "name": "Khairmatoo",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.5146,
+   "lng": 71.51337,
+   "aliases": [
+    "Kharmatoo",
+    "Kharmatu"
+   ]
+  },
+  {
+   "name": "Khapiango",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.65611,
+   "lng": 71.44972,
+   "aliases": []
+  },
+  {
+   "name": "Kheir Abad",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.53315,
+   "lng": 71.70524,
+   "aliases": []
+  },
+  {
+   "name": "Khushhal Garh",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.48288,
+   "lng": 71.90416,
+   "aliases": []
+  },
+  {
+   "name": "Khwaja Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66968,
+   "lng": 71.81106,
+   "aliases": []
+  },
+  {
+   "name": "Kirri Shaikhan",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.5669,
+   "lng": 71.89758,
+   "aliases": []
+  },
+  {
+   "name": "Kohat",
+   "city": "Kohat",
+   "type": "city",
+   "lat": 33.59671,
+   "lng": 71.43999,
+   "aliases": []
+  },
+  {
+   "name": "Kohat Cantt",
+   "city": "Kohat",
+   "type": "neighbourhood",
+   "lat": 33.5967,
+   "lng": 71.44,
+   "aliases": [
+    "Kohat Cantonment"
+   ]
+  },
+  {
+   "name": "Koiwal -  ",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.65584,
+   "lng": 71.56899,
+   "aliases": []
+  },
+  {
+   "name": "Konjh Gidarr",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66132,
+   "lng": 71.53057,
+   "aliases": []
+  },
+  {
+   "name": "koorona",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.52833,
+   "lng": 71.90861,
+   "aliases": []
+  },
+  {
+   "name": "korona",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.60864,
+   "lng": 71.94065,
+   "aliases": []
+  },
+  {
+   "name": "Korona",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.58468,
+   "lng": 71.86549,
+   "aliases": []
+  },
+  {
+   "name": "Korouna",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.58474,
+   "lng": 71.8743,
+   "aliases": []
+  },
+  {
+   "name": "Kot",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.47488,
+   "lng": 71.5558,
+   "aliases": []
+  },
+  {
+   "name": "Kot Mela",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.72334,
+   "lng": 71.49432,
+   "aliases": []
+  },
+  {
+   "name": "Kotanai",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.42228,
+   "lng": 71.59068,
+   "aliases": []
+  },
+  {
+   "name": " -Kushhall valley",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.59345,
+   "lng": 71.44428,
+   "aliases": []
+  },
+  {
+   "name": "Lachi",
+   "city": "Kohat",
+   "type": "town",
+   "lat": 33.3823,
+   "lng": 71.33817,
+   "aliases": []
+  },
+  {
+   "name": "Ladoo",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.61024,
+   "lng": 71.2421,
+   "aliases": []
+  },
+  {
+   "name": "Landi Kachai",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.6197,
+   "lng": 71.15998,
+   "aliases": []
+  },
+  {
+   "name": "Landi Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.73568,
+   "lng": 71.50911,
+   "aliases": []
+  },
+  {
+   "name": "Lokhari",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.3757,
+   "lng": 71.5821,
+   "aliases": []
+  },
+  {
+   "name": "Maat",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.6043,
+   "lng": 71.26022,
+   "aliases": []
+  },
+  {
+   "name": "Malak Noor Akbar Kaly Toorchaper",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.67299,
+   "lng": 71.61664,
+   "aliases": []
+  },
+  {
+   "name": "Malang Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66666,
+   "lng": 71.50304,
+   "aliases": []
+  },
+  {
+   "name": "Malgin",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.32733,
+   "lng": 71.52444,
+   "aliases": []
+  },
+  {
+   "name": "Mandakheil",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.42431,
+   "lng": 71.53596,
+   "aliases": []
+  },
+  {
+   "name": "Manduni",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.67597,
+   "lng": 71.88728,
+   "aliases": [
+    "Mandoori"
+   ]
+  },
+  {
+   "name": "Marai Payan",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.69126,
+   "lng": 71.18217,
+   "aliases": []
+  },
+  {
+   "name": "Mardora Poyya",
+   "city": "Kohat",
+   "type": "locality",
+   "lat": 33.6068,
+   "lng": 71.73983,
+   "aliases": []
+  },
+  {
+   "name": "Meri Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.67569,
+   "lng": 71.54405,
+   "aliases": []
+  },
+  {
+   "name": "Mian Gaan Colony",
+   "city": "Kohat",
+   "type": "neighbourhood",
+   "lat": 33.5558,
+   "lng": 71.4398,
+   "aliases": [
+    "Mian Gan Colony"
+   ]
+  },
+  {
+   "name": "Mian Kooi",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.62667,
+   "lng": 71.90586,
+   "aliases": []
+  },
+  {
+   "name": "Mir Ahmad Khalil",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.58007,
+   "lng": 71.46514,
+   "aliases": []
+  },
+  {
+   "name": "Mir Asghar Mela Kachai",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.62959,
+   "lng": 71.14924,
+   "aliases": []
+  },
+  {
+   "name": "Mirbash Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.56261,
+   "lng": 71.3953,
+   "aliases": []
+  },
+  {
+   "name": "Miri Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66704,
+   "lng": 71.53086,
+   "aliases": []
+  },
+  {
+   "name": "Miyakhel",
+   "city": "Kohat",
+   "type": "neighbourhood",
+   "lat": 33.5558,
+   "lng": 71.4398,
+   "aliases": [
+    "Mian Khel",
+    "Meyakhel",
+    "Mia Khel",
+    "Miankhel"
+   ]
+  },
+  {
+   "name": "Mosal Kalay",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66667,
+   "lng": 71.53494,
+   "aliases": []
+  },
+  {
+   "name": "Muhammad Zai",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.59992,
+   "lng": 71.39128,
+   "aliases": [
+    "Mohammad Zai",
+    "Mohammadzai"
+   ]
+  },
+  {
+   "name": "Musal",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.19802,
+   "lng": 71.61029,
+   "aliases": []
+  },
+  {
+   "name": "Nakband",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.46567,
+   "lng": 71.80258,
+   "aliases": []
+  },
+  {
+   "name": "Nakimail kaly",
+   "city": "Kohat",
+   "type": "residential",
+   "lat": 33.67366,
+   "lng": 71.62525,
+   "aliases": []
+  },
+  {
+   "name": "Nazeer Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66712,
+   "lng": 71.501,
+   "aliases": []
+  },
+  {
+   "name": "Noor Ali Kalay",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66489,
+   "lng": 71.54375,
+   "aliases": []
+  },
+  {
+   "name": "Nusrat Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.59674,
+   "lng": 71.33831,
+   "aliases": [
+    "Nasrat Khel"
+   ]
+  },
+  {
+   "name": "Okho Warsak",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.70796,
+   "lng": 71.49246,
+   "aliases": []
+  },
+  {
+   "name": "Parowaan Kalay",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66669,
+   "lng": 71.51732,
+   "aliases": []
+  },
+  {
+   "name": "Parshai",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.51517,
+   "lng": 71.84406,
+   "aliases": []
+  },
+  {
+   "name": "Poya",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.63011,
+   "lng": 71.78565,
+   "aliases": []
+  },
+  {
+   "name": "Qasim Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.68956,
+   "lng": 71.4959,
+   "aliases": []
+  },
+  {
+   "name": "Raheem Kaley",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.68372,
+   "lng": 71.52676,
+   "aliases": []
+  },
+  {
+   "name": "Razgir Banda",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.53153,
+   "lng": 71.55757,
+   "aliases": []
+  },
+  {
+   "name": "Sada Gul Mela",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.68311,
+   "lng": 71.53142,
+   "aliases": []
+  },
+  {
+   "name": "Sadal",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.35979,
+   "lng": 71.44065,
+   "aliases": [
+    "Sudal"
+   ]
+  },
+  {
+   "name": "Sardar Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66666,
+   "lng": 71.49151,
+   "aliases": []
+  },
+  {
+   "name": "Sarkao Karona",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.18948,
+   "lng": 71.59836,
+   "aliases": []
+  },
+  {
+   "name": "Seni Gumbat",
+   "city": "Kohat",
+   "type": "town",
+   "lat": 33.49644,
+   "lng": 71.6748,
+   "aliases": []
+  },
+  {
+   "name": "Shadi Khel",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.44008,
+   "lng": 71.52449,
+   "aliases": []
+  },
+  {
+   "name": "Shadipur",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66025,
+   "lng": 71.97603,
+   "aliases": []
+  },
+  {
+   "name": "Shagiwal",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66465,
+   "lng": 71.53976,
+   "aliases": []
+  },
+  {
+   "name": "Shahabuddin Mela",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.68702,
+   "lng": 71.50756,
+   "aliases": []
+  },
+  {
+   "name": "Shakardara",
+   "city": "Kohat",
+   "type": "town",
+   "lat": 33.2236,
+   "lng": 71.5038,
+   "aliases": [
+    "Skakar Darra",
+    "Shakar Dara"
+   ]
+  },
+  {
+   "name": "Sheni Kalay",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.6721,
+   "lng": 71.54301,
+   "aliases": []
+  },
+  {
+   "name": "Sher Dhog Kalay",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.62583,
+   "lng": 71.83557,
+   "aliases": []
+  },
+  {
+   "name": "Sher Kot",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.60042,
+   "lng": 71.28228,
+   "aliases": []
+  },
+  {
+   "name": "Shpalkiwal",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66649,
+   "lng": 71.54687,
+   "aliases": []
+  },
+  {
+   "name": "Siab",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.46589,
+   "lng": 71.60147,
+   "aliases": []
+  },
+  {
+   "name": "Sirki Paila",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.44295,
+   "lng": 71.06441,
+   "aliases": []
+  },
+  {
+   "name": "Skakar Darra",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.22362,
+   "lng": 71.50382,
+   "aliases": []
+  },
+  {
+   "name": "Sorian",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66352,
+   "lng": 71.54527,
+   "aliases": []
+  },
+  {
+   "name": "Sumari",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.45293,
+   "lng": 71.28598,
+   "aliases": [
+    "Sumary"
+   ]
+  },
+  {
+   "name": "Sumari",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.46167,
+   "lng": 71.17354,
+   "aliases": [
+    "Sumary"
+   ]
+  },
+  {
+   "name": "Surgul",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.5101,
+   "lng": 71.38236,
+   "aliases": [
+    "Sur Gul"
+   ]
+  },
+  {
+   "name": "Talam kheil",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66337,
+   "lng": 71.5402,
+   "aliases": []
+  },
+  {
+   "name": "Tandi Kaley",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.68025,
+   "lng": 71.53823,
+   "aliases": []
+  },
+  {
+   "name": "Tilkan",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.49149,
+   "lng": 71.79269,
+   "aliases": []
+  },
+  {
+   "name": "Togh",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.54072,
+   "lng": 71.51237,
+   "aliases": []
+  },
+  {
+   "name": "Togh Bala",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.55632,
+   "lng": 71.49933,
+   "aliases": [
+    "Togh"
+   ]
+  },
+  {
+   "name": "Tolanj Jadeed",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.55691,
+   "lng": 71.72983,
+   "aliases": []
+  },
+  {
+   "name": "Tolanj Qadeem",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.5474,
+   "lng": 71.72242,
+   "aliases": []
+  },
+  {
+   "name": "Umar Colony",
+   "city": "Kohat",
+   "type": "neighbourhood",
+   "lat": 33.556,
+   "lng": 71.44,
+   "aliases": []
+  },
+  {
+   "name": "Usterzai Payan",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.60435,
+   "lng": 71.24761,
+   "aliases": [
+    "Ustarzai",
+    "Usterzai"
+   ]
+  },
+  {
+   "name": "Ziarat Sheikh Allah Dad",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.63954,
+   "lng": 71.87645,
+   "aliases": [
+    "Ziarat Allah Dad"
+   ]
+  },
+  {
+   "name": "Zoorh Kalay",
+   "city": "Kohat",
+   "type": "village",
+   "lat": 33.66656,
+   "lng": 71.52731,
+   "aliases": []
+  },
+  {
+   "name": "Abbas Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.84597,
+   "lng": 71.72147,
+   "aliases": []
+  },
+  {
+   "name": "Abdarra",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.97715,
+   "lng": 71.50703,
+   "aliases": []
+  },
+  {
+   "name": "Abdul Zahir Khan Garhi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.0715,
+   "lng": 71.45791,
+   "aliases": []
+  },
+  {
+   "name": "Achini Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.95905,
+   "lng": 71.46445,
+   "aliases": []
+  },
+  {
+   "name": "Achini Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.96683,
+   "lng": 71.46806,
+   "aliases": []
+  },
+  {
+   "name": "Adezai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.78712,
+   "lng": 71.57466,
+   "aliases": []
+  },
+  {
+   "name": "Afghan Colony",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.02768,
+   "lng": 71.58081,
+   "aliases": []
+  },
+  {
+   "name": "Afridi Abad Ghaz Chowk",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.981,
+   "lng": 71.64224,
+   "aliases": []
+  },
+  {
+   "name": "Agra Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.11997,
+   "lng": 71.68817,
+   "aliases": []
+  },
+  {
+   "name": "Agra Kuz",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.11528,
+   "lng": 71.69833,
+   "aliases": [
+    "Agra"
+   ]
+  },
+  {
+   "name": "Agra Miana",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.11583,
+   "lng": 71.69222,
+   "aliases": []
+  },
+  {
+   "name": "Aisa Khan Colony",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.98237,
+   "lng": 71.53681,
+   "aliases": []
+  },
+  {
+   "name": "Akakhel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.1384,
+   "lng": 71.461,
+   "aliases": []
+  },
+  {
+   "name": "Ali Zai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10168,
+   "lng": 71.53644,
+   "aliases": []
+  },
+  {
+   "name": "Alizai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.94342,
+   "lng": 71.54905,
+   "aliases": []
+  },
+  {
+   "name": "Aloo Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.1479,
+   "lng": 71.46507,
+   "aliases": []
+  },
+  {
+   "name": "Angoor Koroona",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.18681,
+   "lng": 71.47997,
+   "aliases": []
+  },
+  {
+   "name": "Appartments",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.01289,
+   "lng": 71.5598,
+   "aliases": []
+  },
+  {
+   "name": "Arbab Sabz Ali Khan Town",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.04033,
+   "lng": 71.52603,
+   "aliases": []
+  },
+  {
+   "name": "Askari 6",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.02372,
+   "lng": 71.4547,
+   "aliases": []
+  },
+  {
+   "name": "Aza Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.80295,
+   "lng": 71.62101,
+   "aliases": []
+  },
+  {
+   "name": "Badaber",
+   "city": "Peshawar",
+   "type": "town",
+   "lat": 33.92234,
+   "lng": 71.55756,
+   "aliases": []
+  },
+  {
+   "name": "Bagh Banan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.90926,
+   "lng": 71.6951,
+   "aliases": []
+  },
+  {
+   "name": "Bahadur Khan Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.96641,
+   "lng": 71.55234,
+   "aliases": []
+  },
+  {
+   "name": "Bakhshi Pul",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.06008,
+   "lng": 71.58745,
+   "aliases": []
+  },
+  {
+   "name": "Baloo",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.02272,
+   "lng": 71.71975,
+   "aliases": []
+  },
+  {
+   "name": "Banathi Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.96169,
+   "lng": 71.63651,
+   "aliases": []
+  },
+  {
+   "name": "Banda Bazi Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.73695,
+   "lng": 71.5428,
+   "aliases": []
+  },
+  {
+   "name": "Banda Farid Khan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.16705,
+   "lng": 71.54246,
+   "aliases": []
+  },
+  {
+   "name": "Bara Road",
+   "city": "Peshawar",
+   "type": "road",
+   "lat": 33.9623,
+   "lng": 71.5061,
+   "aliases": []
+  },
+  {
+   "name": "Basheerabad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.02703,
+   "lng": 71.55125,
+   "aliases": []
+  },
+  {
+   "name": "Bazid Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.95129,
+   "lng": 71.53779,
+   "aliases": []
+  },
+  {
+   "name": "Behlolzai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.89954,
+   "lng": 71.52852,
+   "aliases": []
+  },
+  {
+   "name": "Bela Baramad Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.16366,
+   "lng": 71.55643,
+   "aliases": []
+  },
+  {
+   "name": "Bela Mohmandan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.17689,
+   "lng": 71.45346,
+   "aliases": []
+  },
+  {
+   "name": "Bela Niko Khan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.06509,
+   "lng": 71.66079,
+   "aliases": []
+  },
+  {
+   "name": "Beri Bagh",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.00374,
+   "lng": 71.58313,
+   "aliases": []
+  },
+  {
+   "name": "Bhatiyan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.13456,
+   "lng": 71.59519,
+   "aliases": []
+  },
+  {
+   "name": "Bilor Town",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.99695,
+   "lng": 71.57707,
+   "aliases": []
+  },
+  {
+   "name": "Budhni",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.05086,
+   "lng": 71.68999,
+   "aliases": []
+  },
+  {
+   "name": "Bul Dheri",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.7605,
+   "lng": 71.60541,
+   "aliases": []
+  },
+  {
+   "name": "Bunyadi Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14201,
+   "lng": 71.61601,
+   "aliases": []
+  },
+  {
+   "name": "Burj Nasir Khan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10209,
+   "lng": 71.44454,
+   "aliases": []
+  },
+  {
+   "name": "Canal Town",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.00537,
+   "lng": 71.47113,
+   "aliases": []
+  },
+  {
+   "name": "Chaganoo Chowk",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.95885,
+   "lng": 71.63366,
+   "aliases": []
+  },
+  {
+   "name": "Chaghar Matti",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.13568,
+   "lng": 71.50683,
+   "aliases": []
+  },
+  {
+   "name": "Chamkani",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.00541,
+   "lng": 71.64916,
+   "aliases": []
+  },
+  {
+   "name": "Chandan Qila",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14694,
+   "lng": 71.43736,
+   "aliases": []
+  },
+  {
+   "name": "Char Khanaa",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.98716,
+   "lng": 71.53239,
+   "aliases": []
+  },
+  {
+   "name": "Charpareeza",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.0899,
+   "lng": 71.52879,
+   "aliases": []
+  },
+  {
+   "name": "Charsadda Road",
+   "city": "Peshawar",
+   "type": "road",
+   "lat": 34.0262,
+   "lng": 71.5746,
+   "aliases": []
+  },
+  {
+   "name": "Choha Gujar",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.99921,
+   "lng": 71.63014,
+   "aliases": []
+  },
+  {
+   "name": "Choli Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.08375,
+   "lng": 71.52968,
+   "aliases": []
+  },
+  {
+   "name": "Civil Officers Colony",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.00479,
+   "lng": 71.55692,
+   "aliases": []
+  },
+  {
+   "name": "Civil Quarters",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.99952,
+   "lng": 71.5559,
+   "aliases": []
+  },
+  {
+   "name": "Dab",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.13673,
+   "lng": 71.63026,
+   "aliases": []
+  },
+  {
+   "name": "Dakhi Sharif Khan",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.01006,
+   "lng": 71.57809,
+   "aliases": []
+  },
+  {
+   "name": "Dalazak",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.06125,
+   "lng": 71.67103,
+   "aliases": []
+  },
+  {
+   "name": "Dalazak Road",
+   "city": "Peshawar",
+   "type": "road",
+   "lat": 34.0231,
+   "lng": 71.5925,
+   "aliases": []
+  },
+  {
+   "name": "Daman Afghani",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.08659,
+   "lng": 71.64774,
+   "aliases": []
+  },
+  {
+   "name": "Dandoo Pul",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.96973,
+   "lng": 71.62439,
+   "aliases": []
+  },
+  {
+   "name": "Dang Lakhta Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.1509,
+   "lng": 71.52102,
+   "aliases": []
+  },
+  {
+   "name": "Danish Abad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 33.99472,
+   "lng": 71.47614,
+   "aliases": []
+  },
+  {
+   "name": "Darussalam",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14241,
+   "lng": 71.57715,
+   "aliases": []
+  },
+  {
+   "name": "Dawar Bagh",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.85853,
+   "lng": 71.72337,
+   "aliases": []
+  },
+  {
+   "name": "Defence Colony",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.01125,
+   "lng": 71.53645,
+   "aliases": []
+  },
+  {
+   "name": "Defence Flats",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00963,
+   "lng": 71.53164,
+   "aliases": []
+  },
+  {
+   "name": "Dhaki Hameed Khan",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00911,
+   "lng": 71.57002,
+   "aliases": []
+  },
+  {
+   "name": "Dhaki Nalbandi",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00844,
+   "lng": 71.57164,
+   "aliases": []
+  },
+  {
+   "name": "Dheri Afridi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.04098,
+   "lng": 71.69288,
+   "aliases": []
+  },
+  {
+   "name": "Dheri Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.15587,
+   "lng": 71.4605,
+   "aliases": []
+  },
+  {
+   "name": "Dheri Shah Bara",
+   "city": "Peshawar",
+   "type": "hamlet",
+   "lat": 34.11006,
+   "lng": 71.6976,
+   "aliases": []
+  },
+  {
+   "name": "District One Villas",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.07362,
+   "lng": 71.50137,
+   "aliases": []
+  },
+  {
+   "name": "Doran Pur",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.02828,
+   "lng": 71.62841,
+   "aliases": []
+  },
+  {
+   "name": "Essa Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14057,
+   "lng": 71.59904,
+   "aliases": []
+  },
+  {
+   "name": "Falcon Complex",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.985,
+   "lng": 71.52523,
+   "aliases": []
+  },
+  {
+   "name": "Faqeer Kalay",
+   "city": "Peshawar",
+   "type": "town",
+   "lat": 34.05608,
+   "lng": 71.54173,
+   "aliases": []
+  },
+  {
+   "name": "Faqirabad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.02609,
+   "lng": 71.57589,
+   "aliases": [
+    "Faqeerabad"
+   ]
+  },
+  {
+   "name": "Faqirabad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.89419,
+   "lng": 71.49478,
+   "aliases": [
+    "Faqeerabad"
+   ]
+  },
+  {
+   "name": "Ferozabad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.02408,
+   "lng": 71.59522,
+   "aliases": []
+  },
+  {
+   "name": "Fida Abad Colony",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.99968,
+   "lng": 71.57292,
+   "aliases": []
+  },
+  {
+   "name": "Firdous",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.01604,
+   "lng": 71.57413,
+   "aliases": []
+  },
+  {
+   "name": "Firoze Pur",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.12612,
+   "lng": 71.44349,
+   "aliases": []
+  },
+  {
+   "name": "G & H - Block",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.97657,
+   "lng": 71.42378,
+   "aliases": []
+  },
+  {
+   "name": "Gara Tajik",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.13148,
+   "lng": 71.47487,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Ali Muhammad",
+   "city": "Peshawar",
+   "type": "hamlet",
+   "lat": 34.1324,
+   "lng": 71.48723,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Ameer Khan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.06828,
+   "lng": 71.50461,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Chandan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.82755,
+   "lng": 71.706,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Chandan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.13918,
+   "lng": 71.57174,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Chandan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14091,
+   "lng": 71.44643,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Chandan Payan Archan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.87035,
+   "lng": 71.6873,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Chiragh Shah Farman",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14086,
+   "lng": 71.63488,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Karim Dad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14923,
+   "lng": 71.59045,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Malli Khel",
+   "city": "Peshawar",
+   "type": "hamlet",
+   "lat": 33.91894,
+   "lng": 71.49671,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Mumtaz Mira",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.95556,
+   "lng": 71.64995,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Sado",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14212,
+   "lng": 71.4707,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Sarfaraz",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.1597,
+   "lng": 71.43833,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Sarfaraz Khan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.95891,
+   "lng": 71.65365,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Shah Muhammad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.09701,
+   "lng": 71.55747,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Sherdad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.15376,
+   "lng": 71.45124,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Sikandar Khan",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.97025,
+   "lng": 71.52874,
+   "aliases": []
+  },
+  {
+   "name": "Garhi Tarkanan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.87791,
+   "lng": 71.69407,
+   "aliases": []
+  },
+  {
+   "name": "Gharib Abad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.02215,
+   "lng": 71.59628,
+   "aliases": []
+  },
+  {
+   "name": "Gharibabad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.12791,
+   "lng": 71.61404,
+   "aliases": []
+  },
+  {
+   "name": "Gharibabad",
+   "city": "Peshawar",
+   "type": "hamlet",
+   "lat": 33.92116,
+   "lng": 71.4836,
+   "aliases": []
+  },
+  {
+   "name": "Gisako Colony",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.0244,
+   "lng": 71.60414,
+   "aliases": []
+  },
+  {
+   "name": "Grace Villas",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.03739,
+   "lng": 71.67731,
+   "aliases": []
+  },
+  {
+   "name": "Green Villas",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.0775,
+   "lng": 71.58249,
+   "aliases": []
+  },
+  {
+   "name": "GT Road",
+   "city": "Peshawar",
+   "type": "road",
+   "lat": 34.0194,
+   "lng": 71.6472,
+   "aliases": [
+    "Grand Trunk Road"
+   ]
+  },
+  {
+   "name": "Gul Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10481,
+   "lng": 71.54406,
+   "aliases": []
+  },
+  {
+   "name": "Gulbahar",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.01257,
+   "lng": 71.60361,
+   "aliases": [
+    "Gul Bahar"
+   ]
+  },
+  {
+   "name": "Gulbahar",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.09552,
+   "lng": 71.6218,
+   "aliases": [
+    "Gul Bahar"
+   ]
+  },
+  {
+   "name": "Gulbela",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.12102,
+   "lng": 71.65347,
+   "aliases": [
+    "Gulbaila"
+   ]
+  },
+  {
+   "name": "Gulberg",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.99249,
+   "lng": 71.54043,
+   "aliases": []
+  },
+  {
+   "name": "Gulozai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.05875,
+   "lng": 71.66005,
+   "aliases": []
+  },
+  {
+   "name": "Gulshan Rehman Colony",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.97611,
+   "lng": 71.56241,
+   "aliases": []
+  },
+  {
+   "name": "Haider Colony",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.00388,
+   "lng": 71.587,
+   "aliases": []
+  },
+  {
+   "name": "Haji Umar Khitab Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.90203,
+   "lng": 71.65713,
+   "aliases": []
+  },
+  {
+   "name": "Haji Zai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.11377,
+   "lng": 71.4766,
+   "aliases": []
+  },
+  {
+   "name": "Hakim Khan Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.13064,
+   "lng": 71.43747,
+   "aliases": []
+  },
+  {
+   "name": "Haryan Garh",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.13233,
+   "lng": 71.49336,
+   "aliases": []
+  },
+  {
+   "name": "Haryana Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.08474,
+   "lng": 71.57088,
+   "aliases": []
+  },
+  {
+   "name": "Hashtnagri",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.0151,
+   "lng": 71.5823,
+   "aliases": []
+  },
+  {
+   "name": "Hayatabad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 33.97708,
+   "lng": 71.4338,
+   "aliases": [
+    "Hayat Abad"
+   ]
+  },
+  {
+   "name": "Hindki Daman",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.06862,
+   "lng": 71.62917,
+   "aliases": []
+  },
+  {
+   "name": "Houses For Professors",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.00833,
+   "lng": 71.48212,
+   "aliases": []
+  },
+  {
+   "name": "Hussainabad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.02736,
+   "lng": 71.55734,
+   "aliases": []
+  },
+  {
+   "name": "Ibrahim Town",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.02617,
+   "lng": 71.56591,
+   "aliases": []
+  },
+  {
+   "name": "Islamabad Mian Gujjar",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.06981,
+   "lng": 71.66827,
+   "aliases": []
+  },
+  {
+   "name": "Jahangir Abad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.00481,
+   "lng": 71.49877,
+   "aliases": []
+  },
+  {
+   "name": "Jahangirpura",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.0072,
+   "lng": 71.56927,
+   "aliases": []
+  },
+  {
+   "name": "Jalabela",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10417,
+   "lng": 71.69278,
+   "aliases": []
+  },
+  {
+   "name": "Jameel Chowk",
+   "city": "Peshawar",
+   "type": "locality",
+   "lat": 33.99719,
+   "lng": 71.60591,
+   "aliases": []
+  },
+  {
+   "name": "Jamrud Road",
+   "city": "Peshawar",
+   "type": "road",
+   "lat": 33.9975,
+   "lng": 71.496,
+   "aliases": [
+    "University Road"
+   ]
+  },
+  {
+   "name": "Jatti Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.11021,
+   "lng": 71.57213,
+   "aliases": []
+  },
+  {
+   "name": "Jhagra",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.00995,
+   "lng": 71.67408,
+   "aliases": []
+  },
+  {
+   "name": "Jina Kor",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.77613,
+   "lng": 71.77619,
+   "aliases": []
+  },
+  {
+   "name": "Jogani",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.16079,
+   "lng": 71.50446,
+   "aliases": []
+  },
+  {
+   "name": "Kakshal",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 33.99796,
+   "lng": 71.56645,
+   "aliases": []
+  },
+  {
+   "name": "Kala Mandi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.02032,
+   "lng": 71.68795,
+   "aliases": []
+  },
+  {
+   "name": "Kalakhel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.72736,
+   "lng": 71.5527,
+   "aliases": []
+  },
+  {
+   "name": "Kankola",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.07572,
+   "lng": 71.62642,
+   "aliases": []
+  },
+  {
+   "name": "Karari Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.12386,
+   "lng": 71.63289,
+   "aliases": []
+  },
+  {
+   "name": "Karkhano Market",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.9981,
+   "lng": 71.4224,
+   "aliases": [
+    "Karkhano"
+   ]
+  },
+  {
+   "name": "Karyana",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.16518,
+   "lng": 71.53068,
+   "aliases": []
+  },
+  {
+   "name": "Khadra Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.0632,
+   "lng": 71.57846,
+   "aliases": []
+  },
+  {
+   "name": "Khan Mast Colony",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.99792,
+   "lng": 71.58287,
+   "aliases": []
+  },
+  {
+   "name": "Khan Pur",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14282,
+   "lng": 71.55865,
+   "aliases": []
+  },
+  {
+   "name": "Khanjar Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.18682,
+   "lng": 71.47015,
+   "aliases": []
+  },
+  {
+   "name": "Khapa",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10114,
+   "lng": 71.51993,
+   "aliases": []
+  },
+  {
+   "name": "Kharaka Daudzai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.09798,
+   "lng": 71.661,
+   "aliases": []
+  },
+  {
+   "name": "Khat Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14471,
+   "lng": 71.47842,
+   "aliases": []
+  },
+  {
+   "name": "Khazana Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.08323,
+   "lng": 71.59983,
+   "aliases": []
+  },
+  {
+   "name": "Khazana Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.07419,
+   "lng": 71.60635,
+   "aliases": []
+  },
+  {
+   "name": "Khui",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.764,
+   "lng": 71.73379,
+   "aliases": []
+  },
+  {
+   "name": "Khwaja Town",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.02923,
+   "lng": 71.56286,
+   "aliases": []
+  },
+  {
+   "name": "Khwaji Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14311,
+   "lng": 71.54725,
+   "aliases": []
+  },
+  {
+   "name": "Kishwarabad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.03061,
+   "lng": 71.57461,
+   "aliases": []
+  },
+  {
+   "name": "Kochian",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.13195,
+   "lng": 71.46368,
+   "aliases": []
+  },
+  {
+   "name": "Kohat Road",
+   "city": "Peshawar",
+   "type": "road",
+   "lat": 34.004,
+   "lng": 71.559,
+   "aliases": []
+  },
+  {
+   "name": "Kotla Mohsin Khan",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 33.99883,
+   "lng": 71.55636,
+   "aliases": []
+  },
+  {
+   "name": "Kucha Rasaldar",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00637,
+   "lng": 71.57046,
+   "aliases": []
+  },
+  {
+   "name": "Kudi Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.12717,
+   "lng": 71.66277,
+   "aliases": []
+  },
+  {
+   "name": "Kuz Pakhi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.74151,
+   "lng": 71.65159,
+   "aliases": []
+  },
+  {
+   "name": "Lakhta Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14533,
+   "lng": 71.53478,
+   "aliases": []
+  },
+  {
+   "name": "Lakkar Mandi",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00396,
+   "lng": 71.56308,
+   "aliases": []
+  },
+  {
+   "name": "Lala Kaley",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.02438,
+   "lng": 71.69833,
+   "aliases": []
+  },
+  {
+   "name": "Landi Daudzai",
+   "city": "Peshawar",
+   "type": "hamlet",
+   "lat": 34.09379,
+   "lng": 71.6825,
+   "aliases": []
+  },
+  {
+   "name": "Maasma",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.02742,
+   "lng": 71.68203,
+   "aliases": []
+  },
+  {
+   "name": "Madina Town",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.01895,
+   "lng": 71.61919,
+   "aliases": []
+  },
+  {
+   "name": "Malak Ghuncha Gul Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.77143,
+   "lng": 71.65682,
+   "aliases": []
+  },
+  {
+   "name": "Malakabad",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.02535,
+   "lng": 71.56375,
+   "aliases": []
+  },
+  {
+   "name": "Malakandher",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.01119,
+   "lng": 71.4682,
+   "aliases": []
+  },
+  {
+   "name": "Mamo Khatki",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.16166,
+   "lng": 71.58502,
+   "aliases": []
+  },
+  {
+   "name": "Mandra Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.06413,
+   "lng": 71.5494,
+   "aliases": []
+  },
+  {
+   "name": "Maqsood Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.05036,
+   "lng": 71.56471,
+   "aliases": []
+  },
+  {
+   "name": "Maryamzai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.83067,
+   "lng": 71.5927,
+   "aliases": []
+  },
+  {
+   "name": "Masho Gaggar",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.9036,
+   "lng": 71.54307,
+   "aliases": []
+  },
+  {
+   "name": "Masho Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.90673,
+   "lng": 71.4993,
+   "aliases": []
+  },
+  {
+   "name": "Mastranoo Kalay",
+   "city": "Peshawar",
+   "type": "hamlet",
+   "lat": 33.90976,
+   "lng": 71.63737,
+   "aliases": []
+  },
+  {
+   "name": "Matanni",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.7991,
+   "lng": 71.56161,
+   "aliases": []
+  },
+  {
+   "name": "Mathra",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10087,
+   "lng": 71.47769,
+   "aliases": []
+  },
+  {
+   "name": "Mazhar Khalil Qila",
+   "city": "Peshawar",
+   "type": "hamlet",
+   "lat": 34.07649,
+   "lng": 71.4226,
+   "aliases": []
+  },
+  {
+   "name": "Melugan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.13964,
+   "lng": 71.58484,
+   "aliases": []
+  },
+  {
+   "name": "Mera Sufaid Sang",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.07783,
+   "lng": 71.41174,
+   "aliases": []
+  },
+  {
+   "name": "Mewra",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10612,
+   "lng": 71.59733,
+   "aliases": []
+  },
+  {
+   "name": "Mian Gujjar",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.08392,
+   "lng": 71.67751,
+   "aliases": []
+  },
+  {
+   "name": "Mohalla Sheikhul Islam",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.00753,
+   "lng": 71.58087,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Abdullah Shah",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.01269,
+   "lng": 71.58405,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Adbul Hakim",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.0114,
+   "lng": 71.5828,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Albanani",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00985,
+   "lng": 71.58062,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Baldaran",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.01022,
+   "lng": 71.58216,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Baqar Shah",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00745,
+   "lng": 71.57699,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Beriskian",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.99957,
+   "lng": 71.56447,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Chaksazan",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00915,
+   "lng": 71.57952,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Gazdar de Mori",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00783,
+   "lng": 71.58288,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Hudda",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00721,
+   "lng": 71.5825,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Joga Shah",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00174,
+   "lng": 71.56285,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Jogi Wara",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.01266,
+   "lng": 71.57879,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Majian",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.01291,
+   "lng": 71.58134,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Muhammad Dad",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00286,
+   "lng": 71.56474,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Muqrab Khan",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00607,
+   "lng": 71.57461,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Quwwatul Islam",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00034,
+   "lng": 71.56065,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Risi Wata",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00572,
+   "lng": 71.57157,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Sardanan",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.99928,
+   "lng": 71.5613,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Sarqan",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00824,
+   "lng": 71.57656,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Shah Qabool",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00429,
+   "lng": 71.56446,
+   "aliases": []
+  },
+  {
+   "name": "Mohallah Shahdad",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.01068,
+   "lng": 71.5791,
+   "aliases": []
+  },
+  {
+   "name": "Mohbat Pura",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00763,
+   "lng": 71.58444,
+   "aliases": []
+  },
+  {
+   "name": "Muhammadzai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.05519,
+   "lng": 71.65542,
+   "aliases": []
+  },
+  {
+   "name": "Mullazai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.05161,
+   "lng": 71.47318,
+   "aliases": []
+  },
+  {
+   "name": "Musa Darra",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.74787,
+   "lng": 71.82752,
+   "aliases": []
+  },
+  {
+   "name": "Musa Zai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.9718,
+   "lng": 71.60791,
+   "aliases": []
+  },
+  {
+   "name": "Mushtarzai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.91015,
+   "lng": 71.48673,
+   "aliases": []
+  },
+  {
+   "name": "Muslim Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.06888,
+   "lng": 71.57682,
+   "aliases": []
+  },
+  {
+   "name": "Muslim City",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.01906,
+   "lng": 71.71145,
+   "aliases": []
+  },
+  {
+   "name": "NAB Housing Society",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.98368,
+   "lng": 71.43639,
+   "aliases": []
+  },
+  {
+   "name": "Naguman",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.12361,
+   "lng": 71.60877,
+   "aliases": []
+  },
+  {
+   "name": "Nahaqi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10275,
+   "lng": 71.61477,
+   "aliases": []
+  },
+  {
+   "name": "Namak Mandi",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.0051,
+   "lng": 71.5657,
+   "aliases": []
+  },
+  {
+   "name": "Nandar Sher",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.00546,
+   "lng": 71.5619,
+   "aliases": []
+  },
+  {
+   "name": "Nasapa Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.06165,
+   "lng": 71.59833,
+   "aliases": []
+  },
+  {
+   "name": "Nasir Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.12002,
+   "lng": 71.47283,
+   "aliases": []
+  },
+  {
+   "name": "Nasirpur",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.02456,
+   "lng": 71.67827,
+   "aliases": []
+  },
+  {
+   "name": "Nilavi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.16662,
+   "lng": 71.5189,
+   "aliases": []
+  },
+  {
+   "name": "Nishtarabad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.01418,
+   "lng": 71.58848,
+   "aliases": []
+  },
+  {
+   "name": "Niyami",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.1555,
+   "lng": 71.5387,
+   "aliases": []
+  },
+  {
+   "name": "Nizawari",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10097,
+   "lng": 71.40334,
+   "aliases": []
+  },
+  {
+   "name": "Nothia",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 33.99199,
+   "lng": 71.54648,
+   "aliases": []
+  },
+  {
+   "name": "Officers Colony",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.03482,
+   "lng": 71.62937,
+   "aliases": []
+  },
+  {
+   "name": "Opazai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.11006,
+   "lng": 71.49979,
+   "aliases": []
+  },
+  {
+   "name": "Pajagi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.07461,
+   "lng": 71.52978,
+   "aliases": []
+  },
+  {
+   "name": "Pakha Ghulam",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.03865,
+   "lng": 71.6109,
+   "aliases": []
+  },
+  {
+   "name": "Palosai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.02997,
+   "lng": 71.4822,
+   "aliases": []
+  },
+  {
+   "name": "Panam Dheri",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.12783,
+   "lng": 71.4617,
+   "aliases": []
+  },
+  {
+   "name": "Panam Dheri Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.12562,
+   "lng": 71.45389,
+   "aliases": []
+  },
+  {
+   "name": "Panam Dheri Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.08529,
+   "lng": 71.47846,
+   "aliases": []
+  },
+  {
+   "name": "Pastaswani ",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.70026,
+   "lng": 71.74975,
+   "aliases": []
+  },
+  {
+   "name": "Pastawani",
+   "city": "Peshawar",
+   "type": "town",
+   "lat": 33.70332,
+   "lng": 71.75985,
+   "aliases": []
+  },
+  {
+   "name": "PDA officers Colony",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.98265,
+   "lng": 71.44069,
+   "aliases": []
+  },
+  {
+   "name": "PDA Official Colony",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.98253,
+   "lng": 71.43935,
+   "aliases": []
+  },
+  {
+   "name": "Peer Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.07069,
+   "lng": 71.50807,
+   "aliases": []
+  },
+  {
+   "name": "PESCO Colony",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.02462,
+   "lng": 71.55955,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar",
+   "city": "Peshawar",
+   "type": "city",
+   "lat": 34.01238,
+   "lng": 71.57875,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar Cantonment",
+   "city": "Peshawar",
+   "type": "town",
+   "lat": 33.9986,
+   "lng": 71.53383,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar Cantt",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.9986,
+   "lng": 71.5338,
+   "aliases": [
+    "Peshawar Cantonment",
+    "Cantt"
+   ]
+  },
+  {
+   "name": "Phandu",
+   "city": "Peshawar",
+   "type": "town",
+   "lat": 33.98311,
+   "lng": 71.63502,
+   "aliases": []
+  },
+  {
+   "name": "Pir Ghaib Baba",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.02068,
+   "lng": 71.59093,
+   "aliases": []
+  },
+  {
+   "name": "Pir Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.12953,
+   "lng": 71.50222,
+   "aliases": []
+  },
+  {
+   "name": "Pishatakhara Payan",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.96376,
+   "lng": 71.51112,
+   "aliases": []
+  },
+  {
+   "name": "Pishtakhara",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.95547,
+   "lng": 71.49374,
+   "aliases": [
+    "Peshtakhara",
+    "Pishtakhara Bala",
+    "Pishtakhara Payan"
+   ]
+  },
+  {
+   "name": "Pishtakhara Bala",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.95528,
+   "lng": 71.49779,
+   "aliases": []
+  },
+  {
+   "name": "Piyari Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.17121,
+   "lng": 71.49838,
+   "aliases": []
+  },
+  {
+   "name": "Police Coloney",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.01339,
+   "lng": 71.45775,
+   "aliases": []
+  },
+  {
+   "name": "Professor Colony",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.02593,
+   "lng": 71.47374,
+   "aliases": []
+  },
+  {
+   "name": "Putwar Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.07138,
+   "lng": 71.49115,
+   "aliases": []
+  },
+  {
+   "name": "Qadeer Town",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.02859,
+   "lng": 71.5717,
+   "aliases": []
+  },
+  {
+   "name": "Qadir Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.09215,
+   "lng": 71.57335,
+   "aliases": []
+  },
+  {
+   "name": "Qila Shah Baig",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.18725,
+   "lng": 71.48943,
+   "aliases": []
+  },
+  {
+   "name": "Qila Sherdil Khan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.15652,
+   "lng": 71.44226,
+   "aliases": []
+  },
+  {
+   "name": "Quaidabad",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.99694,
+   "lng": 71.56224,
+   "aliases": []
+  },
+  {
+   "name": "Rahatabad",
+   "city": "Peshawar",
+   "type": "locality",
+   "lat": 34.01974,
+   "lng": 71.49427,
+   "aliases": []
+  },
+  {
+   "name": "Rahim Abad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.75996,
+   "lng": 71.53458,
+   "aliases": []
+  },
+  {
+   "name": "Rano Garhi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.02884,
+   "lng": 71.64945,
+   "aliases": []
+  },
+  {
+   "name": "Rasheedabad",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.02511,
+   "lng": 71.57212,
+   "aliases": []
+  },
+  {
+   "name": "Regi Aftizai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.05101,
+   "lng": 71.45968,
+   "aliases": []
+  },
+  {
+   "name": "Regi Model Town",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.02724,
+   "lng": 71.41923,
+   "aliases": []
+  },
+  {
+   "name": "Ring Road",
+   "city": "Peshawar",
+   "type": "road",
+   "lat": 33.9906,
+   "lng": 71.5953,
+   "aliases": [
+    "Peshawar Ring Road"
+   ]
+  },
+  {
+   "name": "Rukhan Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.74023,
+   "lng": 71.62326,
+   "aliases": []
+  },
+  {
+   "name": "Saddar",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.9975,
+   "lng": 71.54,
+   "aliases": [
+    "Saddar Bazar",
+    "Saddar Bazaar"
+   ]
+  },
+  {
+   "name": "Saeed Abad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.02142,
+   "lng": 71.56974,
+   "aliases": []
+  },
+  {
+   "name": "Safdar Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.08323,
+   "lng": 71.40627,
+   "aliases": []
+  },
+  {
+   "name": "Safi Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.1471,
+   "lng": 71.54999,
+   "aliases": []
+  },
+  {
+   "name": "Sahibi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.06058,
+   "lng": 71.689,
+   "aliases": []
+  },
+  {
+   "name": "Sahibzada town",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.87391,
+   "lng": 71.55984,
+   "aliases": []
+  },
+  {
+   "name": "Samarbagh",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.05046,
+   "lng": 71.60534,
+   "aliases": []
+  },
+  {
+   "name": "Sameen Shah Garhi",
+   "city": "Peshawar",
+   "type": "hamlet",
+   "lat": 33.94381,
+   "lng": 71.64818,
+   "aliases": []
+  },
+  {
+   "name": "Sangoo",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.93465,
+   "lng": 71.47166,
+   "aliases": []
+  },
+  {
+   "name": "Sanobar Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.97133,
+   "lng": 71.64575,
+   "aliases": []
+  },
+  {
+   "name": "Sarband",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.93736,
+   "lng": 71.48574,
+   "aliases": []
+  },
+  {
+   "name": "Sarbuland Pora",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.01991,
+   "lng": 71.61033,
+   "aliases": []
+  },
+  {
+   "name": "Sardargarhi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.02299,
+   "lng": 71.63389,
+   "aliases": []
+  },
+  {
+   "name": "Sarkhana",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.15746,
+   "lng": 71.51807,
+   "aliases": []
+  },
+  {
+   "name": "Sector E-4 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.96277,
+   "lng": 71.42121,
+   "aliases": []
+  },
+  {
+   "name": "Sector F-10 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.95619,
+   "lng": 71.42183,
+   "aliases": []
+  },
+  {
+   "name": "Sector F-3 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.95171,
+   "lng": 71.43788,
+   "aliases": []
+  },
+  {
+   "name": "Sector F-4 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.95679,
+   "lng": 71.43781,
+   "aliases": []
+  },
+  {
+   "name": "Sector F-5 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.95462,
+   "lng": 71.43657,
+   "aliases": []
+  },
+  {
+   "name": "Sector F-6 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.95061,
+   "lng": 71.43458,
+   "aliases": []
+  },
+  {
+   "name": "Sector F-7 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.95802,
+   "lng": 71.42905,
+   "aliases": []
+  },
+  {
+   "name": "Sector F-8 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.95394,
+   "lng": 71.42938,
+   "aliases": []
+  },
+  {
+   "name": "Sector F-9 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.95106,
+   "lng": 71.42887,
+   "aliases": []
+  },
+  {
+   "name": "Sector G-1 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.96373,
+   "lng": 71.4399,
+   "aliases": []
+  },
+  {
+   "name": "Sector G-2 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.96555,
+   "lng": 71.43668,
+   "aliases": []
+  },
+  {
+   "name": "Sector G-3 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.96309,
+   "lng": 71.43482,
+   "aliases": []
+  },
+  {
+   "name": "Sector G-4 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.9621,
+   "lng": 71.43862,
+   "aliases": []
+  },
+  {
+   "name": "Sector H-1 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.96729,
+   "lng": 71.44331,
+   "aliases": []
+  },
+  {
+   "name": "Sector H-3 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.96297,
+   "lng": 71.4457,
+   "aliases": []
+  },
+  {
+   "name": "Sector H-4 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.96621,
+   "lng": 71.44917,
+   "aliases": []
+  },
+  {
+   "name": "Sector J-1 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.97618,
+   "lng": 71.44802,
+   "aliases": []
+  },
+  {
+   "name": "Sector J-2 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.97097,
+   "lng": 71.44422,
+   "aliases": []
+  },
+  {
+   "name": "Sector J-3 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.9699,
+   "lng": 71.44965,
+   "aliases": []
+  },
+  {
+   "name": "Sector J-4 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.97412,
+   "lng": 71.45117,
+   "aliases": []
+  },
+  {
+   "name": "Sector K-1 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.98,
+   "lng": 71.44865,
+   "aliases": []
+  },
+  {
+   "name": "Sector K-2 Phase 3, Hayatabad,Peshawar",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.97816,
+   "lng": 71.45317,
+   "aliases": []
+  },
+  {
+   "name": "Sector K-3 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.98309,
+   "lng": 71.44975,
+   "aliases": []
+  },
+  {
+   "name": "Sector K-4 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.98228,
+   "lng": 71.45473,
+   "aliases": []
+  },
+  {
+   "name": "Sector K-5 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.98601,
+   "lng": 71.45305,
+   "aliases": []
+  },
+  {
+   "name": "Sector K-6 Hayatabad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.9847,
+   "lng": 71.45756,
+   "aliases": []
+  },
+  {
+   "name": "Sethi Mohallah",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.00901,
+   "lng": 71.5785,
+   "aliases": []
+  },
+  {
+   "name": "Sethi Town",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.02453,
+   "lng": 71.61081,
+   "aliases": []
+  },
+  {
+   "name": "Sewan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.08619,
+   "lng": 71.57981,
+   "aliases": []
+  },
+  {
+   "name": "Shaghali Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.1635,
+   "lng": 71.48746,
+   "aliases": []
+  },
+  {
+   "name": "Shaghali Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.16075,
+   "lng": 71.49776,
+   "aliases": []
+  },
+  {
+   "name": "Shagi Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14909,
+   "lng": 71.56158,
+   "aliases": []
+  },
+  {
+   "name": "Shagi Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.14591,
+   "lng": 71.56891,
+   "aliases": []
+  },
+  {
+   "name": "Shahab Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.92916,
+   "lng": 71.50063,
+   "aliases": []
+  },
+  {
+   "name": "Shahgai",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10751,
+   "lng": 71.41297,
+   "aliases": []
+  },
+  {
+   "name": "Shahi Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.07769,
+   "lng": 71.45157,
+   "aliases": []
+  },
+  {
+   "name": "Shakarpura",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.09642,
+   "lng": 71.63096,
+   "aliases": []
+  },
+  {
+   "name": "Sheikh Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.11568,
+   "lng": 71.68683,
+   "aliases": []
+  },
+  {
+   "name": "Sheikh Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.09607,
+   "lng": 71.50316,
+   "aliases": []
+  },
+  {
+   "name": "Sheikh Muhammadi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.93142,
+   "lng": 71.51862,
+   "aliases": []
+  },
+  {
+   "name": "Sheikh Umar Baba",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.04204,
+   "lng": 71.47698,
+   "aliases": []
+  },
+  {
+   "name": "Sheikhabad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.00723,
+   "lng": 71.58801,
+   "aliases": []
+  },
+  {
+   "name": "Sher Ali Town",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.02444,
+   "lng": 71.53566,
+   "aliases": []
+  },
+  {
+   "name": "Shera Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.72866,
+   "lng": 71.70086,
+   "aliases": []
+  },
+  {
+   "name": "Shina Garhi",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.07732,
+   "lng": 71.46185,
+   "aliases": []
+  },
+  {
+   "name": "Sikandarpura",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.01466,
+   "lng": 71.58219,
+   "aliases": []
+  },
+  {
+   "name": "State Bank Staff Colony",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.00632,
+   "lng": 71.56009,
+   "aliases": []
+  },
+  {
+   "name": "Sufaid Dheri",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.97597,
+   "lng": 71.49077,
+   "aliases": []
+  },
+  {
+   "name": "Sufaid Sang",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10144,
+   "lng": 71.42559,
+   "aliases": []
+  },
+  {
+   "name": "Suleyman Khel",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.92162,
+   "lng": 71.5115,
+   "aliases": []
+  },
+  {
+   "name": "Surizai Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.9504,
+   "lng": 71.59551,
+   "aliases": []
+  },
+  {
+   "name": "Surizai Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.96299,
+   "lng": 71.60643,
+   "aliases": []
+  },
+  {
+   "name": "Swatyano Dheri",
+   "city": "Peshawar",
+   "type": "hamlet",
+   "lat": 33.95035,
+   "lng": 71.64372,
+   "aliases": []
+  },
+  {
+   "name": "Taila Band",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.87396,
+   "lng": 71.63096,
+   "aliases": []
+  },
+  {
+   "name": "Takht Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.10881,
+   "lng": 71.60398,
+   "aliases": []
+  },
+  {
+   "name": "Takht Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.1121,
+   "lng": 71.56243,
+   "aliases": []
+  },
+  {
+   "name": "Tarnab",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.00502,
+   "lng": 71.69809,
+   "aliases": []
+  },
+  {
+   "name": "Taroonai",
+   "city": "Peshawar",
+   "type": "hamlet",
+   "lat": 33.74969,
+   "lng": 71.72457,
+   "aliases": []
+  },
+  {
+   "name": "Taru Jabba",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.01169,
+   "lng": 71.72459,
+   "aliases": []
+  },
+  {
+   "name": "Tehkal",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.0083,
+   "lng": 71.5193,
+   "aliases": [
+    "Tehkal Payan",
+    "Tehkal Bala"
+   ]
+  },
+  {
+   "name": "Terai Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.05346,
+   "lng": 71.53271,
+   "aliases": []
+  },
+  {
+   "name": "Terai Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.04703,
+   "lng": 71.53649,
+   "aliases": []
+  },
+  {
+   "name": "Timberpura",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.04029,
+   "lng": 71.68446,
+   "aliases": []
+  },
+  {
+   "name": "Toda",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.08321,
+   "lng": 71.60868,
+   "aliases": []
+  },
+  {
+   "name": "Toori Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.9606,
+   "lng": 71.64803,
+   "aliases": []
+  },
+  {
+   "name": "Uch Nehar",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.86069,
+   "lng": 71.68332,
+   "aliases": []
+  },
+  {
+   "name": "UET Staff Colony",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.97027,
+   "lng": 71.41697,
+   "aliases": []
+  },
+  {
+   "name": "University Town",
+   "city": "Peshawar",
+   "type": "town",
+   "lat": 33.99414,
+   "lng": 71.49671,
+   "aliases": [
+    "University Town Peshawar"
+   ]
+  },
+  {
+   "name": "Urmar Bala",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.95449,
+   "lng": 71.68186,
+   "aliases": []
+  },
+  {
+   "name": "Urmar Miana",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.96066,
+   "lng": 71.70997,
+   "aliases": []
+  },
+  {
+   "name": "Urmar Payan",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.96101,
+   "lng": 71.73011,
+   "aliases": []
+  },
+  {
+   "name": "Wadpagga",
+   "city": "Peshawar",
+   "type": "town",
+   "lat": 34.03746,
+   "lng": 71.64584,
+   "aliases": []
+  },
+  {
+   "name": "Wahid Gari",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.08258,
+   "lng": 71.61927,
+   "aliases": []
+  },
+  {
+   "name": "Wahidabad",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.9969,
+   "lng": 71.47644,
+   "aliases": []
+  },
+  {
+   "name": "Waris Abad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.01822,
+   "lng": 71.61395,
+   "aliases": []
+  },
+  {
+   "name": "Warsak Road",
+   "city": "Peshawar",
+   "type": "road",
+   "lat": 34.022,
+   "lng": 71.5374,
+   "aliases": []
+  },
+  {
+   "name": "Wazir QIla",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.16644,
+   "lng": 71.47671,
+   "aliases": []
+  },
+  {
+   "name": "Wuch Nehar",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 33.87793,
+   "lng": 71.71151,
+   "aliases": []
+  },
+  {
+   "name": "Yasin Abad",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.04877,
+   "lng": 71.66147,
+   "aliases": []
+  },
+  {
+   "name": "Younis Kalay",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 33.7334,
+   "lng": 71.70592,
+   "aliases": []
+  },
+  {
+   "name": "Yusafabad",
+   "city": "Peshawar",
+   "type": "suburb",
+   "lat": 34.00133,
+   "lng": 71.57367,
+   "aliases": []
+  },
+  {
+   "name": "Zareef Kor",
+   "city": "Peshawar",
+   "type": "village",
+   "lat": 34.18671,
+   "lng": 71.45807,
+   "aliases": []
+  },
+  {
+   "name": "Zargar Abad",
+   "city": "Peshawar",
+   "type": "residential",
+   "lat": 34.00056,
+   "lng": 71.58076,
+   "aliases": []
+  },
+  {
+   "name": "Zintara",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.03233,
+   "lng": 71.57022,
+   "aliases": []
+  }
+ ]
+}
