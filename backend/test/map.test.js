@@ -239,9 +239,10 @@ test('mapbox: search uses Geocoding v6, Pakistan + proximity bias, filters outsi
   }));
   const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: 'pk.test-token' });
   const res = await geo.search('saddar', { lat: 34.0, lng: 71.57 });
-  assert.deepEqual(res.map((r) => r.name), ['Saddar', 'Saddar Bazaar']); // built-in first, Mapbox merged after
-  assert.equal(res[1].lat, 33.9968);
-  assert.equal(res[1].lng, 71.5785);
+  assert.equal(res[0].name, 'Saddar'); // built-in exact area first
+  const bazaar = res.find((r) => r.name === 'Saddar Bazaar'); // Mapbox result merged in
+  assert.equal(bazaar.lat, 33.9968);
+  assert.equal(bazaar.lng, 71.5785);
   assert.match(f.calls[0].url, /api\.mapbox\.com\/search\/geocode\/v6\/forward/);
   assert.match(f.calls[0].url, /country=pk/);
   assert.match(f.calls[0].url, /proximity=71\.57%2C34/);
@@ -319,8 +320,8 @@ test('built-in places: dataset covers both districts with valid coordinates', ()
   const { LOCAL_PLACES } = require('../src/places');
   const kohat = LOCAL_PLACES.filter((p) => p.city === 'Kohat');
   const peshawar = LOCAL_PLACES.filter((p) => p.city === 'Peshawar');
-  assert.ok(kohat.length >= 150, `Kohat places: ${kohat.length}`);
-  assert.ok(peshawar.length >= 300, `Peshawar places: ${peshawar.length}`);
+  assert.ok(kohat.length >= 250, `Kohat places: ${kohat.length}`);
+  assert.ok(peshawar.length >= 900, `Peshawar places: ${peshawar.length}`);
   for (const p of LOCAL_PLACES) {
     assert.ok(p.lat > 33 && p.lat < 34.3 && p.lng > 71 && p.lng < 72, `${p.name} coords`);
   }
@@ -344,4 +345,31 @@ test('built-in places: reverse fallback names the nearest small area', async () 
   const place = await createOfflineGeo().reverse(33.556, 71.440);
   assert.ok(['Miyakhel', 'Mian Gaan Colony', 'Umar Colony'].includes(place.name));
   assert.equal(place.lat, 33.556);
+});
+
+test('built-in places: granular gates, sectors and phases are searchable', async () => {
+  const geo = createOfflineGeo();
+  assert.equal((await geo.search('kda gate 1'))[0].name, 'KDA Gate 1');
+  assert.equal((await geo.search('kda gate 2'))[0].name, 'KDA Gate 2');
+  assert.equal((await geo.search('gate 3 kda'))[0].name, 'KDA Gate 3');
+  assert.match((await geo.search('kda gate 1'))[0].address, /approx/); // estimated, labelled
+  assert.doesNotMatch((await geo.search('kda gate 2'))[0].address, /approx/); // exact OSM
+  assert.equal((await geo.search('kda sector 9'))[0].name, 'KDA Sector 9');
+  assert.equal((await geo.search('hayatabad phase 6'))[0].name, 'Hayatabad Phase 6');
+  assert.equal((await geo.search('phase 7 hayatabad'))[0].name, 'Hayatabad Phase 7');
+  assert.equal((await geo.search('f5 hayatabad'))[0].name, 'Sector F-5 Hayatabad');
+  assert.equal((await geo.search('dha peshawar'))[0].name, 'DHA Peshawar');
+  assert.equal((await geo.search('bahria town'))[0].name, 'Bahria Town Peshawar');
+});
+
+test('built-in places: POI landmarks included, exact small area still first', async () => {
+  const geo = createOfflineGeo();
+  const { LOCAL_PLACES } = require('../src/places');
+  assert.ok(LOCAL_PLACES.length >= 1200, `places: ${LOCAL_PLACES.length}`);
+  for (const type of ['school', 'hospital', 'market', 'mosque', 'bus_stop', 'gate', 'phase']) {
+    assert.ok(LOCAL_PLACES.some((p) => p.type === type), type);
+  }
+  assert.equal((await geo.search('hayatabad medical complex'))[0].name, 'Hayatabad Medical Complex');
+  assert.equal((await geo.search('bilal market'))[0].name, 'Bilal Market Hayatabad');
+  assert.equal((await geo.search('kda'))[0].name, 'KDA'); // area beats KDA POIs
 });

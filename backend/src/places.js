@@ -72,6 +72,11 @@ function searchLocalPlaces(q, near, limit = 6) {
   for (const place of LOCAL) {
     let score = scorePlace(place, query, tokens);
     if (!score) continue;
+    // Areas/gates/sectors beat POIs on partial matches; exact name (100) always wins.
+    if (score < 100) {
+      const areaTypes = ['city','town','suburb','neighbourhood','quarter','borough','village','hamlet','locality','gate','sector','phase','road','residential','landmark'];
+      score += areaTypes.includes(place.type) ? 8 : -8;
+    }
     if (cityBoost) score += normalize(place.city) === cityBoost ? 15 : -25;
     if (near) {
       const km = Math.hypot((place.lat - near.lat) * 111, (place.lng - near.lng) * 96);
@@ -82,7 +87,7 @@ function searchLocalPlaces(q, near, limit = 6) {
   scored.sort((a, b) => b.score - a.score || a.place.name.localeCompare(b.place.name));
   return scored.slice(0, limit).map(({ place }) => ({
     name: place.name,
-    address: `${place.name}, ${place.city}, Khyber Pakhtunkhwa, Pakistan`,
+    address: `${place.name}, ${place.city}, Khyber Pakhtunkhwa, Pakistan${place.approx ? ' (approx. area)' : ''}`,
     lat: place.lat,
     lng: place.lng,
   }));
