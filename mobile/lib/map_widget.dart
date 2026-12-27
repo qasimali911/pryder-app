@@ -26,7 +26,7 @@ class MapMarker {
         pin = false;
 }
 
-/// Map (Mapbox Dark tiles when a public token is built in, else OpenStreetMap)
+/// Map (Mapbox light streets tiles when a public token is built in, else OpenStreetMap)
 /// with markers and a route line.
 ///
 /// The camera only moves when [fitKey] changes, so the user can pan and zoom freely

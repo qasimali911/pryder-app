@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ride_app/config.dart';
 import 'package:ride_app/location.dart';
+import 'package:ride_app/main.dart';
 import 'package:ride_app/models.dart';
 import 'package:ride_app/push.dart';
 
@@ -123,13 +125,23 @@ void main() {
     expect(AppConfig.tileAttributionFor(''), contains('OpenStreetMap'));
   });
 
-  test('map tiles use Mapbox Dark when a public token is provided', () {
+  test('map tiles use Mapbox light streets when a public token is provided', () {
     final url = AppConfig.tileUrlFor('pk.test');
-    expect(url, contains('api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/256/{z}/{x}/{y}@2x'));
+    expect(url, contains('api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/{z}/{x}/{y}@2x'));
     expect(url, contains('access_token={accessToken}'));
     expect(url, isNot(contains('pk.test'))); // token travels via additionalOptions
     expect(AppConfig.tileAttributionFor('pk.test'), contains('Mapbox'));
     expect(AppConfig.tileAttributionFor('pk.test'), contains('OpenStreetMap'));
+  });
+
+  testWidgets('app uses the light teal and yellow theme', (tester) async {
+    await tester.pumpWidget(const RideApp());
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme!.brightness, Brightness.light);
+    expect(app.theme!.scaffoldBackgroundColor, const Color(0xFFF2FAF6));
+    expect(app.theme!.colorScheme.primary, const Color(0xFF0E7C66));
+    expect(app.theme!.colorScheme.secondary, const Color(0xFFF5B301));
+    expect(app.theme!.colorScheme.onSurface, const Color(0xFF102A43));
   });
 
   test('push stays off until the Firebase values are provided', () {

@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'screens/driver_home.dart';
 import 'screens/rider_home.dart';
 import 'screens/auth_screens.dart';
 import 'state.dart';
 
-const _brand = Color(0xFF31D6A0);
-const _background = Color(0xFF080F1B);
-const _surface = Color(0xFF111C2C);
-const _surfaceHigh = Color(0xFF18263A);
+// Pryder light theme: friendly for women and men riders/drivers, readable in
+// bright sunlight. White / very light mint surfaces, teal-green primary,
+// warm yellow highlights, dark navy text.
+const _brand = Color(0xFF0E7C66); // teal-green primary
+const _highlight = Color(0xFFF5B301); // warm yellow highlights
+const _background = Color(0xFFF2FAF6); // very light mint
+const _surface = Color(0xFFFFFFFF); // white cards/sheets
+const _ink = Color(0xFF102A43); // dark navy headings
+const _body = Color(0xFF243B53); // navy-slate body text
+const _muted = Color(0xFF486581); // secondary text (sunlight-readable)
+const _border = Color(0xFFA9C6B8); // input / outline border
+const _divider = Color(0xFFD9E8E0);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,14 +32,35 @@ class RideApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = ColorScheme.fromSeed(
       seedColor: _brand,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       surface: _surface,
     ).copyWith(
       primary: _brand,
-      onPrimary: const Color(0xFF062218),
-      secondary: const Color(0xFF75B8FF),
+      onPrimary: Colors.white,
+      primaryContainer: const Color(0xFFCDEEDF),
+      onPrimaryContainer: const Color(0xFF06473A),
+      secondary: _highlight,
+      onSecondary: _ink,
+      secondaryContainer: const Color(0xFFFFEDB3),
+      onSecondaryContainer: const Color(0xFF5C4300),
       surface: _surface,
-      error: const Color(0xFFFF6B78),
+      onSurface: _ink,
+      onSurfaceVariant: _muted,
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: const Color(0xFFEFF8F3),
+      surfaceContainer: const Color(0xFFE3F2EA),
+      surfaceContainerHigh: const Color(0xFFD7EBDF),
+      surfaceContainerHighest: const Color(0xFFC9E2D5),
+      outline: const Color(0xFF7A9B8E),
+      outlineVariant: const Color(0xFFC7DDD3),
+      error: const Color(0xFFB42318),
+      onError: Colors.white,
+      errorContainer: const Color(0xFFFDECEA),
+      onErrorContainer: const Color(0xFF7A271A),
+      inverseSurface: _ink,
+      onInverseSurface: Colors.white,
+      inversePrimary: const Color(0xFF7BD8BE),
+      shadow: const Color(0xFF102A43),
     );
 
     return MaterialApp(
@@ -38,36 +68,47 @@ class RideApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
         colorScheme: scheme,
         scaffoldBackgroundColor: _background,
         canvasColor: _surface,
         cardColor: _surface,
         appBarTheme: const AppBarTheme(
-          backgroundColor: _background,
-          foregroundColor: Color(0xFFF3F7FC),
+          backgroundColor: _surface,
+          foregroundColor: _ink,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
+          scrolledUnderElevation: 0,
           centerTitle: false,
-          titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFFF3F7FC), letterSpacing: -.3),
-          iconTheme: IconThemeData(color: Color(0xFFD8E2EF)),
+          systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.dark,
+            statusBarBrightness: Brightness.light,
+          ),
+          titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: _ink, letterSpacing: -.3),
+          iconTheme: IconThemeData(color: _brand),
         ),
-        dividerTheme: const DividerThemeData(color: Color(0xFF26364B), thickness: 1, space: 20),
+        dividerTheme: const DividerThemeData(color: _divider, thickness: 1, space: 20),
+        iconTheme: const IconThemeData(color: _body),
+        listTileTheme: const ListTileThemeData(iconColor: _brand, textColor: _ink),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: _surfaceHigh,
-          labelStyle: const TextStyle(color: Color(0xFF9BAEC4)),
-          hintStyle: const TextStyle(color: Color(0xFF72849A)),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF30445D))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF30445D))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _brand, width: 1.5)),
+          fillColor: _surface,
+          labelStyle: const TextStyle(color: Color(0xFF334E68)),
+          hintStyle: const TextStyle(color: Color(0xFF627D98)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _brand, width: 1.8)),
+          errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFB42318))),
+          focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFB42318), width: 1.8)),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: _brand,
-            foregroundColor: const Color(0xFF062218),
-            disabledBackgroundColor: const Color(0xFF314355),
-            disabledForegroundColor: const Color(0xFF9BAEC4),
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: const Color(0xFFD9E8E0),
+            disabledForegroundColor: const Color(0xFF627D98),
             textStyle: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: .1),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -75,18 +116,46 @@ class RideApp extends StatelessWidget {
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFFE7EEF7),
-            side: const BorderSide(color: Color(0xFF3B5069)),
+            backgroundColor: _surface,
+            foregroundColor: _brand,
+            side: const BorderSide(color: _brand, width: 1.4),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(foregroundColor: _brand, textStyle: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: _highlight,
+          foregroundColor: _ink,
+        ),
+        chipTheme: const ChipThemeData(
+          backgroundColor: _surface,
+          selectedColor: Color(0xFFFFEDB3),
+          labelStyle: TextStyle(color: _ink, fontWeight: FontWeight.w600),
+          side: BorderSide(color: _border),
+        ),
+        switchTheme: SwitchThemeData(
+          thumbColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? Colors.white : const Color(0xFF627D98)),
+          trackColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? _brand : const Color(0xFFD9E8E0)),
+          trackOutlineColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? _brand : _border),
+        ),
+        progressIndicatorTheme: const ProgressIndicatorThemeData(color: _brand, linearTrackColor: Color(0xFFE3F2EA)),
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: _ink,
+          contentTextStyle: TextStyle(color: Colors.white),
+          actionTextColor: _highlight,
+        ),
         textTheme: const TextTheme(
-          headlineSmall: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.6, color: Color(0xFFF3F7FC)),
-          titleLarge: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xFFF3F7FC)),
-          titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFFEAF1F8)),
-          bodyLarge: TextStyle(fontSize: 15, color: Color(0xFFE0E8F1)),
-          bodyMedium: TextStyle(fontSize: 13, color: Color(0xFFB3C1D1)),
+          displaySmall: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -.6, color: _ink),
+          headlineSmall: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.6, color: _ink),
+          titleLarge: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: _ink),
+          titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink),
+          bodyLarge: TextStyle(fontSize: 15, color: _body),
+          bodyMedium: TextStyle(fontSize: 13, color: _body),
+          bodySmall: TextStyle(fontSize: 12, color: _muted),
+          labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _ink),
         ),
       ),
       // The root listens to the session: logged out -> welcome, rider -> rider UI, driver -> driver UI.

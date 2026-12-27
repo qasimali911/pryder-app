@@ -38,12 +38,12 @@ class AppConfig {
 
   static bool get usesMapboxTiles => _mapboxPublicToken.isNotEmpty;
 
-  /// Mapbox Dark style (matches Pryder's dark UI) via the Static Tiles API,
+  /// Mapbox Streets style (light streets, matches Pryder's light UI) via the Static Tiles API,
   /// rendered by the existing flutter_map TileLayer. The token is passed through
   /// TileLayer additionalOptions, not baked into this template.
   static String tileUrlFor(String mapboxToken) => mapboxToken.isEmpty
       ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-      : 'https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/256/{z}/{x}/{y}@2x?access_token={accessToken}';
+      : 'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/{z}/{x}/{y}@2x?access_token={accessToken}';
 
   static String get tileUrl => tileUrlFor(_mapboxPublicToken);
 

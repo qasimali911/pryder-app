@@ -147,7 +147,7 @@ class _CommissionScreenState extends State<CommissionScreen> {
                   if (d.commission.owed > 0) ..._payForm(d),
                   if (d.payments.isNotEmpty) ...[
                     const SizedBox(height: 22),
-                    const Text('RECENT PAYMENTS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Color(0xFF9BAEC4))),
+                    const Text('RECENT PAYMENTS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Color(0xFF486581))),
                     const SizedBox(height: 8),
                     for (final p in d.payments)
                       Card(child: ListTile(
@@ -164,26 +164,26 @@ class _CommissionScreenState extends State<CommissionScreen> {
 
   Widget _summary(Commission c) {
     final ratio = c.limit == 0 ? 0.0 : (c.owed / c.limit).clamp(0.0, 1.0);
-    final color = c.blocked ? Colors.redAccent : (ratio >= 0.7 ? Colors.orangeAccent : const Color(0xFF31D6A0));
+    final color = c.blocked ? Color(0xFFB42318) : (ratio >= 0.7 ? Color(0xFFB45309) : const Color(0xFF0E7C66));
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: const Color(0xFF111C2C), borderRadius: BorderRadius.circular(20), border: Border.all(color: c.blocked ? Colors.redAccent : const Color(0xFF26384D))),
+      decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(20), border: Border.all(color: c.blocked ? Color(0xFFB42318) : const Color(0xFFD9E8E0))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('YOU OWE PRYDER', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Color(0xFF9BAEC4))),
+        const Text('YOU OWE PRYDER', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Color(0xFF486581))),
         const SizedBox(height: 6),
         Text(pkr(c.owed), style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: color)),
         const SizedBox(height: 10),
-        ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: ratio, minHeight: 8, color: color, backgroundColor: const Color(0xFF26384D))),
+        ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: ratio, minHeight: 8, color: color, backgroundColor: const Color(0xFFD9E8E0))),
         const SizedBox(height: 8),
         Text(
           c.blocked
               ? 'You have reached the ${pkr(c.limit)} limit, so you cannot go online. Pay what you owe to start driving again.'
               : 'PRYDER keeps ${(c.rate * 100).round()}% of every cash fare. When this reaches ${pkr(c.limit)} you cannot go online until you pay it.',
-          style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFFB8C9D6)),
+          style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF334E68)),
         ),
         if (c.pendingReview > 0) ...[
           const SizedBox(height: 8),
-          Text('${pkr(c.pendingReview)} submitted and waiting for PRYDER to verify.', style: const TextStyle(fontSize: 12, color: Color(0xFFFFD36A))),
+          Text('${pkr(c.pendingReview)} submitted and waiting for PRYDER to verify.', style: const TextStyle(fontSize: 12, color: Color(0xFF92580A))),
         ],
       ]),
     );
@@ -192,7 +192,7 @@ class _CommissionScreenState extends State<CommissionScreen> {
   List<Widget> _payForm(CommissionDetails d) {
     final account = _method == 'jazzcash' ? d.jazzcash : d.easypaisa;
     return [
-      const Text('PAY PRYDER', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Color(0xFF9BAEC4))),
+      const Text('PAY PRYDER', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Color(0xFF486581))),
       const SizedBox(height: 8),
       SegmentedButton<String>(
         segments: const [ButtonSegment(value: 'jazzcash', label: Text('JazzCash')), ButtonSegment(value: 'easypaisa', label: Text('Easypaisa'))],
@@ -204,7 +204,7 @@ class _CommissionScreenState extends State<CommissionScreen> {
         account.isEmpty
             ? 'Ask PRYDER support for the account number to send to, then enter the transaction ID below.'
             : 'Send the money to $account${d.accountName.isEmpty ? '' : ' (${d.accountName})'}, then enter the transaction ID below.',
-        style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFFB8C9D6)),
+        style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF334E68)),
       ),
       const SizedBox(height: 12),
       TextField(controller: _amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount paid (PKR)', border: OutlineInputBorder())),
@@ -213,15 +213,15 @@ class _CommissionScreenState extends State<CommissionScreen> {
       const SizedBox(height: 10),
       OutlinedButton.icon(
         onPressed: _sending ? null : _pickProof,
-        icon: Icon(_proof == null ? Icons.upload_file : Icons.check_circle, color: _proof == null ? null : const Color(0xFF31D6A0)),
+        icon: Icon(_proof == null ? Icons.upload_file : Icons.check_circle, color: _proof == null ? null : const Color(0xFF0E7C66)),
         label: Text(_proof == null ? 'Upload proof of transaction (image or PDF)' : 'Proof attached: ${_proofName ?? 'file'} · tap to change'),
       ),
       const SizedBox(height: 4),
-      const Text('Required. A screenshot, photo or PDF receipt of your JazzCash/Easypaisa transfer, up to 2 MB. PRYDER checks it before reducing what you owe.', style: TextStyle(fontSize: 11, color: Color(0xFF9BAEC4))),
+      const Text('Required. A screenshot, photo or PDF receipt of your JazzCash/Easypaisa transfer, up to 2 MB. PRYDER checks it before reducing what you owe.', style: TextStyle(fontSize: 11, color: Color(0xFF486581))),
       const SizedBox(height: 12),
       FilledButton(onPressed: _sending ? null : _submit, child: _sending ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Submit payment')),
       const SizedBox(height: 6),
-      const Text('Your balance drops after PRYDER checks the transfer. You can also pay in cash at the PRYDER office.', style: TextStyle(fontSize: 11, color: Color(0xFF9BAEC4))),
+      const Text('Your balance drops after PRYDER checks the transfer. You can also pay in cash at the PRYDER office.', style: TextStyle(fontSize: 11, color: Color(0xFF486581))),
     ];
   }
 }

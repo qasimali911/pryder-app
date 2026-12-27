@@ -40,7 +40,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final done = r.status == 'completed';
     final vehicle = vehicleById(r.vehicleType);
     return Card(child: ListTile(
-      leading: Icon(vehicle.icon, color: done ? Colors.green.shade700 : Colors.grey),
+      leading: Icon(vehicle.icon, color: done ? Colors.green.shade700 : Color(0xFF627D98)),
       title: Text('${r.pickup.name} → ${r.dropoff.name}'),
       subtitle: Text('${formatDate(r.createdAt)}\n${done ? 'Completed' : 'Cancelled'} · Tap for receipt'),
       isThreeLine: true,
@@ -74,7 +74,7 @@ class RideReceiptScreen extends StatelessWidget {
     return Scaffold(appBar: AppBar(title: const Text('Digital receipt')), body: ListView(padding: const EdgeInsets.all(16), children: [
       Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Center(child: Text('PRYDER', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 2))),
-        const Center(child: Text('DIGITAL RIDE RECEIPT', style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: Colors.grey))),
+        const Center(child: Text('DIGITAL RIDE RECEIPT', style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: Color(0xFF627D98)))),
         const SizedBox(height: 20),
         Center(child: Text(pkr(amount), style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900))),
         Center(child: Chip(label: Text(_status))),
@@ -86,7 +86,7 @@ class RideReceiptScreen extends StatelessWidget {
         _line('Payment status', ride.paymentStatus.replaceAll('_', ' ')),
         if (ride.paymentReference != null && ride.paymentReference!.isNotEmpty) _line('Payment reference', ride.paymentReference!),
         if (ride.cancellationReason != null && ride.cancellationReason!.isNotEmpty) _line('Cancellation reason', ride.cancellationReason!),
-        const Divider(height: 28), const Center(child: Text('Thank you for choosing PRYDER.', style: TextStyle(color: Colors.grey))),
+        const Divider(height: 28), const Center(child: Text('Thank you for choosing PRYDER.', style: TextStyle(color: Color(0xFF627D98)))),
       ]))),
       const SizedBox(height: 12),
       FilledButton.icon(onPressed: () async { await Clipboard.setData(ClipboardData(text: _receiptText)); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Receipt copied to clipboard.'))); }, icon: const Icon(Icons.copy_rounded), label: const Text('Copy receipt')),
@@ -94,7 +94,7 @@ class RideReceiptScreen extends StatelessWidget {
   }
 
   Widget _line(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    SizedBox(width: 118, child: Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12))),
+    SizedBox(width: 118, child: Text(label, style: const TextStyle(color: Color(0xFF627D98), fontSize: 12))),
     Expanded(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),
   ]));
 }
