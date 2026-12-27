@@ -289,6 +289,7 @@ class Ride {
   final DateTime? cancelledAt;
   final List<LatLng> route; // road route from pickup to drop-off
   final int? etaMin; // rider's view: minutes until the driver reaches the pickup / drop-off
+  final String? routeCongestion;
   final bool locationShareActive; // rider's view: trusted-contact location sharing is active
 
   const Ride({
@@ -321,6 +322,7 @@ class Ride {
     this.cancelledAt,
     this.route = const [],
     this.etaMin,
+    this.routeCongestion,
     this.locationShareActive = false,
   }) : baseFare = baseFare ?? fare;
 
@@ -356,6 +358,7 @@ class Ride {
         cancelledAt: j['cancelledAt'] is String ? DateTime.tryParse(j['cancelledAt'] as String)?.toLocal() : null,
         route: _parseRoute(j['route']),
         etaMin: (j['etaMin'] as num?)?.toInt(),
+        routeCongestion: j['routeCongestion'] as String?,
         locationShareActive: j['locationShareActive'] == true,
       );
 }
@@ -413,7 +416,8 @@ class Quote {
   final double distanceKm;
   final Map<String, FareOption> options;
   final List<LatLng> route;
-  const Quote(this.distanceKm, this.options, {this.route = const []});
+  final String? congestion;
+  const Quote(this.distanceKm, this.options, {this.route = const [], this.congestion});
 
   factory Quote.fromJson(Map<String, dynamic> j) {
     final raw = j['options'] as Map<String, dynamic>;
@@ -424,6 +428,7 @@ class Quote {
         return MapEntry(k, FareOption((m['fare'] as num).toInt(), (m['durationMin'] as num).toInt()));
       }),
       route: _parseRoute(j['route']),
+      congestion: j['congestion'] as String?,
     );
   }
 }

@@ -556,9 +556,29 @@ class _DriverHomeState extends State<DriverHome> {
     } else if (here != null) {
       fit.add(here);
     }
-    if (here != null) markers.add(MapMarker(here, vehicle.icon, vehicleColor(vehicle.id)));
+    if (here != null) {
+      final target = ride == null ? null : (ride.status == 'started' ? ride.dropoff.latLng : ride.pickup.latLng);
+      markers.add(MapMarker.driver(here, vehicleColor(vehicle.id),
+          bearing: target == null ? 0 : bearingDegrees(here, target)));
+    }
 
-    return RideMap(markers: markers, route: route, fitPoints: fit, fitKey: key, height: 220);
+    // Demand heat from live requests + waiting areas (placeholder until
+    // real surge pricing exists; circles only, no fare change).
+    final zones = <MapZone>[
+      if (ride == null) ...[peshawarAirportZone, kohatWaitingZone],
+      for (final r in _requests)
+        MapZone(r.pickup.latLng, radiusMeters: 500, color: Colors.deepOrange, label: 'Demand'),
+    ];
+    return RideMap(
+      markers: markers,
+      route: route,
+      fitPoints: fit,
+      fitKey: key,
+      height: 220,
+      zones: zones,
+      congestion: ride?.routeCongestion,
+      etaLabel: ride == null ? null : '${ride.durationMin} min trip',
+    );
   }
 
   Widget _header(AppUser user, bool hasRide) {

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ride_app/config.dart';
 import 'package:ride_app/location.dart';
+import 'package:ride_app/map_live.dart';
 import 'package:ride_app/main.dart';
 import 'package:ride_app/models.dart';
 import 'package:ride_app/push.dart';
@@ -162,6 +163,15 @@ void main() {
     expect(AppConfig.tileUrlFor('pk.test', dark: true), contains('mapbox/dark-v11/tiles'));
     expect(AppConfig.tileUrlFor('pk.test'), contains('mapbox/streets-v12/tiles'));
     expect(AppConfig.tileUrlFor('', dark: true), 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+  });
+
+  test('congestion colours and driver bearing', () {
+    expect(congestionColor('heavy', Colors.teal), const Color(0xFFE65100));
+    expect(congestionColor('low', Colors.teal), const Color(0xFF2E7D32));
+    expect(congestionColor('unknown', Colors.teal), Colors.teal);
+    expect(bearingDegrees(const LatLng(34, 71), const LatLng(35, 71)), closeTo(0, 1));
+    expect(bearingDegrees(const LatLng(34, 71), const LatLng(34, 72)), closeTo(90, 2));
+    expect(peshawarAirportZone.label, contains('Peshawar Airport'));
   });
 
   test('push stays off until the Firebase values are provided', () {

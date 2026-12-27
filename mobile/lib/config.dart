@@ -38,6 +38,13 @@ class AppConfig {
 
   static bool get usesMapboxTiles => _mapboxPublicToken.isNotEmpty;
 
+  /// Public token for the native Mapbox SDK (same dart-define, never committed).
+  static String get mapboxPublicToken => _mapboxPublicToken;
+
+  /// Native SDK style matching auto light/dark theme.
+  static String mapboxStyleUri({bool dark = false}) =>
+      dark ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12';
+
   /// Mapbox style matching the app theme — Streets (light) by day, Dark at
   /// night — via the Static Tiles API, rendered by the existing flutter_map
   /// TileLayer. The token is passed through TileLayer additionalOptions, not
