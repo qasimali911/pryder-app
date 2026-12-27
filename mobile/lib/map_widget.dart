@@ -26,7 +26,8 @@ class MapMarker {
         pin = false;
 }
 
-/// OpenStreetMap map with markers and a route line.
+/// Map (Mapbox Dark tiles when a public token is built in, else OpenStreetMap)
+/// with markers and a route line.
 ///
 /// The camera only moves when [fitKey] changes, so the user can pan and zoom freely
 /// while live markers (like a moving driver) update.
@@ -117,6 +118,7 @@ class _RideMapState extends State<RideMap> {
           children: [
             TileLayer(
               urlTemplate: AppConfig.tileUrl,
+              additionalOptions: AppConfig.tileAdditionalOptions,
               userAgentPackageName: AppConfig.tileUserAgent,
             ),
             if (widget.route.length >= 2)
@@ -135,15 +137,15 @@ class _RideMapState extends State<RideMap> {
                   ),
               ],
             ),
-            // OpenStreetMap's licence requires this credit, so it stays. The "flutter_map" label is not required.
+            // Tile provider attribution is required (Mapbox and/or OpenStreetMap), so it stays.
             Align(
               alignment: Alignment.bottomRight,
               child: GestureDetector(
-                onTap: () => launchUrl(Uri.parse('https://www.openstreetmap.org/copyright'), mode: LaunchMode.externalApplication),
+                onTap: () => launchUrl(Uri.parse(AppConfig.tileAttributionUrl), mode: LaunchMode.externalApplication),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: const BoxDecoration(color: Color(0xB3FFFFFF), borderRadius: BorderRadius.only(topLeft: Radius.circular(6))),
-                  child: const Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 10, color: Color(0xFF1A2A3A))),
+                  child: Text(AppConfig.tileAttribution, style: const TextStyle(fontSize: 10, color: Color(0xFF1A2A3A))),
                 ),
               ),
             ),

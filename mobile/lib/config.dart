@@ -30,8 +30,33 @@ class AppConfig {
   /// Identifies this app to OpenStreetMap's tile servers (required by their usage policy).
   static const String tileUserAgent = 'com.pryder.app';
 
-  /// OpenStreetMap's public tiles are fine for development and small pilots only.
-  /// For a real launch use a paid tile provider (MapTiler, Stadia, Mapbox, Geoapify...)
-  /// and replace this URL template.
-  static const String tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  /// Mapbox public token (pk.…), supplied at build time, never committed:
+  /// flutter build apk --release --dart-define=MAPBOX_PUBLIC_TOKEN=pk.YOUR_TOKEN
+  /// Use a public token restricted in the Mapbox dashboard; never a secret (sk.…) token.
+  /// Without it the app falls back to OpenStreetMap tiles, so dev builds still work.
+  static const String _mapboxPublicToken = String.fromEnvironment('MAPBOX_PUBLIC_TOKEN');
+
+  static bool get usesMapboxTiles => _mapboxPublicToken.isNotEmpty;
+
+  /// Mapbox Dark style (matches Pryder's dark UI) via the Static Tiles API,
+  /// rendered by the existing flutter_map TileLayer. The token is passed through
+  /// TileLayer additionalOptions, not baked into this template.
+  static String tileUrlFor(String mapboxToken) => mapboxToken.isEmpty
+      ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+      : 'https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/256/{z}/{x}/{y}@2x?access_token={accessToken}';
+
+  static String get tileUrl => tileUrlFor(_mapboxPublicToken);
+
+  static Map<String, String> get tileAdditionalOptions =>
+      usesMapboxTiles ? {'accessToken': _mapboxPublicToken} : const {};
+
+  /// Attribution required by the tile provider in use.
+  static String tileAttributionFor(String mapboxToken) =>
+      mapboxToken.isEmpty ? '© OpenStreetMap contributors' : '© Mapbox © OpenStreetMap contributors';
+
+  static String get tileAttribution => tileAttributionFor(_mapboxPublicToken);
+
+  static String get tileAttributionUrl => usesMapboxTiles
+      ? 'https://www.mapbox.com/about/maps/'
+      : 'https://www.openstreetmap.org/copyright';
 }

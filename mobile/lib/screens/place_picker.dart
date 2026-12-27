@@ -340,9 +340,10 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                   children: [
                     TileLayer(
                       urlTemplate: AppConfig.tileUrl,
+                      additionalOptions: AppConfig.tileAdditionalOptions,
                       userAgentPackageName: AppConfig.tileUserAgent,
                     ),
-                    const SimpleAttributionWidget(source: Text('OpenStreetMap contributors')),
+                    SimpleAttributionWidget(source: Text(AppConfig.tileAttribution)),
                   ],
                 ),
                 // The pin's tip sits exactly on the map centre.
