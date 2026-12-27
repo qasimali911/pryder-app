@@ -6,10 +6,16 @@ const { haversineKm, ROAD_FACTOR } = require('./fare');
 /**
  * Map services behind one small interface: search(q, near), reverse(lat, lng), route(a, b).
  *
- * Default provider: OpenStreetMap's public Nominatim (search / reverse) and OSRM demo server (routes).
- * Both are free and need no API key, but their usage policies forbid heavy traffic.
- * Fine for development and a small pilot. Before real launch, point NOMINATIM_URL / OSRM_URL at a paid
- * or self-hosted service (LocationIQ, Geoapify, MapTiler, Stadia, your own server...).
+ * Provider order:
+ *  1. Mapbox (Geocoding v6 + Directions v5) when MAPBOX_TOKEN is set in the backend environment.
+ *     The token is read from the environment only and is never logged.
+ *  2. OpenStreetMap's public Nominatim (search / reverse) and OSRM demo server (routes) when
+ *     MAPBOX_TOKEN is unset, or if a Mapbox call fails. Both are free and need no API key, but
+ *     their usage policies forbid heavy traffic.
+ *  3. Offline landmarks / straight-line routes if every service is down.
+ *
+ * Mapbox temporary-geocoding results are not cached (Mapbox terms: temporary results may be
+ * shown to the user but not stored); routes keep the existing short in-memory cache.
  *
  * Every lookup falls back to an offline answer if the service is down, so booking never breaks.
  */
@@ -97,6 +103,8 @@ function createGeo(options = {}) {
   if (process.env.GEO_PROVIDER === 'offline') return offlineGeo;
 
   const fetchImpl = options.fetch || globalThis.fetch;
+  const mapboxToken = options.mapboxToken ?? process.env.MAPBOX_TOKEN ?? '';
+  const mapbox = (options.mapboxUrl || process.env.MAPBOX_URL || 'https://api.mapbox.com').replace(/\/$/, '');
   const nominatim = (options.nominatimUrl || process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org').replace(/\/$/, '');
   const osrm = (options.osrmUrl || process.env.OSRM_URL || 'https://router.project-osrm.org').replace(/\/$/, '');
   // Nominatim's policy requires a User-Agent that identifies your app. Put your contact email in it.
@@ -140,11 +148,84 @@ function createGeo(options = {}) {
     return Number.isFinite(p.lat) && Number.isFinite(p.lng) && p.lat >= A.minLat && p.lat <= A.maxLat && p.lng >= A.minLng && p.lng <= A.maxLng;
   };
 
+  // ---- Mapbox (only used when MAPBOX_TOKEN is set) ----
+
+  function mapboxPlace(feature) {
+    const props = feature.properties || {};
+    const coords = props.coordinates || {};
+    const geometry = (feature.geometry && feature.geometry.coordinates) || [];
+    const lng = Number(coords.longitude ?? geometry[0]);
+    const lat = Number(coords.latitude ?? geometry[1]);
+    const address = String(props.full_address || props.place_formatted || props.name || '');
+    return {
+      name: String(props.name || address.split(',')[0] || 'Pinned location').trim(),
+      address,
+      lat,
+      lng,
+    };
+  }
+
+  async function mapboxSearch(q, near) {
+    const params = new URLSearchParams({
+      q,
+      country: 'pk',
+      limit: '6',
+      language: 'en',
+      access_token: mapboxToken,
+    });
+    if (near) params.set('proximity', `${near.lng},${near.lat}`); // bias, not a limit
+    const data = await fetchJson(`${mapbox}/search/geocode/v6/forward?${params}`);
+    return (data.features || []).map(mapboxPlace).filter(inArea);
+  }
+
+  async function mapboxReverse(lat, lng) {
+    const params = new URLSearchParams({
+      longitude: String(lng),
+      latitude: String(lat),
+      limit: '1',
+      language: 'en',
+      access_token: mapboxToken,
+    });
+    const data = await fetchJson(`${mapbox}/search/geocode/v6/reverse?${params}`);
+    const feature = data.features && data.features[0];
+    if (!feature) return pinned(lat, lng);
+    return { ...mapboxPlace(feature), lat, lng }; // keep the exact pin position
+  }
+
+  async function mapboxRoute(a, b) {
+    const params = new URLSearchParams({
+      geometries: 'geojson',
+      overview: 'simplified',
+      access_token: mapboxToken,
+    });
+    const data = await fetchJson(
+      `${mapbox}/directions/v5/mapbox/driving/${a.lng},${a.lat};${b.lng},${b.lat}?${params}`
+    );
+    const r = data.routes && data.routes[0];
+    if (data.code !== 'Ok' || !r) throw new Error(`no route (${data.code})`);
+    return {
+      distanceKm: round1(r.distance / 1000),
+      durationMin: Math.max(1, Math.round(r.duration / 60)),
+      points: decimate(
+        r.geometry.coordinates.map(([lng, lat]) => [roundCoord(lat), roundCoord(lng)]),
+        cfg.ROUTE_MAX_POINTS
+      ),
+      approximate: false,
+    };
+  }
+
   return {
     async search(q, near) {
       const key = `s|${q.toLowerCase()}|${near ? `${near.lat.toFixed(1)},${near.lng.toFixed(1)}` : ''}`;
       const cached = cache.get(key);
       if (cached) return cached;
+      if (mapboxToken) {
+        try {
+          return await mapboxSearch(q, near); // not cached: Mapbox temporary-geocoding terms
+        } catch (err) {
+          console.warn(`mapbox search failed (${err.message}); falling back to Nominatim`);
+        }
+      }
       const params = new URLSearchParams({ q, format: 'jsonv2', limit: '6', countrycodes: 'pk' });
       if (near) {
         // A bias, not a limit: results near the rider are ranked first.
@@ -172,6 +253,13 @@ function createGeo(options = {}) {
       const key = `r|${lat.toFixed(4)}|${lng.toFixed(4)}`;
       const cached = cache.get(key);
       if (cached) return { ...cached, lat, lng };
+      if (mapboxToken) {
+        try {
+          return await mapboxReverse(lat, lng); // not cached: Mapbox temporary-geocoding terms
+        } catch (err) {
+          console.warn(`mapbox reverse failed (${err.message}); falling back to Nominatim`);
+        }
+      }
       try {
         const params = new URLSearchParams({ format: 'jsonv2', zoom: '18', lat: String(lat), lon: String(lng) });
         const data = await throttled(() => fetchJson(`${nominatim}/reverse?${params}`));
@@ -196,6 +284,15 @@ function createGeo(options = {}) {
       const key = `d|${a.lat.toFixed(4)},${a.lng.toFixed(4)}|${b.lat.toFixed(4)},${b.lng.toFixed(4)}`;
       const cached = cache.get(key);
       if (cached) return cached;
+      if (mapboxToken) {
+        try {
+          const result = await mapboxRoute(a, b);
+          cache.set(key, result);
+          return result;
+        } catch (err) {
+          console.warn(`mapbox routing failed (${err.message}); falling back to OSRM`);
+        }
+      }
       try {
         const url = `${osrm}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=simplified&geometries=geojson`;
         const data = await fetchJson(url);

@@ -64,8 +64,8 @@ If a map service is down, the backend falls back to the built-in landmark list a
 
 **Important before launch.** OpenStreetMap's public servers (tiles, Nominatim, OSRM demo) are free but their usage policies don't allow a commercial app with real traffic. Use them for development and a small pilot. For launch, switch to a paid or self-hosted provider:
 - Tiles: change `AppConfig.tileUrl` in `mobile/lib/config.dart`.
-- Search and reverse lookup: set `NOMINATIM_URL` (any Nominatim-compatible API, e.g. LocationIQ or Geoapify).
-- Routing: set `OSRM_URL` (any OSRM-compatible server).
+- Search, reverse lookup and routing: set `MAPBOX_TOKEN` in the backend environment (Render) to switch to Mapbox Geocoding + Directions; no app update needed. If the token is unset or a Mapbox call fails, the backend falls back to Nominatim/OSRM, then offline places.
+- Or point `NOMINATIM_URL` / `OSRM_URL` at a paid or self-hosted Nominatim/OSRM-compatible service.
 - Set `GEO_USER_AGENT` to something that includes your contact email (Nominatim requires it).
 - Set `GEO_PROVIDER=offline` to run without any internet map services (tests use this).
 

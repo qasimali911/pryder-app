@@ -216,3 +216,85 @@ test('adapter: searches are spaced out to respect the 1 request/second policy', 
   assert.ok(Date.now() - t0 >= 220, `took only ${Date.now() - t0} ms`);
   assert.equal(f.calls.length, 3);
 });
+
+// ---------- the Mapbox adapter (mocked fetch, no network, fake token) ----------
+
+const MAPBOX_FEATURE = {
+  properties: {
+    name: 'Saddar Bazaar',
+    full_address: 'Saddar Bazaar, Peshawar, Khyber Pakhtunkhwa, Pakistan',
+    coordinates: { longitude: 71.5785, latitude: 33.9968 },
+  },
+  geometry: { coordinates: [71.5785, 33.9968] },
+};
+
+test('mapbox: search uses Geocoding v6, Pakistan + proximity bias, filters outside area', async () => {
+  const f = fakeFetch(() => ({
+    json: {
+      features: [
+        MAPBOX_FEATURE,
+        { properties: { name: 'London', full_address: 'London, UK', coordinates: { longitude: -0.12, latitude: 51.5 } }, geometry: { coordinates: [-0.12, 51.5] } },
+      ],
+    },
+  }));
+  const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: 'pk.test-token' });
+  const res = await geo.search('saddar', { lat: 34.0, lng: 71.57 });
+  assert.deepEqual(res.map((r) => r.name), ['Saddar Bazaar']);
+  assert.equal(res[0].lat, 33.9968);
+  assert.equal(res[0].lng, 71.5785);
+  assert.match(f.calls[0].url, /api\.mapbox\.com\/search\/geocode\/v6\/forward/);
+  assert.match(f.calls[0].url, /country=pk/);
+  assert.match(f.calls[0].url, /proximity=71\.57%2C34/);
+  assert.match(f.calls[0].url, /access_token=pk\.test-token/);
+  await geo.search('saddar', { lat: 34.0, lng: 71.57 });
+  assert.equal(f.calls.length, 2); // Mapbox geocode results are not cached (temporary terms)
+});
+
+test('mapbox: reverse keeps the exact pin position; no feature means pinned', async () => {
+  const f = fakeFetch(() => ({ json: { features: [MAPBOX_FEATURE] } }));
+  const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: 'pk.test-token' });
+  const place = await geo.reverse(33.996, 71.578);
+  assert.equal(place.name, 'Saddar Bazaar');
+  assert.equal(place.lat, 33.996);
+  assert.equal(place.lng, 71.578);
+  assert.match(f.calls[0].url, /search\/geocode\/v6\/reverse/);
+  assert.match(f.calls[0].url, /longitude=71\.578/);
+  assert.match(f.calls[0].url, /latitude=33\.996/);
+
+  const none = await createGeo({
+    fetch: fakeFetch(() => ({ json: { features: [] } })),
+    minGapMs: 0,
+    mapboxToken: 'pk.test-token',
+  }).reverse(33.996, 71.578);
+  assert.equal(none.name, 'Pinned location');
+});
+
+test('mapbox: route uses Directions v5 and converts geojson to [lat, lng]', async () => {
+  const coords = Array.from({ length: 1000 }, (_, i) => [71.57 + i * 0.0001, 34.0 + i * 0.0001]);
+  const f = fakeFetch(() => ({ json: { code: 'Ok', routes: [{ distance: 6123, duration: 905, geometry: { coordinates: coords } }] } }));
+  const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: 'pk.test-token' });
+  const r = await geo.route({ lat: 34.0, lng: 71.57 }, { lat: 34.05, lng: 71.62 });
+  assert.equal(r.distanceKm, 6.1);
+  assert.equal(r.durationMin, 15);
+  assert.equal(r.approximate, false);
+  assert.equal(r.points.length, 300);
+  assert.deepEqual(r.points[0], [34.0, 71.57]);
+  assert.match(f.calls[0].url, /directions\/v5\/mapbox\/driving\/71\.57,34;71\.62,34\.05/);
+});
+
+test('mapbox: failure falls back to Nominatim/OSRM; no token never calls Mapbox', async () => {
+  const f = fakeFetch((url) => {
+    if (url.includes('api.mapbox.com')) return { ok: false, status: 401, json: {} };
+    if (url.includes('/search?')) return { json: [{ name: 'Real', display_name: 'Real, Pakistan', lat: '24.9', lon: '67.0' }] };
+    return { json: { code: 'Ok', routes: [{ distance: 5000, duration: 600, geometry: { coordinates: [[67.0, 24.85], [67.03, 24.81]] } }] } };
+  });
+  const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: 'pk.bad-token' });
+  assert.equal((await geo.search('real'))[0].name, 'Real');
+  assert.equal((await geo.route(SADDAR, CLIFTON)).distanceKm, 5);
+  assert.ok(f.calls.some((c) => c.url.includes('nominatim')));
+  assert.ok(f.calls.some((c) => c.url.includes('project-osrm')));
+
+  const noToken = fakeFetch(() => ({ json: [] }));
+  await createGeo({ fetch: noToken, minGapMs: 0, mapboxToken: '' }).search('clifton');
+  assert.ok(noToken.calls.every((c) => !c.url.includes('mapbox')));
+});
