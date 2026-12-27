@@ -3,7 +3,13 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'config.dart';
+import 'map_live.dart';
+import 'map_sdk_stub.dart' if (dart.library.io) 'map_sdk_native.dart';
+
+export 'map_live.dart';
 
 /// Pakistan's centre, used when nothing better is known.
 const pakistanCenter = LatLng(30.3753, 69.3451);
@@ -17,13 +23,24 @@ class MapMarker {
   /// A pin has its tip on the point. Anything else is centred on it (vehicles, dots).
   final bool pin;
 
-  const MapMarker(this.point, this.icon, this.color, {this.pin = false});
+  /// Moving-driver arrow (rotated by [bearing] degrees, 0 = north).
+  final bool arrow;
+  final double bearing;
+
+  const MapMarker(this.point, this.icon, this.color, {this.pin = false, this.arrow = false, this.bearing = 0});
+
+  const MapMarker.driver(this.point, this.color, {this.bearing = 0})
+      : icon = Icons.navigation,
+        pin = false,
+        arrow = true;
 
   /// A blue dot for "you are here".
   const MapMarker.me(this.point)
       : icon = Icons.circle,
         color = const Color(0xFF1A73E8),
-        pin = false;
+        pin = false,
+        arrow = false,
+        bearing = 0;
 }
 
 /// Map (Mapbox light streets tiles when a public token is built in, else OpenStreetMap)
@@ -41,6 +58,15 @@ class RideMap extends StatefulWidget {
   final double height;
   final double singlePointZoom;
 
+  /// Demand / waiting-area circles.
+  final List<MapZone> zones;
+
+  /// Backend traffic level for the route line colour.
+  final String? congestion;
+
+  /// ETA badge shown over the map, e.g. "4 min".
+  final String? etaLabel;
+
   const RideMap({
     super.key,
     this.markers = const [],
@@ -49,6 +75,9 @@ class RideMap extends StatefulWidget {
     this.fitKey = '',
     this.height = 240,
     this.singlePointZoom = 15,
+    this.zones = const [],
+    this.congestion,
+    this.etaLabel,
   });
 
   @override
@@ -96,11 +125,31 @@ class _RideMapState extends State<RideMap> {
     final start = widget.fitPoints.isNotEmpty ? widget.fitPoints.first : null;
     final primary = Theme.of(context).colorScheme.primary;
 
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final routeColor = congestionColor(widget.congestion, primary);
+    // Native Mapbox SDK on Android/iOS when a token is built in;
+    // flutter_map (Mapbox tiles / OpenStreetMap) everywhere else.
+    final useSdk = !kIsWeb && AppConfig.usesMapboxTiles;
     return SizedBox(
       height: widget.height,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: FlutterMap(
+        child: Stack(children: [
+          if (useSdk)
+            Positioned.fill(
+              child: SdkRideMap(
+                markers: widget.markers,
+                route: widget.route,
+                routeColor: routeColor,
+                zones: widget.zones,
+                fitPoints: widget.fitPoints,
+                fitKey: widget.fitKey,
+                singlePointZoom: widget.singlePointZoom,
+                dark: dark,
+              ),
+            )
+          else
+            FlutterMap(
           mapController: _controller,
           options: MapOptions(
             initialCenter: start ?? pakistanCenter,
@@ -121,9 +170,21 @@ class _RideMapState extends State<RideMap> {
               additionalOptions: AppConfig.tileAdditionalOptions,
               userAgentPackageName: AppConfig.tileUserAgent,
             ),
+            if (widget.zones.isNotEmpty)
+              CircleLayer(circles: [
+                for (final z in widget.zones)
+                  CircleMarker(
+                    point: z.point,
+                    radius: z.radiusMeters,
+                    useRadiusInMeter: true,
+                    color: z.color.withValues(alpha: .3),
+                    borderColor: z.color,
+                    borderStrokeWidth: 1.5,
+                  ),
+              ]),
             if (widget.route.length >= 2)
               PolylineLayer(
-                polylines: [Polyline(points: widget.route, strokeWidth: 5, color: primary)],
+                polylines: [Polyline(points: widget.route, strokeWidth: 5, color: routeColor)],
               ),
             MarkerLayer(
               markers: [
@@ -150,12 +211,46 @@ class _RideMapState extends State<RideMap> {
               ),
             ),
           ],
-        ),
+            ),
+          if (widget.etaLabel != null)
+            Positioned(
+              left: 12,
+              top: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary,
+                  borderRadius: BorderRadius.circular(999),
+                  boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6)],
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.schedule, size: 16, color: Theme.of(context).colorScheme.onPrimary),
+                  const SizedBox(width: 5),
+                  Text(widget.etaLabel!,
+                      style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onPrimary)),
+                ]),
+              ),
+            ),
+        ]),
       ),
     );
   }
 
   Widget _markerIcon(MapMarker m) {
+    if (m.arrow) {
+      return Transform.rotate(
+        angle: m.bearing * 3.141592653589793 / 180,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.black,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 3),
+            boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 5)],
+          ),
+          child: const Icon(Icons.navigation, color: Colors.white, size: 20),
+        ),
+      );
+    }
     if (m.pin) return Icon(m.icon, color: m.color, size: 44);
     if (m.icon == Icons.circle) {
       // the "you are here" dot

@@ -524,6 +524,9 @@ class _RiderHomeState extends State<RiderHome> {
       route: dropoff != null ? (_quote?.route ?? const []) : const [],
       fitPoints: fit,
       fitKey: '${pickup?.lat},${pickup?.lng},${dropoff?.lat},${dropoff?.lng},${_me != null}',
+      zones: const [peshawarAirportZone, kohatWaitingZone],
+      congestion: _quote?.congestion,
+      etaLabel: _quote == null ? null : '${_quote!.options.values.first.durationMin} min',
     );
   }
 
@@ -742,13 +745,17 @@ class _RiderHomeState extends State<RiderHome> {
     final markers = <MapMarker>[
       MapMarker(ride.pickup.latLng, Icons.location_on, Colors.green.shade700, pin: true),
       MapMarker(ride.dropoff.latLng, Icons.location_on, Colors.red.shade700, pin: true),
-      if (driverPos != null) MapMarker(driverPos, vehicleById(ride.vehicleType).icon, vehicleColor(ride.vehicleType)),
+      if (driverPos != null)
+        MapMarker.driver(driverPos, vehicleColor(ride.vehicleType),
+            bearing: bearingDegrees(driverPos, ride.status == 'started' ? ride.dropoff.latLng : ride.pickup.latLng)),
     ];
     return RideMap(
       markers: markers,
       route: ride.route,
       fitPoints: [ride.pickup.latLng, ride.dropoff.latLng, if (driverPos != null) driverPos],
       fitKey: '${ride.id}-${ride.status}-${driverPos != null}',
+      congestion: ride.routeCongestion,
+      etaLabel: ride.etaMin == null ? null : '${ride.etaMin} min away',
     );
   }
 

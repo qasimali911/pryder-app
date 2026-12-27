@@ -766,7 +766,7 @@ async function expireStaleRequests() {
   route('POST', '/api/fare/estimate', { auth: true }, async ({ user, body }) => {
     geoLimit(user);
     const { plan, q } = await planTrip(body);
-    return { distanceKm: q.distanceKm, options: q.options, route: plan.points, approximate: plan.approximate };
+    return { distanceKm: q.distanceKm, options: q.options, route: plan.points, approximate: plan.approximate, congestion: plan.congestion || 'unknown' };
   });
 
   // ---------- auth ----------
@@ -1757,6 +1757,7 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
       distanceKm: q.distanceKm,
       durationMin: q.options[body.vehicleType].durationMin,
       route: plan.points,
+      routeCongestion: plan.congestion || 'unknown',
       routeApproximate: plan.approximate,
       fare: q.options[serviceTier === 'vip' ? 'car_vip' : serviceTier === 'ac' ? 'car_ac' : body.vehicleType].fare,
       baseFare: q.options[serviceTier === 'vip' ? 'car_vip' : serviceTier === 'ac' ? 'car_ac' : body.vehicleType].fare,

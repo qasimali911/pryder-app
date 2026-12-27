@@ -280,7 +280,7 @@ test('mapbox: route uses Directions v5 and converts geojson to [lat, lng]', asyn
   assert.equal(r.approximate, false);
   assert.equal(r.points.length, 300);
   assert.deepEqual(r.points[0], [34.0, 71.57]);
-  assert.match(f.calls[0].url, /directions\/v5\/mapbox\/driving\/71\.57,34;71\.62,34\.05/);
+  assert.match(f.calls[0].url, /directions\/v5\/mapbox\/driving-traffic\/71\.57,34;71\.62,34\.05/);
 });
 
 test('routing: shortest alternative wins over the fastest first route (Mapbox + OSRM)', async () => {
@@ -437,4 +437,17 @@ test('built-in places: POI landmarks included, exact small area still first', as
   assert.equal((await geo.search('hayatabad medical complex'))[0].name, 'Hayatabad Medical Complex');
   assert.equal((await geo.search('bilal market'))[0].name, 'Bilal Market Hayatabad');
   assert.equal((await geo.search('kda'))[0].name, 'KDA'); // area beats KDA POIs
+});
+
+test('routing: congestion annotation colours the route', async () => {
+  const routes = [{
+    distance: 5000, duration: 900,
+    geometry: { coordinates: [[71.57, 34.0], [71.62, 34.05]] },
+    legs: [{ annotation: { congestion: ['low', 'heavy', 'heavy', 'moderate'] } }],
+  }];
+  const f = fakeFetch(() => ({ json: { code: 'Ok', routes } }));
+  const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: 'pk.test-token' });
+  const r = await geo.route({ lat: 34.0, lng: 71.57 }, { lat: 34.05, lng: 71.62 });
+  assert.equal(r.congestion, 'heavy');
+  assert.match(f.calls[0].url, /annotations=congestion/);
 });

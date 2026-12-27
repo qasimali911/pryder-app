@@ -48,6 +48,7 @@ function straightRoute(a, b) {
       [b.lat, b.lng],
     ],
     approximate: true,
+    congestion: 'unknown',
   };
 }
 
@@ -66,8 +67,22 @@ function shortestRoute(routes) {
   );
 }
 
+function congestionLevel(r) {
+  const values = (r.legs || []).flatMap((l) => l.annotation?.congestion || []);
+  if (!values.length) return 'unknown';
+  const rank = { unknown: 0, low: 1, moderate: 2, heavy: 3, severe: 4 };
+  const worst = values.reduce((a, v) => (rank[v] > rank[a] ? v : a), 'unknown');
+  // Only colour the route when a meaningful share is congested.
+  const bad = values.filter((v) => rank[v] >= 3).length / values.length;
+  const mid = values.filter((v) => rank[v] === 2).length / values.length;
+  if (bad >= 0.15) return worst;
+  if (mid >= 0.25) return 'moderate';
+  return values.some((v) => v === 'low') ? 'low' : 'unknown';
+}
+
 function roadRoute(r) {
   return {
+    congestion: congestionLevel(r),
     distanceKm: round1(r.distance / 1000),
     durationMin: Math.max(1, Math.round((r.duration || 0) / 60)),
     points: decimate(
@@ -258,11 +273,12 @@ function createGeo(options = {}) {
       alternatives: 'true', // provider returns fastest first; we choose shortest below
       geometries: 'geojson',
       overview: 'full', // accurate road line, decimated to ROUTE_MAX_POINTS after
+      annotations: 'congestion', // traffic colour for the route line
       access_token: mapboxToken,
     });
     if (routing.excludeMotorway) params.set('exclude', 'motorway');
     const data = await fetchJson(
-      `${mapbox}/directions/v5/mapbox/driving/${a.lng},${a.lat};${b.lng},${b.lat}?${params}`
+      `${mapbox}/directions/v5/mapbox/driving-traffic/${a.lng},${a.lat};${b.lng},${b.lat}?${params}`
     );
     const r = data.code === 'Ok' ? shortestRoute(data.routes) : null;
     if (!r) throw new Error(`no route (${data.code})`);
