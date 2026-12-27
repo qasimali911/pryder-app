@@ -472,7 +472,7 @@ class _RiderHomeState extends State<RiderHome> {
           const SizedBox(width: 10),
           const Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('PRYDER', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-            Text('RIDER SPACE', style: TextStyle(fontSize: 9, color: Color(0xFF8FA3B9), letterSpacing: 1.6, fontWeight: FontWeight.w700)),
+            Text('RIDER SPACE', style: TextStyle(fontSize: 9, color: Color(0xFF486581), letterSpacing: 1.6, fontWeight: FontWeight.w700)),
           ]),
         ]),
         actions: [
@@ -572,13 +572,13 @@ class _RiderHomeState extends State<RiderHome> {
             ]),
             if (slot == 'home') const Divider(height: 8),
           ],
-          const Text('Circle = pickup · Flag = destination · Bookmark = save a selected location.', style: TextStyle(color: Colors.grey, fontSize: 11)),
+          const Text('Circle = pickup · Flag = destination · Bookmark = save a selected location.', style: TextStyle(color: Color(0xFF627D98), fontSize: 11)),
         ]))),
         if (_quoting) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: LinearProgressIndicator()),
         if (quote != null) ...[
           const SizedBox(height: 8),
           Text('Estimated fare  ·  ${quote.distanceKm.toStringAsFixed(1)} km', style: Theme.of(context).textTheme.titleMedium),
-          const Text('The final fare may change only if you and your driver agree to a fare negotiation.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+          const Text('The final fare may change only if you and your driver agree to a fare negotiation.', style: TextStyle(color: Color(0xFF627D98), fontSize: 12)),
           const SizedBox(height: 8),
           for (final v in vehicles) _vehicleOption(v, v.id == 'car' && _serviceTier != 'normal' ? (quote.options[_serviceTier == 'vip' ? 'car_vip' : 'car_ac'] ?? quote.options[v.id]) : quote.options[v.id]),
           if (_vehicle == 'car') ...[
@@ -660,25 +660,25 @@ class _RiderHomeState extends State<RiderHome> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF183D38), Color(0xFF122536), Color(0xFF101B2A)]),
-        border: Border.all(color: const Color(0xFF285347)),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFDFF5EA), Color(0xFFFFF3C4), Color(0xFFFFFFFF)]),
+        border: Border.all(color: const Color(0xFFA9D8C3)),
       ),
       child: Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('GOOD TO SEE YOU', style: TextStyle(color: Color(0xFF8DE5C4), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.8)),
+          const Text('GOOD TO SEE YOU', style: TextStyle(color: Color(0xFF0E7C66), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.8)),
           const SizedBox(height: 7),
           Text('Hi $firstName, where to?', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 23)),
           const SizedBox(height: 6),
-          const Text('A comfortable ride is just a few taps away.', style: TextStyle(color: Color(0xFFB8C9D6), height: 1.35)),
+          const Text('A comfortable ride is just a few taps away.', style: TextStyle(color: Color(0xFF334E68), height: 1.35)),
         ])),
         const SizedBox(width: 12),
-        CircleAvatar(radius: 28, backgroundColor: const Color(0xFF27594D), backgroundImage: photo, child: photo == null ? const Icon(Icons.person_rounded, color: Color(0xFFB9F2DE), size: 29) : null),
+        CircleAvatar(radius: 28, backgroundColor: const Color(0xFFFFE9A8), backgroundImage: photo, child: photo == null ? const Icon(Icons.person_rounded, color: Color(0xFF0E7C66), size: 29) : null),
       ]),
     );
   }
 
   Widget _sectionLabel(String eyebrow, String title) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(eyebrow, style: const TextStyle(color: Color(0xFF31D6A0), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+    Text(eyebrow, style: const TextStyle(color: Color(0xFF0E7C66), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
     const SizedBox(height: 4),
     Text(title, style: Theme.of(context).textTheme.titleMedium),
   ]);
@@ -686,7 +686,7 @@ class _RiderHomeState extends State<RiderHome> {
   /// One line under the map: GPS problems, or how many drivers are around.
   Widget _mapCaption() {
     if (_locating) {
-      return const Text('Finding your location...', style: TextStyle(color: Colors.grey));
+      return const Text('Finding your location...', style: TextStyle(color: Color(0xFF627D98)));
     }
     if (_locError != null) {
       return Row(
@@ -702,9 +702,9 @@ class _RiderHomeState extends State<RiderHome> {
     final text = count == 0 ? 'No free drivers within 5 km right now' : '$count free driver${count == 1 ? '' : 's'} near you';
     return Row(
       children: [
-        Icon(Icons.directions_car_outlined, size: 18, color: const Color(0xFF9BAEC4)),
+        Icon(Icons.directions_car_outlined, size: 18, color: const Color(0xFF486581)),
         const SizedBox(width: 6),
-        Text(text, style: TextStyle(color: const Color(0xFF9BAEC4))),
+        Text(text, style: TextStyle(color: const Color(0xFF486581))),
       ],
     );
   }
@@ -830,7 +830,7 @@ class _RiderHomeState extends State<RiderHome> {
           _rideMap(ride),
           const SizedBox(height: 12),
           Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Row(children: [Icon(Icons.shield_outlined, color: Color(0xFF31D6A0)), SizedBox(width: 8), Text('Rider security check', style: TextStyle(fontWeight: FontWeight.bold))]),
+            const Row(children: [Icon(Icons.shield_outlined, color: Color(0xFF0E7C66)), SizedBox(width: 8), Text('Rider security check', style: TextStyle(fontWeight: FontWeight.bold))]),
             const SizedBox(height: 6),
             Text(_sharingRideId == ride.id ? 'Your live location is being shared with your selected trusted contacts.' : 'Let people you trust follow your live location during this ride.'),
             const SizedBox(height: 10),

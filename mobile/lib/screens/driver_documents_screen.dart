@@ -113,7 +113,7 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
         Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('More pictures of your car (optional)', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
-          Text('Add up to $_extraVipPhotoMax extra pictures — front, back, sides, seats, dashboard — so admin can judge your car for VIP. ${_extraVipPhotos.length}/$_extraVipPhotoMax added.', style: const TextStyle(color: Colors.black54)),
+          Text('Add up to $_extraVipPhotoMax extra pictures — front, back, sides, seats, dashboard — so admin can judge your car for VIP. ${_extraVipPhotos.length}/$_extraVipPhotoMax added.', style: const TextStyle(color: Color(0xFF486581))),
           if (_extraVipPhotos.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -136,7 +136,7 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
       const SizedBox(height: 12),
       FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const CircularProgressIndicator() : const Text('Submit documents for review')),
       const SizedBox(height: 12),
-      const Text('After all four documents are submitted, your application will wait for KYC approval. You can go online only after the PRYDER admin team verifies your documents. Never send your CNIC or licence photos through chat.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+      const Text('After all four documents are submitted, your application will wait for KYC approval. You can go online only after the PRYDER admin team verifies your documents. Never send your CNIC or licence photos through chat.', style: TextStyle(color: Color(0xFF486581), fontSize: 12)),
     ])),
   );
 }

@@ -156,7 +156,7 @@ class _RideChatScreenState extends State<RideChatScreen> {
         insetPadding: const EdgeInsets.all(8),
         child: Stack(children: [
           InteractiveViewer(child: Center(child: Image.memory(bytes, fit: BoxFit.contain))),
-          Positioned(top: 4, right: 4, child: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx))),
+          Positioned(top: 4, right: 4, child: IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Navigator.pop(ctx))),
         ]),
       ),
     );

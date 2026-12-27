@@ -51,15 +51,15 @@ class EarnWithPryderCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: const Color(0xFF111C2C),
+          color: const Color(0xFFFFFFFF),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFF2A6957)),
+          border: Border.all(color: const Color(0xFFA9D8C3)),
         ),
         child: Row(children: [
           Container(
             width: 44, height: 44,
-            decoration: BoxDecoration(color: const Color(0xFF17463B), borderRadius: BorderRadius.circular(14)),
-            child: const Icon(Icons.local_taxi_rounded, color: Color(0xFF31D6A0)),
+            decoration: BoxDecoration(color: const Color(0xFFFFF0BF), borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.local_taxi_rounded, color: Color(0xFF0E7C66)),
           ),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -67,10 +67,10 @@ class EarnWithPryderCard extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               hasProfile ? 'Switch to driver mode with the same account.' : 'Drive with your bike, rickshaw or car. Same account, no new sign-up.',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF9BAEC4), height: 1.3),
+              style: const TextStyle(fontSize: 12, color: Color(0xFF486581), height: 1.3),
             ),
           ])),
-          const Icon(Icons.chevron_right, color: Color(0xFF31D6A0)),
+          const Icon(Icons.chevron_right, color: Color(0xFF0E7C66)),
         ]),
       ),
     );
@@ -143,22 +143,22 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
             const SizedBox(height: 6),
             const Text(
               'You keep your rider account. Add your vehicle, then upload your CNIC, licence and vehicle registration. You can go online after PRYDER approves them.',
-              style: TextStyle(color: Color(0xFF9BAEC4), height: 1.4),
+              style: TextStyle(color: Color(0xFF486581), height: 1.4),
             ),
             const SizedBox(height: 18),
-            const Text('YOUR VEHICLE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Color(0xFF9BAEC4))),
+            const Text('YOUR VEHICLE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Color(0xFF486581))),
             const SizedBox(height: 8),
             for (final option in vehicles)
               Card(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(color: option.id == _vehicle ? const Color(0xFF31D6A0) : Colors.transparent, width: 1.5),
+                  side: BorderSide(color: option.id == _vehicle ? const Color(0xFF0E7C66) : Colors.transparent, width: 1.5),
                 ),
                 child: ListTile(
                   leading: Icon(option.icon),
                   title: Text(option.label, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(option.blurb),
-                  trailing: option.id == _vehicle ? const Icon(Icons.check_circle, color: Color(0xFF31D6A0)) : null,
+                  trailing: option.id == _vehicle ? const Icon(Icons.check_circle, color: Color(0xFF0E7C66)) : null,
                   onTap: () => setState(() => _vehicle = option.id),
                 ),
               ),
@@ -219,7 +219,7 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
               validator: (x) => (x ?? '').trim().length < 5 ? 'Enter your license number' : null,
             ),
             const SizedBox(height: 10),
-            const Text('PRYDER keeps 5% of each fare. On cash rides that 5% is added to what you owe PRYDER.', style: TextStyle(fontSize: 12, color: Color(0xFF9BAEC4))),
+            const Text('PRYDER keeps 5% of each fare. On cash rides that 5% is added to what you owe PRYDER.', style: TextStyle(fontSize: 12, color: Color(0xFF486581))),
             if (_error != null) ...[const SizedBox(height: 12), ErrorText(_error)],
             const SizedBox(height: 18),
             FilledButton(
