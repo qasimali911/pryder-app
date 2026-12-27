@@ -1,7 +1,8 @@
 'use strict';
 
 // Starter landmarks so the app works without a maps API key.
-// Coordinates are approximate. Replace this with Google Places / Mapbox search later.
+// Coordinates are approximate.
+const LOCAL = require('./places-local.json').places; // Kohat + Peshawar small areas (OpenStreetMap, ODbL)
 const PLACES = [
   // Karachi
   { id: 'khi-saddar',   city: 'Karachi',   name: 'Saddar',                   lat: 24.8546, lng: 67.0207 },
@@ -25,4 +26,79 @@ const PLACES = [
   { id: 'isb-airport',  city: 'Islamabad', name: 'Islamabad International Airport', lat: 33.5500, lng: 72.8250 },
 ];
 
-module.exports = { PLACES };
+
+// ---- built-in Kohat / Peshawar small-area search ----
+// Mapbox/Nominatim miss many small localities (e.g. Miyakhel, Kohat), so geo
+// search returns these first and merges provider results after them.
+
+const normalize = (s) =>
+  String(s || '')
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+function scorePlace(place, query, tokens) {
+  const names = [place.name, ...(place.aliases || [])].map(normalize);
+  let best = 0;
+  for (const name of names) {
+    if (name === query) best = Math.max(best, 100);
+    else if (name.startsWith(query)) best = Math.max(best, 90);
+    else if (name.split(' ').some((w) => w.startsWith(query))) best = Math.max(best, 80);
+    else if (name.includes(` ${query}`)) best = Math.max(best, 70); // word boundary: 'saddar' must not match Charsadda
+    else if (name.replace(/ /g, '').startsWith(query.replace(/ /g, ''))) best = Math.max(best, 65); // 'miankhel' -> 'Mian Khel'
+    else if (tokens.length > 1 && tokens.every((t) => name.split(' ').some((w) => w.startsWith(t)))) best = Math.max(best, 60);
+  }
+  return best;
+}
+
+/** Built-in matches for a query, best first. Handles "kohat miyakhel" style queries. */
+function searchLocalPlaces(q, near, limit = 6) {
+  let query = normalize(q);
+  if (query.length < 2) return [];
+  let cityBoost = null;
+  for (const city of ['kohat', 'peshawar']) {
+    if (query === city) break;
+    if (query.startsWith(`${city} `) || query.endsWith(` ${city}`)) {
+      cityBoost = city;
+      query = query.replace(city, '').trim();
+      break;
+    }
+  }
+  if (!query) return [];
+  const tokens = query.split(' ');
+  const scored = [];
+  for (const place of LOCAL) {
+    let score = scorePlace(place, query, tokens);
+    if (!score) continue;
+    if (cityBoost) score += normalize(place.city) === cityBoost ? 15 : -25;
+    if (near) {
+      const km = Math.hypot((place.lat - near.lat) * 111, (place.lng - near.lng) * 96);
+      score -= Math.min(20, km / 5); // gentle proximity bias, exact name still wins
+    }
+    scored.push({ place, score });
+  }
+  scored.sort((a, b) => b.score - a.score || a.place.name.localeCompare(b.place.name));
+  return scored.slice(0, limit).map(({ place }) => ({
+    name: place.name,
+    address: `${place.name}, ${place.city}, Khyber Pakhtunkhwa, Pakistan`,
+    lat: place.lat,
+    lng: place.lng,
+  }));
+}
+
+/** Nearest built-in place within maxKm, or null. For reverse-geocode fallback. */
+function nearestLocalPlace(lat, lng, maxKm = 1.5) {
+  let best = null;
+  let bestKm = Infinity;
+  for (const place of LOCAL) {
+    const km = Math.hypot((place.lat - lat) * 111, (place.lng - lng) * 96);
+    if (km < bestKm) { bestKm = km; best = place; }
+  }
+  if (!best || bestKm > maxKm) return null;
+  return { name: best.name, address: `${best.name}, ${best.city}, Khyber Pakhtunkhwa, Pakistan`, lat, lng };
+}
+
+module.exports = { PLACES, LOCAL_PLACES: LOCAL, searchLocalPlaces, nearestLocalPlace, normalizePlaceName: normalize };
+

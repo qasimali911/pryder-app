@@ -239,9 +239,9 @@ test('mapbox: search uses Geocoding v6, Pakistan + proximity bias, filters outsi
   }));
   const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: 'pk.test-token' });
   const res = await geo.search('saddar', { lat: 34.0, lng: 71.57 });
-  assert.deepEqual(res.map((r) => r.name), ['Saddar Bazaar']);
-  assert.equal(res[0].lat, 33.9968);
-  assert.equal(res[0].lng, 71.5785);
+  assert.deepEqual(res.map((r) => r.name), ['Saddar', 'Saddar Bazaar']); // built-in first, Mapbox merged after
+  assert.equal(res[1].lat, 33.9968);
+  assert.equal(res[1].lng, 71.5785);
   assert.match(f.calls[0].url, /api\.mapbox\.com\/search\/geocode\/v6\/forward/);
   assert.match(f.calls[0].url, /country=pk/);
   assert.match(f.calls[0].url, /proximity=71\.57%2C34/);
@@ -297,4 +297,51 @@ test('mapbox: failure falls back to Nominatim/OSRM; no token never calls Mapbox'
   const noToken = fakeFetch(() => ({ json: [] }));
   await createGeo({ fetch: noToken, minGapMs: 0, mapboxToken: '' }).search('clifton');
   assert.ok(noToken.calls.every((c) => !c.url.includes('mapbox')));
+});
+
+
+// ---------- built-in Kohat / Peshawar small areas ----------
+
+test('built-in places: small areas providers miss are found, with city in the query', async () => {
+  const geo = createOfflineGeo();
+  assert.equal((await geo.search('kohat miyakhel'))[0].name, 'Miyakhel');
+  assert.equal((await geo.search('miyakhel'))[0].address, 'Miyakhel, Kohat, Khyber Pakhtunkhwa, Pakistan');
+  assert.equal((await geo.search('KDA'))[0].name, 'KDA');
+  assert.equal((await geo.search('jangal khel'))[0].name, 'Jangal Khel');
+  assert.equal((await geo.search('bilitang'))[0].name, 'Billitang'); // census spelling alias
+  assert.equal((await geo.search('shakardara'))[0].name, 'Shakardara');
+  assert.equal((await geo.search('saddar peshawar'))[0].name, 'Saddar');
+  assert.equal((await geo.search('hayatabad'))[0].name, 'Hayatabad');
+  assert.ok((await geo.search('kohat')).some((r) => r.name === 'Kohat'));
+});
+
+test('built-in places: dataset covers both districts with valid coordinates', () => {
+  const { LOCAL_PLACES } = require('../src/places');
+  const kohat = LOCAL_PLACES.filter((p) => p.city === 'Kohat');
+  const peshawar = LOCAL_PLACES.filter((p) => p.city === 'Peshawar');
+  assert.ok(kohat.length >= 150, `Kohat places: ${kohat.length}`);
+  assert.ok(peshawar.length >= 300, `Peshawar places: ${peshawar.length}`);
+  for (const p of LOCAL_PLACES) {
+    assert.ok(p.lat > 33 && p.lat < 34.3 && p.lng > 71 && p.lng < 72, `${p.name} coords`);
+  }
+});
+
+test('built-in places: merged first with provider results and deduped', async () => {
+  const f = fakeFetch(() => ({
+    json: [
+      { name: 'Miyakhel', display_name: 'Miyakhel, Kohat, Pakistan', lat: '33.5558', lon: '71.4398' }, // duplicate of built-in
+      { name: 'Kohat', display_name: 'Kohat, Khyber Pakhtunkhwa, Pakistan', lat: '33.5967', lon: '71.4400' },
+    ],
+  }));
+  const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: '' });
+  const res = await geo.search('miyakhel');
+  assert.equal(res[0].name, 'Miyakhel');
+  assert.equal(res.filter((r) => r.name === 'Miyakhel').length, 1);
+  assert.ok(res.some((r) => r.name === 'Kohat'));
+});
+
+test('built-in places: reverse fallback names the nearest small area', async () => {
+  const place = await createOfflineGeo().reverse(33.556, 71.440);
+  assert.ok(['Miyakhel', 'Mian Gaan Colony', 'Umar Colony'].includes(place.name));
+  assert.equal(place.lat, 33.556);
 });
