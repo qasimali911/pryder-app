@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../api.dart';
 import '../models.dart';
 import '../state.dart';
+import '../theme.dart';
 import '../widgets.dart';
 import 'switch_mode.dart';
 import '../keep_alive.dart' as app_keep_alive;
@@ -172,6 +173,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 14),
         TextFormField(initialValue: user.phone, readOnly: true, decoration: const InputDecoration(labelText: 'Mobile number', border: OutlineInputBorder(), helperText: 'Contact support if you need to change your number.')),
         const SizedBox(height: 14),
+        const SizedBox(height: 20),
+        Text('Appearance', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        const ThemeModeSelector(),
+        const SizedBox(height: 20),
         _info('Gender', user.gender == null ? 'Not specified' : (user.gender == 'female' ? 'Female' : 'Male')),
         const SizedBox(height: 4),
         Text('Gender is fixed when you register. Contact support if it needs correction.', style: Theme.of(context).textTheme.bodySmall),

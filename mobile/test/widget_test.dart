@@ -6,6 +6,7 @@ import 'package:ride_app/location.dart';
 import 'package:ride_app/main.dart';
 import 'package:ride_app/models.dart';
 import 'package:ride_app/push.dart';
+import 'package:ride_app/theme.dart';
 
 void main() {
   test('pkr formats whole rupees', () {
@@ -134,7 +135,7 @@ void main() {
     expect(AppConfig.tileAttributionFor('pk.test'), contains('OpenStreetMap'));
   });
 
-  testWidgets('app uses the light teal and yellow theme', (tester) async {
+  testWidgets('app has light teal/yellow day and dark navy/mint night themes', (tester) async {
     await tester.pumpWidget(const RideApp());
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme!.brightness, Brightness.light);
@@ -142,6 +143,25 @@ void main() {
     expect(app.theme!.colorScheme.primary, const Color(0xFF0E7C66));
     expect(app.theme!.colorScheme.secondary, const Color(0xFFF5B301));
     expect(app.theme!.colorScheme.onSurface, const Color(0xFF102A43));
+    expect(app.darkTheme!.brightness, Brightness.dark);
+    expect(app.darkTheme!.scaffoldBackgroundColor, const Color(0xFF080F1B));
+    expect(app.darkTheme!.colorScheme.primary, const Color(0xFF31D6A0));
+    expect(app.darkTheme!.colorScheme.onSurface, const Color(0xFFF3F7FC));
+  });
+
+  test('auto theme is light 06:00-18:59 local and dark at night', () {
+    expect(ThemeController.autoBrightnessFor(DateTime(2026, 12, 27, 5, 59)), Brightness.dark);
+    expect(ThemeController.autoBrightnessFor(DateTime(2026, 12, 27, 6, 0)), Brightness.light);
+    expect(ThemeController.autoBrightnessFor(DateTime(2026, 12, 27, 18, 59)), Brightness.light);
+    expect(ThemeController.autoBrightnessFor(DateTime(2026, 12, 27, 19, 0)), Brightness.dark);
+    expect(PryderThemeMode.fromStorage('dark'), PryderThemeMode.dark);
+    expect(PryderThemeMode.fromStorage(null), PryderThemeMode.auto);
+  });
+
+  test('map tiles switch to Mapbox Dark at night', () {
+    expect(AppConfig.tileUrlFor('pk.test', dark: true), contains('mapbox/dark-v11/tiles'));
+    expect(AppConfig.tileUrlFor('pk.test'), contains('mapbox/streets-v12/tiles'));
+    expect(AppConfig.tileUrlFor('', dark: true), 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
   });
 
   test('push stays off until the Firebase values are provided', () {

@@ -481,9 +481,9 @@ class _DriverHomeState extends State<DriverHome> {
         title: Row(children: [
           ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.asset('assets/pryder_app_icon.png', width: 34, height: 34)),
           const SizedBox(width: 10),
-          const Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('PRYDER', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-            Text('DRIVER SPACE', style: TextStyle(fontSize: 9, color: Color(0xFF486581), letterSpacing: 1.6, fontWeight: FontWeight.w700)),
+            Text('DRIVER SPACE', style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurfaceVariant, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
           ]),
         ]),
         actions: [
@@ -576,32 +576,32 @@ class _DriverHomeState extends State<DriverHome> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: _online ? const [Color(0xFFD7F0E6), Color(0xFFEFF8F3), Color(0xFFFFF6D6)] : const [Color(0xFFEEF4F8), Color(0xFFFFFFFF), Color(0xFFF2FAF6)]),
-          border: Border.all(color: _online ? const Color(0xFFA9D8C3) : const Color(0xFFBCCCDC)),
+            colors: _online ? [Theme.of(context).colorScheme.primaryContainer, Theme.of(context).colorScheme.surfaceContainerLow, Theme.of(context).colorScheme.secondaryContainer] : [Theme.of(context).colorScheme.surfaceContainerLow, Theme.of(context).colorScheme.surface, Theme.of(context).colorScheme.surfaceContainerLow]),
+          border: Border.all(color: _online ? Theme.of(context).colorScheme.outline : Theme.of(context).colorScheme.outline),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            CircleAvatar(radius: 27, backgroundColor: const Color(0xFFFFE9A8), backgroundImage: photo,
-              child: photo == null ? Icon(vehicle.icon, color: const Color(0xFF0E7C66), size: 25) : null),
+            CircleAvatar(radius: 27, backgroundColor: Theme.of(context).colorScheme.secondaryContainer, backgroundImage: photo,
+              child: photo == null ? Icon(vehicle.icon, color: Theme.of(context).colorScheme.primary, size: 25) : null),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('WELCOME BACK', style: TextStyle(color: _online ? const Color(0xFF0E7C66) : const Color(0xFF486581), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.6)),
+              Text('WELCOME BACK', style: TextStyle(color: _online ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.6)),
               const SizedBox(height: 4),
-              Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF102A43))),
-              Text('${vehicle.label}  ·  ${user.vehicleNumber ?? 'Vehicle details pending'}', style: const TextStyle(color: Color(0xFF334E68), fontSize: 12)),
+              Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+              Text('${vehicle.label}  ·  ${user.vehicleNumber ?? 'Vehicle details pending'}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
             ])),
-            if (user.ratingCount > 0) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: const Color(0xFFFFF0BF), borderRadius: BorderRadius.circular(12)), child: Row(children: [const Icon(Icons.star_rounded, size: 16, color: Color(0xFFB7791F)), const SizedBox(width: 4), Text(user.rating.toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w800))])),
+            if (user.ratingCount > 0) Container(padding: EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(12)), child: Row(children: [Icon(Icons.star_rounded, size: 16, color: Theme.of(context).colorScheme.onSecondaryContainer), SizedBox(width: 4), Text(user.rating.toStringAsFixed(1), style: TextStyle(fontWeight: FontWeight.w800))])),
           ]),
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            decoration: BoxDecoration(color: const Color(0xB3FFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x330E7C66))),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withValues(alpha: .7), borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: .2))),
             child: Row(children: [
-              Container(width: 9, height: 9, decoration: BoxDecoration(color: _online ? const Color(0xFF0E7C66) : const Color(0xFF829AB1), shape: BoxShape.circle)),
+              Container(width: 9, height: 9, decoration: BoxDecoration(color: _online ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant, shape: BoxShape.circle)),
               const SizedBox(width: 9),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_online ? 'You are online' : 'You are offline', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF102A43))),
-                Text(hasRide ? 'Complete your active trip before going offline' : (_online ? 'Ready to receive ${vehicle.label.toLowerCase()} requests' : (verified ? (_commission.blocked ? 'Pay ${pkr(_commission.owed)} commission to PRYDER to go online' : 'Go online when you are ready to drive') : (user.documentsSubmitted ? 'KYC approval pending · online access unlocks after approval' : 'KYC documents required · online access unlocks after approval'))), style: const TextStyle(fontSize: 11, color: Color(0xFF334E68))),
+                Text(_online ? 'You are online' : 'You are offline', style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+                Text(hasRide ? 'Complete your active trip before going offline' : (_online ? 'Ready to receive ${vehicle.label.toLowerCase()} requests' : (verified ? (_commission.blocked ? 'Pay ${pkr(_commission.owed)} commission to PRYDER to go online' : 'Go online when you are ready to drive') : (user.documentsSubmitted ? 'KYC approval pending · online access unlocks after approval' : 'KYC documents required · online access unlocks after approval'))), style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
               ])),
               if (_togglingOnline) const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
               else Switch.adaptive(value: _online, onChanged: (hasRide || !verified) ? null : _toggleOnline),
@@ -609,9 +609,9 @@ class _DriverHomeState extends State<DriverHome> {
           ),
           const SizedBox(height: 12),
           Row(children: [
-            Icon(_gps != null ? Icons.gps_fixed_rounded : Icons.location_off_rounded, size: 17, color: _gps != null ? const Color(0xFF0E7C66) : Theme.of(context).colorScheme.error),
+            Icon(_gps != null ? Icons.gps_fixed_rounded : Icons.location_off_rounded, size: 17, color: _gps != null ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.error),
             const SizedBox(width: 8),
-            Expanded(child: Text(_gps != null ? 'Live GPS location active' : (_area?.name ?? 'Location unavailable · tap to set area'), style: const TextStyle(fontSize: 12, color: Color(0xFF334E68)))),
+            Expanded(child: Text(_gps != null ? 'Live GPS location active' : (_area?.name ?? 'Location unavailable · tap to set area'), style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant))),
             if (_gps == null) IconButton(onPressed: _pickArea, icon: const Icon(Icons.edit_location_alt_outlined, size: 19), tooltip: 'Set area'),
             if (_gps == null) IconButton(onPressed: () => _startGps(background: _online), icon: const Icon(Icons.refresh, size: 19), tooltip: 'Retry GPS'),
           ]),
@@ -623,9 +623,9 @@ class _DriverHomeState extends State<DriverHome> {
               return InkWell(
                 onTap: on ? null : () => PushService.init(),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(on ? Icons.notifications_active_rounded : Icons.notifications_off_rounded, size: 17, color: on ? const Color(0xFF0E7C66) : Theme.of(context).colorScheme.error),
+                  Icon(on ? Icons.notifications_active_rounded : Icons.notifications_off_rounded, size: 17, color: on ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.error),
                   const SizedBox(width: 8),
-                  Expanded(child: Text('Background alerts: $value${on ? '' : '  (tap to retry)'}', style: const TextStyle(fontSize: 12, color: Color(0xFF334E68)))),
+                  Expanded(child: Text('Background alerts: $value${on ? '' : '  (tap to retry)'}', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant))),
                 ]),
               );
             },
@@ -637,19 +637,19 @@ class _DriverHomeState extends State<DriverHome> {
         if (user.documentsSubmitted && user.verificationStatus != 'rejected')
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: const Color(0xFFFFF4CC), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF2C94C))),
-            child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.hourglass_top_rounded, color: Color(0xFF92580A)),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(14), border: Border.all(color: Theme.of(context).colorScheme.secondary)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.hourglass_top_rounded, color: Theme.of(context).colorScheme.onSecondaryContainer),
               SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('KYC approval pending', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7A4D00))),
+                Text('KYC approval pending', style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSecondaryContainer)),
                 SizedBox(height: 4),
-                Text('Your documents have been submitted. Your application is waiting for PRYDER admin approval. You can go online and receive rides once your KYC is approved.', style: TextStyle(color: Color(0xFF5C4A1F), height: 1.35, fontSize: 12)),
+                Text('Your documents have been submitted. Your application is waiting for PRYDER admin approval. You can go online and receive rides once your KYC is approved.', style: TextStyle(color: Theme.of(context).colorScheme.onSecondaryContainer, height: 1.35, fontSize: 12)),
               ])),
             ]),
           ),
         Card(child: ListTile(
-          leading: const Icon(Icons.shield_outlined, color: Color(0xFFB7791F)),
+          leading: Icon(Icons.shield_outlined, color: Theme.of(context).colorScheme.onSecondaryContainer),
           title: Text(user.verificationStatus == 'rejected' ? 'Verification needs attention' : 'Complete driver verification', style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text(user.verificationStatus == 'rejected'
               ? 'Your KYC was not approved. Contact support or resubmit the required documents.'
@@ -660,12 +660,12 @@ class _DriverHomeState extends State<DriverHome> {
         )),
       ] else ...[
         const SizedBox(height: 10),
-        Row(children: [const Icon(Icons.verified_rounded, color: Color(0xFF0E7C66), size: 17), const SizedBox(width: 7), const Text('Verified driver account', style: TextStyle(color: Color(0xFF0E7C66), fontWeight: FontWeight.w700, fontSize: 12))]),
+        Row(children: [Icon(Icons.verified_rounded, color: Theme.of(context).colorScheme.primary, size: 17), SizedBox(width: 7), Text('Verified driver account', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 12))]),
       ],
       if (user.offersVip && user.vipStatus != 'approved') ...[
         const SizedBox(height: 10),
         Card(child: ListTile(
-          leading: const Icon(Icons.workspace_premium_outlined, color: Color(0xFFB7791F)),
+          leading: Icon(Icons.workspace_premium_outlined, color: Theme.of(context).colorScheme.onSecondaryContainer),
           title: Text(user.vipStatus == 'pending_photos' ? 'VIP: car photos needed' : 'VIP: waiting for admin check', style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text(user.vipStatus == 'pending_photos'
               ? 'Submit your car model year plus exterior and interior car photos in your profile so PRYDER admin can check your car before VIP approval.'
@@ -697,31 +697,31 @@ class _DriverHomeState extends State<DriverHome> {
   Widget _commissionCard() {
     final c = _commission;
     final ratio = c.limit == 0 ? 0.0 : (c.owed / c.limit).clamp(0.0, 1.0);
-    final color = c.blocked ? Color(0xFFB42318) : (ratio >= 0.7 ? Color(0xFFB45309) : const Color(0xFF0E7C66));
+    final color = c.blocked ? Theme.of(context).colorScheme.error : (ratio >= 0.7 ? Theme.of(context).colorScheme.onSecondaryContainer : Theme.of(context).colorScheme.primary);
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: _openCommission,
       child: Container(
         padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: c.blocked ? Color(0xFFB42318) : const Color(0xFFD9E8E0))),
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.blocked ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.outlineVariant)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Icon(Icons.payments_outlined, size: 16, color: color),
             const SizedBox(width: 7),
-            const Expanded(child: Text('OWED TO PRYDER (CASH COMMISSION)', style: TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w900, color: Color(0xFF486581)))),
+            Expanded(child: Text('OWED TO PRYDER (CASH COMMISSION)', style: TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.onSurfaceVariant))),
             Text(c.owed > 0 ? 'PAY' : 'DETAILS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: color)),
             Icon(Icons.chevron_right, size: 16, color: color),
           ]),
           const SizedBox(height: 9),
-          Text(pkr(c.owed), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: c.owed > 0 ? color : const Color(0xFF102A43))),
+          Text(pkr(c.owed), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: c.owed > 0 ? color : Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 8),
-          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: ratio, minHeight: 6, color: color, backgroundColor: const Color(0xFFD9E8E0))),
+          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: ratio, minHeight: 6, color: color, backgroundColor: Theme.of(context).colorScheme.outlineVariant)),
           const SizedBox(height: 6),
           Text(
             c.blocked
                 ? 'Limit of ${pkr(c.limit)} reached. Pay PRYDER to go online again.'
                 : '${(c.rate * 100).round()}% of cash fares. You cannot go online once this reaches ${pkr(c.limit)}.',
-            style: TextStyle(fontSize: 11, color: c.blocked ? Color(0xFFB42318) : const Color(0xFF486581)),
+            style: TextStyle(fontSize: 11, color: c.blocked ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ]),
       ),
@@ -730,18 +730,18 @@ class _DriverHomeState extends State<DriverHome> {
 
   Widget _earningTile(String label, String value, String sub, IconData icon) => Container(
     padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFD9E8E0))),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [Icon(icon, size: 16, color: const Color(0xFF0E7C66)), const SizedBox(width: 7), Expanded(child: Text(label, style: const TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w900, color: Color(0xFF486581))))]),
+      Row(children: [Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary), SizedBox(width: 7), Expanded(child: Text(label, style: TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.onSurfaceVariant)))]),
       const SizedBox(height: 9),
-      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFF102A43)))),
+      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.onSurface))),
       const SizedBox(height: 3),
-      Text(sub, style: const TextStyle(fontSize: 11, color: Color(0xFF486581))),
+      Text(sub, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
     ]),
   );
 
   Widget _dashboardSection(String eyebrow, String title) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(eyebrow, style: const TextStyle(color: Color(0xFF0E7C66), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+    Text(eyebrow, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
     const SizedBox(height: 4),
     Text(title, style: Theme.of(context).textTheme.titleMedium),
   ]);
@@ -749,9 +749,9 @@ class _DriverHomeState extends State<DriverHome> {
   Widget _stat(String label, String value, String sub) {
     return Column(
       children: [
-        Text(label, style: TextStyle(color: Colors.grey.shade700)),
+        Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        Text(sub, style: TextStyle(color: Colors.grey.shade700, fontSize: 12)),
+        Text(sub, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
       ],
     );
   }
@@ -759,11 +759,11 @@ class _DriverHomeState extends State<DriverHome> {
   List<Widget> _offlineNotice() => [
         const SizedBox(height: 8),
         Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26), child: Column(children: [
-          Container(width: 62, height: 62, decoration: BoxDecoration(color: const Color(0xFFEAF6F0), borderRadius: BorderRadius.circular(20)), child: const Icon(Icons.power_settings_new_rounded, size: 30, color: Color(0xFF334E68))),
+          Container(width: 62, height: 62, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(20)), child: Icon(Icons.power_settings_new_rounded, size: 30, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 14),
           const Text('Your driver dashboard is ready', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          const Text('Switch to online when you are ready to receive nearby ride requests.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF486581), height: 1.4)),
+          Text('Switch to online when you are ready to receive nearby ride requests.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4)),
         ]))),
       ];
 
@@ -820,7 +820,7 @@ class _DriverHomeState extends State<DriverHome> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(pkr(r.fare), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                    Text('You earn ${pkr(r.earning)}', style: TextStyle(color: Colors.green.shade800)),
+                    Text('You earn ${pkr(r.earning)}', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
                   ],
                 ),
                 Row(mainAxisSize: MainAxisSize.min, children: [

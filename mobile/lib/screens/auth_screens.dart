@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../models.dart';
 import '../state.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 String? _validateName(String? v) =>
@@ -72,6 +73,10 @@ class _AuthPage extends StatelessWidget {
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(buttonLabel),
               ),
+              const SizedBox(height: 24),
+              Text('Appearance', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              const ThemeModeSelector(),
             ],
           ),
         ),

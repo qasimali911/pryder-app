@@ -117,7 +117,7 @@ class _RideMapState extends State<RideMap> {
           ),
           children: [
             TileLayer(
-              urlTemplate: AppConfig.tileUrl,
+              urlTemplate: AppConfig.tileUrl(dark: Theme.of(context).brightness == Brightness.dark),
               additionalOptions: AppConfig.tileAdditionalOptions,
               userAgentPackageName: AppConfig.tileUserAgent,
             ),
@@ -144,8 +144,8 @@ class _RideMapState extends State<RideMap> {
                 onTap: () => launchUrl(Uri.parse(AppConfig.tileAttributionUrl), mode: LaunchMode.externalApplication),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: const BoxDecoration(color: Color(0xB3FFFFFF), borderRadius: BorderRadius.only(topLeft: Radius.circular(6))),
-                  child: Text(AppConfig.tileAttribution, style: const TextStyle(fontSize: 10, color: Color(0xFF1A2A3A))),
+                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withValues(alpha: .7), borderRadius: const BorderRadius.only(topLeft: Radius.circular(6))),
+                  child: Text(AppConfig.tileAttribution, style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurface)),
                 ),
               ),
             ),
