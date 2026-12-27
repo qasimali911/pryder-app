@@ -1,6 +1,14 @@
 {
- "source": "OpenStreetMap contributors (ODbL) via Overpass, Kohat + Peshawar district boundaries, plus hand-checked manual additions; rebuild with backend/scripts/build-local-places.py",
+ "source": "OpenStreetMap contributors (ODbL) via Overpass, Kohat + Peshawar district boundaries, plus hand-checked manual additions incl. granular gates/sectors/phases (approx=true where estimated from OSM landmarks); rebuild with backend/scripts/build-local-places.py",
  "places": [
+  {
+   "name": "Adda Bus Stop",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.60634,
+   "lng": 71.24591,
+   "aliases": []
+  },
   {
    "name": "Akhorwal",
    "city": "Kohat",
@@ -18,6 +26,24 @@
    "aliases": []
   },
   {
+   "name": "Al Asar Mosque",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.61008,
+   "lng": 71.24816,
+   "aliases": [
+    "Al Asar Academy School For Boys And Girls"
+   ]
+  },
+  {
+   "name": "Al Shifa Eye hospital",
+   "city": "Kohat",
+   "type": "hospital",
+   "lat": 33.61612,
+   "lng": 71.47293,
+   "aliases": []
+  },
+  {
    "name": "Alam Khan Kaley",
    "city": "Kohat",
    "type": "village",
@@ -26,11 +52,51 @@
    "aliases": []
   },
   {
+   "name": "Army Check Point",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.73383,
+   "lng": 71.50684,
+   "aliases": []
+  },
+  {
+   "name": "Army Check Point",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.65723,
+   "lng": 71.54157,
+   "aliases": []
+  },
+  {
+   "name": "Army Public School & College",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.59339,
+   "lng": 71.44969,
+   "aliases": []
+  },
+  {
    "name": "Atariwal",
    "city": "Kohat",
    "type": "village",
    "lat": 33.72675,
    "lng": 71.51644,
+   "aliases": []
+  },
+  {
+   "name": "Awami Sabzi Fruits Mandi",
+   "city": "Kohat",
+   "type": "market",
+   "lat": 33.59608,
+   "lng": 71.42152,
+   "aliases": []
+  },
+  {
+   "name": "Babari Banda",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.52942,
+   "lng": 71.57571,
    "aliases": []
   },
   {
@@ -63,6 +129,30 @@
    "type": "village",
    "lat": 33.34029,
    "lng": 71.47189,
+   "aliases": []
+  },
+  {
+   "name": "Bannu Bazar",
+   "city": "Kohat",
+   "type": "market",
+   "lat": 33.58608,
+   "lng": 71.44176,
+   "aliases": []
+  },
+  {
+   "name": "Bannu Phattak Adda",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.56889,
+   "lng": 71.44831,
+   "aliases": []
+  },
+  {
+   "name": "Banu Phatak",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.56898,
+   "lng": 71.44842,
    "aliases": []
   },
   {
@@ -122,6 +212,14 @@
    "aliases": []
   },
   {
+   "name": "Bilitang Road Chowk,",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.58009,
+   "lng": 71.44389,
+   "aliases": []
+  },
+  {
    "name": "Billitang",
    "city": "Kohat",
    "type": "village",
@@ -148,6 +246,14 @@
    "aliases": []
   },
   {
+   "name": "Border Check Post - Frontier Core Regiment",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.73915,
+   "lng": 71.51321,
+   "aliases": []
+  },
+  {
    "name": "Bosh Khel",
    "city": "Kohat",
    "type": "village",
@@ -164,6 +270,14 @@
    "aliases": []
   },
   {
+   "name": "Botany Garden",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.52133,
+   "lng": 71.44476,
+   "aliases": []
+  },
+  {
    "name": "Braghzai Khurd",
    "city": "Kohat",
    "type": "village",
@@ -177,6 +291,22 @@
    "type": "village",
    "lat": 33.26649,
    "lng": 71.46704,
+   "aliases": []
+  },
+  {
+   "name": "Cadet College , Togh",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.54484,
+   "lng": 71.51449,
+   "aliases": []
+  },
+  {
+   "name": "cement Factory truck Entrance",
+   "city": "Kohat",
+   "type": "gate",
+   "lat": 33.54472,
+   "lng": 71.54391,
    "aliases": []
   },
   {
@@ -232,11 +362,59 @@
    ]
   },
   {
+   "name": "CMH",
+   "city": "Kohat",
+   "type": "hospital",
+   "lat": 33.58682,
+   "lng": 71.44639,
+   "aliases": []
+  },
+  {
+   "name": "CMH Chowk",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.58895,
+   "lng": 71.443,
+   "aliases": []
+  },
+  {
+   "name": "Company Bagh",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.59012,
+   "lng": 71.4422,
+   "aliases": []
+  },
+  {
+   "name": "Cricket Stadium",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.61612,
+   "lng": 71.46034,
+   "aliases": []
+  },
+  {
+   "name": "Daeran Shah Mosque",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.37074,
+   "lng": 71.57619,
+   "aliases": []
+  },
+  {
    "name": "Dara Adam Khel",
    "city": "Kohat",
    "type": "town",
    "lat": 33.68501,
    "lng": 71.51662,
+   "aliases": []
+  },
+  {
+   "name": "Dara Degree College",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.73894,
+   "lng": 71.51234,
    "aliases": []
   },
   {
@@ -248,6 +426,22 @@
    "aliases": [
     "Darmalak"
    ]
+  },
+  {
+   "name": "Darmalak road stop",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.3861,
+   "lng": 71.33842,
+   "aliases": []
+  },
+  {
+   "name": "Darwekhail Playground",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.61943,
+   "lng": 71.29501,
+   "aliases": []
   },
   {
    "name": "Dheri Banda",
@@ -276,6 +470,32 @@
    ]
   },
   {
+   "name": "Dhoda Boys High School",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.47671,
+   "lng": 71.49118,
+   "aliases": [
+    "Dhoda Girls School"
+   ]
+  },
+  {
+   "name": "Dhoda Gov.  Primary School",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.47745,
+   "lng": 71.49089,
+   "aliases": []
+  },
+  {
+   "name": "Dhoda Park",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.53672,
+   "lng": 71.48463,
+   "aliases": []
+  },
+  {
    "name": "Dhok Bute",
    "city": "Kohat",
    "type": "village",
@@ -300,11 +520,35 @@
    "aliases": []
   },
   {
+   "name": "Entrance",
+   "city": "Kohat",
+   "type": "gate",
+   "lat": 33.54016,
+   "lng": 71.48189,
+   "aliases": []
+  },
+  {
+   "name": "FATA University",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.73875,
+   "lng": 71.50918,
+   "aliases": []
+  },
+  {
    "name": "Feroz Mela",
    "city": "Kohat",
    "type": "village",
    "lat": 33.68215,
    "lng": 71.53448,
+   "aliases": []
+  },
+  {
+   "name": "FG Degree College for Women,",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.5853,
+   "lng": 71.45238,
    "aliases": []
   },
   {
@@ -345,6 +589,14 @@
    "type": "residential",
    "lat": 33.58753,
    "lng": 71.43284,
+   "aliases": []
+  },
+  {
+   "name": "Garrison Cadet College",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.53861,
+   "lng": 71.47894,
    "aliases": []
   },
   {
@@ -420,11 +672,83 @@
    "aliases": []
   },
   {
+   "name": "Girls Degree Collage",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.60521,
+   "lng": 71.25999,
+   "aliases": []
+  },
+  {
+   "name": "Girls Degree College",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.39311,
+   "lng": 71.31384,
+   "aliases": []
+  },
+  {
+   "name": "Gov. Comprehensive High School",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.57308,
+   "lng": 71.46884,
+   "aliases": []
+  },
+  {
+   "name": "Gov. High School",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.58243,
+   "lng": 71.43504,
+   "aliases": []
+  },
+  {
+   "name": "Gov. High School",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.68276,
+   "lng": 71.53231,
+   "aliases": []
+  },
+  {
+   "name": "Gov. Post Graduate College",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.57339,
+   "lng": 71.46757,
+   "aliases": []
+  },
+  {
+   "name": "government capt zahoor ul islam afridi shaheed high school babri banda",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.53023,
+   "lng": 71.56531,
+   "aliases": []
+  },
+  {
+   "name": "Government Civil Hosptial - Shini Kili.",
+   "city": "Kohat",
+   "type": "hospital",
+   "lat": 33.67288,
+   "lng": 71.54358,
+   "aliases": []
+  },
+  {
    "name": "Gozdara",
    "city": "Kohat",
    "type": "village",
    "lat": 33.63016,
    "lng": 71.79095,
+   "aliases": []
+  },
+  {
+   "name": "gulzar madina -Parshiwal",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.51402,
+   "lng": 71.84071,
    "aliases": []
   },
   {
@@ -446,6 +770,14 @@
    "aliases": []
   },
   {
+   "name": "Gurudwara saragarhi",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.59375,
+   "lng": 71.43096,
+   "aliases": []
+  },
+  {
    "name": "Haji Abad",
    "city": "Kohat",
    "type": "village",
@@ -462,11 +794,51 @@
    "aliases": []
   },
   {
+   "name": "Hangu Bypass Stop,",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.56061,
+   "lng": 71.45144,
+   "aliases": []
+  },
+  {
+   "name": "Hangu Pattak",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.59276,
+   "lng": 71.4183,
+   "aliases": []
+  },
+  {
+   "name": "Hangu Phatak",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.59328,
+   "lng": 71.41756,
+   "aliases": []
+  },
+  {
+   "name": "High School - Suni kheil",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.66506,
+   "lng": 71.50047,
+   "aliases": []
+  },
+  {
    "name": "Hindki Banda",
    "city": "Kohat",
    "type": "village",
    "lat": 33.42701,
    "lng": 71.3143,
+   "aliases": []
+  },
+  {
+   "name": "Imam Zain ul Abiden Mosque",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.61622,
+   "lng": 71.28967,
    "aliases": []
   },
   {
@@ -496,6 +868,14 @@
    ]
   },
   {
+   "name": "Jani Super Store",
+   "city": "Kohat",
+   "type": "market",
+   "lat": 33.58869,
+   "lng": 71.44714,
+   "aliases": []
+  },
+  {
    "name": "Jarma",
    "city": "Kohat",
    "type": "village",
@@ -504,6 +884,30 @@
    "aliases": [
     "Jurma"
    ]
+  },
+  {
+   "name": "Jarma Police Station",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.5258,
+   "lng": 71.45152,
+   "aliases": []
+  },
+  {
+   "name": "Jmai Masjid",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.67088,
+   "lng": 71.54349,
+   "aliases": []
+  },
+  {
+   "name": "Juma Masjid",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.68318,
+   "lng": 71.51753,
+   "aliases": []
   },
   {
    "name": "Kaghazi",
@@ -562,6 +966,14 @@
    "aliases": []
   },
   {
+   "name": "Karyana store",
+   "city": "Kohat",
+   "type": "market",
+   "lat": 33.67148,
+   "lng": 71.54357,
+   "aliases": []
+  },
+  {
    "name": "Kassu Kala",
    "city": "Kohat",
    "type": "residential",
@@ -587,6 +999,189 @@
     "KDA Kohat",
     "Kohat Development Authority"
    ]
+  },
+  {
+   "name": "KDA Gate 1",
+   "city": "Kohat",
+   "type": "gate",
+   "lat": 33.5965,
+   "lng": 71.4545,
+   "aliases": [
+    "Gate 1 KDA",
+    "KDA Gate No 1",
+    "Gate No 1 KDA Kohat"
+   ],
+   "approx": true
+  },
+  {
+   "name": "KDA Gate 2",
+   "city": "Kohat",
+   "type": "gate",
+   "lat": 33.60206,
+   "lng": 71.45591,
+   "aliases": [
+    "Gate 2 KDA",
+    "KDA Gate No 2",
+    "Gate No 2 KDA Kohat"
+   ]
+  },
+  {
+   "name": "KDA Gate 3",
+   "city": "Kohat",
+   "type": "gate",
+   "lat": 33.613,
+   "lng": 71.4675,
+   "aliases": [
+    "Gate 3 KDA",
+    "KDA Gate No 3",
+    "Gate No 3 KDA Kohat"
+   ],
+   "approx": true
+  },
+  {
+   "name": "KDA Hockey Ground",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.59611,
+   "lng": 71.45825,
+   "aliases": []
+  },
+  {
+   "name": "KDA Hospital",
+   "city": "Kohat",
+   "type": "landmark",
+   "lat": 33.61403,
+   "lng": 71.47207,
+   "aliases": [
+    "KDA Gov Hospital",
+    "KDA Gov. Hospital",
+    "KDA Hospital Kohat"
+   ]
+  },
+  {
+   "name": "KDA Main Chowk",
+   "city": "Kohat",
+   "type": "landmark",
+   "lat": 33.597,
+   "lng": 71.4555,
+   "aliases": [
+    "Main Chowk KDA"
+   ],
+   "approx": true
+  },
+  {
+   "name": "KDA Park",
+   "city": "Kohat",
+   "type": "landmark",
+   "lat": 33.60508,
+   "lng": 71.46101,
+   "aliases": [
+    "KDA Park Kohat"
+   ]
+  },
+  {
+   "name": "KDA Phase 1",
+   "city": "Kohat",
+   "type": "phase",
+   "lat": 33.6035,
+   "lng": 71.46,
+   "aliases": [
+    "Phase 1 KDA",
+    "KDA Phase One"
+   ],
+   "approx": true
+  },
+  {
+   "name": "KDA Phase 2",
+   "city": "Kohat",
+   "type": "phase",
+   "lat": 33.611,
+   "lng": 71.468,
+   "aliases": [
+    "Phase 2 KDA",
+    "KDA Phase Two"
+   ],
+   "approx": true
+  },
+  {
+   "name": "KDA Sector 10",
+   "city": "Kohat",
+   "type": "sector",
+   "lat": 33.5975,
+   "lng": 71.456,
+   "aliases": [
+    "Sector 10 KDA"
+   ],
+   "approx": true
+  },
+  {
+   "name": "KDA Sector 4",
+   "city": "Kohat",
+   "type": "sector",
+   "lat": 33.601,
+   "lng": 71.458,
+   "aliases": [
+    "Sector 4 KDA",
+    "KDA Sector Four"
+   ],
+   "approx": true
+  },
+  {
+   "name": "KDA Sector 5",
+   "city": "Kohat",
+   "type": "sector",
+   "lat": 33.6025,
+   "lng": 71.4575,
+   "aliases": [
+    "Sector 5 KDA"
+   ],
+   "approx": true
+  },
+  {
+   "name": "KDA Sector 6",
+   "city": "Kohat",
+   "type": "sector",
+   "lat": 33.606,
+   "lng": 71.4565,
+   "aliases": [
+    "Sector 6 KDA"
+   ],
+   "approx": true
+  },
+  {
+   "name": "KDA Sector 9",
+   "city": "Kohat",
+   "type": "sector",
+   "lat": 33.6037,
+   "lng": 71.4594,
+   "aliases": [
+    "Sector 9 KDA",
+    "Sector 9 Market KDA"
+   ]
+  },
+  {
+   "name": "KDA Sector B2",
+   "city": "Kohat",
+   "type": "sector",
+   "lat": 33.5985,
+   "lng": 71.455,
+   "aliases": [
+    "Sector B2 KDA",
+    "B2 KDA"
+   ],
+   "approx": true
+  },
+  {
+   "name": "KDA Sector E3",
+   "city": "Kohat",
+   "type": "sector",
+   "lat": 33.61,
+   "lng": 71.466,
+   "aliases": [
+    "Sector E3 KDA",
+    "E3 KDA Phase 2"
+   ],
+   "approx": true
   },
   {
    "name": "Kerrosam",
@@ -624,11 +1219,37 @@
    "aliases": []
   },
   {
+   "name": "Khatak colony masjid",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.55542,
+   "lng": 71.44837,
+   "aliases": []
+  },
+  {
+   "name": "Khattak Colony",
+   "city": "Kohat",
+   "type": "neighbourhood",
+   "lat": 33.55714,
+   "lng": 71.44879,
+   "aliases": [
+    "Khatak Colony"
+   ]
+  },
+  {
    "name": "Kheir Abad",
    "city": "Kohat",
    "type": "village",
    "lat": 33.53315,
    "lng": 71.70524,
+   "aliases": []
+  },
+  {
+   "name": "Khushal Garh",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.47323,
+   "lng": 71.87045,
    "aliases": []
   },
   {
@@ -648,6 +1269,24 @@
    "aliases": []
   },
   {
+   "name": "Khyber Adda",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.5797,
+   "lng": 71.44514,
+   "aliases": []
+  },
+  {
+   "name": "King Gate Kohat",
+   "city": "Kohat",
+   "type": "gate",
+   "lat": 33.58756,
+   "lng": 71.44255,
+   "aliases": [
+    "King Gate"
+   ]
+  },
+  {
    "name": "Kirri Shaikhan",
    "city": "Kohat",
    "type": "village",
@@ -664,6 +1303,30 @@
    "aliases": []
   },
   {
+   "name": "Kohat",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.57202,
+   "lng": 71.45159,
+   "aliases": []
+  },
+  {
+   "name": "Kohat Airbase",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.57024,
+   "lng": 71.43999,
+   "aliases": []
+  },
+  {
+   "name": "Kohat Bypass",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.51844,
+   "lng": 71.44455,
+   "aliases": []
+  },
+  {
    "name": "Kohat Cantt",
    "city": "Kohat",
    "type": "neighbourhood",
@@ -672,6 +1335,57 @@
    "aliases": [
     "Kohat Cantonment"
    ]
+  },
+  {
+   "name": "Kohat Cantt",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.5719,
+   "lng": 71.45109,
+   "aliases": []
+  },
+  {
+   "name": "Kohat Link Road SB",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.55269,
+   "lng": 71.52457,
+   "aliases": []
+  },
+  {
+   "name": "Kohat Markaz",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.56357,
+   "lng": 71.47339,
+   "aliases": []
+  },
+  {
+   "name": "Kohat Sabzi Mandi",
+   "city": "Kohat",
+   "type": "market",
+   "lat": 33.58798,
+   "lng": 71.43681,
+   "aliases": []
+  },
+  {
+   "name": "Kohat Tunnel Toll Plaza",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.60733,
+   "lng": 71.54157,
+   "aliases": [
+    "Kohat Tunnel NB",
+    "Kohat Tunnel SB"
+   ]
+  },
+  {
+   "name": "Kohat University of Science and Technology",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.52253,
+   "lng": 71.44641,
+   "aliases": []
   },
   {
    "name": "Koiwal -  ",
@@ -762,6 +1476,14 @@
    "aliases": []
   },
   {
+   "name": "Lachi Toll Plaza",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.35618,
+   "lng": 71.31656,
+   "aliases": []
+  },
+  {
    "name": "Ladoo",
    "city": "Kohat",
    "type": "village",
@@ -802,6 +1524,14 @@
    "aliases": []
   },
   {
+   "name": "Madrassa anwar ul quran",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.51431,
+   "lng": 71.84872,
+   "aliases": []
+  },
+  {
    "name": "Malak Noor Akbar Kaly Toorchaper",
    "city": "Kohat",
    "type": "residential",
@@ -823,6 +1553,14 @@
    "type": "village",
    "lat": 33.32733,
    "lng": 71.52444,
+   "aliases": []
+  },
+  {
+   "name": "Mall Road Stop,",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.58411,
+   "lng": 71.4432,
    "aliases": []
   },
   {
@@ -857,6 +1595,54 @@
    "type": "locality",
    "lat": 33.6068,
    "lng": 71.73983,
+   "aliases": []
+  },
+  {
+   "name": "Marghasi Masjid",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.70934,
+   "lng": 71.1732,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Ali ibne Abi Talib sherkot",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.5982,
+   "lng": 71.28216,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Gul Abad Ghari Allah Yar Khan Sherkot",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.60199,
+   "lng": 71.27847,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Kachkeena",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.70253,
+   "lng": 71.17701,
+   "aliases": []
+  },
+  {
+   "name": "Masjid wa Imam Bargah",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.60065,
+   "lng": 71.28311,
+   "aliases": []
+  },
+  {
+   "name": "Mazar Sharif of Hazrat Syed Shah Ismail Sherazi",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.58778,
+   "lng": 71.47404,
    "aliases": []
   },
   {
@@ -939,6 +1725,14 @@
    "aliases": []
   },
   {
+   "name": "Mosque and Ziarat Sheikh Yousaf",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.6056,
+   "lng": 71.29218,
+   "aliases": []
+  },
+  {
    "name": "Muhammad Zai",
    "city": "Kohat",
    "type": "village",
@@ -982,6 +1776,30 @@
    "aliases": []
   },
   {
+   "name": "Nehar Stop,",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.55585,
+   "lng": 71.45443,
+   "aliases": []
+  },
+  {
+   "name": "New Fruits and Vegetable Market",
+   "city": "Kohat",
+   "type": "market",
+   "lat": 33.55177,
+   "lng": 71.44862,
+   "aliases": []
+  },
+  {
+   "name": "New Police station - Chambi",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.50186,
+   "lng": 71.43016,
+   "aliases": []
+  },
+  {
    "name": "Noor Ali Kalay",
    "city": "Kohat",
    "type": "village",
@@ -1008,6 +1826,24 @@
    "aliases": []
   },
   {
+   "name": "PAF Gate 1 Kohat",
+   "city": "Kohat",
+   "type": "gate",
+   "lat": 33.57035,
+   "lng": 71.44749,
+   "aliases": [
+    "PAF Gate 1"
+   ]
+  },
+  {
+   "name": "Param premises",
+   "city": "Kohat",
+   "type": "gate",
+   "lat": 33.50611,
+   "lng": 71.43384,
+   "aliases": []
+  },
+  {
    "name": "Parowaan Kalay",
    "city": "Kohat",
    "type": "village",
@@ -1024,11 +1860,91 @@
    "aliases": []
   },
   {
+   "name": "Pepal Mosque",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.61711,
+   "lng": 71.29621,
+   "aliases": []
+  },
+  {
+   "name": "peshawar chowk",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.58983,
+   "lng": 71.43534,
+   "aliases": []
+  },
+  {
+   "name": "Peshawer Hi Ace Stand",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.61986,
+   "lng": 71.46352,
+   "aliases": []
+  },
+  {
+   "name": "Piquet Point",
+   "city": "Kohat",
+   "type": "market",
+   "lat": 33.58626,
+   "lng": 71.4459,
+   "aliases": []
+  },
+  {
+   "name": "Police Check Point",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.60028,
+   "lng": 71.5297,
+   "aliases": []
+  },
+  {
+   "name": "police station bilitang",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.52996,
+   "lng": 71.56583,
+   "aliases": []
+  },
+  {
+   "name": "Polly Technical College",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.57212,
+   "lng": 71.47323,
+   "aliases": []
+  },
+  {
+   "name": "Post Office Khadizai",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.61566,
+   "lng": 71.29148,
+   "aliases": []
+  },
+  {
+   "name": "Post Office Sherkot Branch",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.60129,
+   "lng": 71.28491,
+   "aliases": []
+  },
+  {
    "name": "Poya",
    "city": "Kohat",
    "type": "village",
    "lat": 33.63011,
    "lng": 71.78565,
+   "aliases": []
+  },
+  {
+   "name": "pso shop stop",
+   "city": "Kohat",
+   "type": "market",
+   "lat": 33.58113,
+   "lng": 71.52535,
    "aliases": []
   },
   {
@@ -1040,6 +1956,22 @@
    "aliases": []
   },
   {
+   "name": "Qaumi Masjid",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.70444,
+   "lng": 71.17144,
+   "aliases": []
+  },
+  {
+   "name": "R T W - Kohat -Police Training",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.57146,
+   "lng": 71.47529,
+   "aliases": []
+  },
+  {
    "name": "Raheem Kaley",
    "city": "Kohat",
    "type": "village",
@@ -1048,11 +1980,43 @@
    "aliases": []
   },
   {
+   "name": "Rangeen Abad Chowk",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.35167,
+   "lng": 71.31705,
+   "aliases": []
+  },
+  {
+   "name": "Rawalpindi bypass bridge stop",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.54416,
+   "lng": 71.52509,
+   "aliases": []
+  },
+  {
    "name": "Razgir Banda",
    "city": "Kohat",
    "type": "village",
    "lat": 33.53153,
    "lng": 71.55757,
+   "aliases": []
+  },
+  {
+   "name": "Rehman Karyana",
+   "city": "Kohat",
+   "type": "market",
+   "lat": 33.58874,
+   "lng": 71.4472,
+   "aliases": []
+  },
+  {
+   "name": "Rigee",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.60744,
+   "lng": 71.24804,
    "aliases": []
   },
   {
@@ -1074,6 +2038,14 @@
    ]
   },
   {
+   "name": "Sangir Hospital",
+   "city": "Kohat",
+   "type": "hospital",
+   "lat": 33.58454,
+   "lng": 71.4371,
+   "aliases": []
+  },
+  {
    "name": "Sardar Khel",
    "city": "Kohat",
    "type": "village",
@@ -1090,11 +2062,51 @@
    "aliases": []
   },
   {
+   "name": "School - Presumably",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.58966,
+   "lng": 71.94534,
+   "aliases": []
+  },
+  {
+   "name": "SECTOR 9 market",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.6037,
+   "lng": 71.4594,
+   "aliases": []
+  },
+  {
    "name": "Seni Gumbat",
    "city": "Kohat",
    "type": "town",
    "lat": 33.49644,
    "lng": 71.6748,
+   "aliases": []
+  },
+  {
+   "name": "Seni Gumbat Halt",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.50229,
+   "lng": 71.67267,
+   "aliases": []
+  },
+  {
+   "name": "Serya FooBall Ground And Cricket Ground",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.60544,
+   "lng": 71.24941,
+   "aliases": []
+  },
+  {
+   "name": "Shaakh",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.43123,
+   "lng": 71.35636,
    "aliases": []
   },
   {
@@ -1130,6 +2142,22 @@
    "aliases": []
   },
   {
+   "name": "Shahid Afridi Hospital",
+   "city": "Kohat",
+   "type": "hospital",
+   "lat": 33.5186,
+   "lng": 71.4273,
+   "aliases": []
+  },
+  {
+   "name": "Shakar Darra link road stop",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.33462,
+   "lng": 71.31412,
+   "aliases": []
+  },
+  {
    "name": "Shakardara",
    "city": "Kohat",
    "type": "town",
@@ -1139,6 +2167,14 @@
     "Skakar Darra",
     "Shakar Dara"
    ]
+  },
+  {
+   "name": "Shamshad Ghaat",
+   "city": "Kohat",
+   "type": "poi",
+   "lat": 33.60894,
+   "lng": 71.29319,
+   "aliases": []
   },
   {
    "name": "Sheni Kalay",
@@ -1205,6 +2241,14 @@
    "aliases": []
   },
   {
+   "name": "Speen Jumat",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.70448,
+   "lng": 71.17416,
+   "aliases": []
+  },
+  {
    "name": "Sumari",
    "city": "Kohat",
    "type": "village",
@@ -1225,6 +2269,22 @@
    ]
   },
   {
+   "name": "Sumari road stop",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.44669,
+   "lng": 71.36335,
+   "aliases": []
+  },
+  {
+   "name": "Sur Gul Gov. High School",
+   "city": "Kohat",
+   "type": "school",
+   "lat": 33.51119,
+   "lng": 71.39327,
+   "aliases": []
+  },
+  {
    "name": "Surgul",
    "city": "Kohat",
    "type": "village",
@@ -1233,6 +2293,22 @@
    "aliases": [
     "Sur Gul"
    ]
+  },
+  {
+   "name": "Suzuki adda",
+   "city": "Kohat",
+   "type": "bus_stop",
+   "lat": 33.66377,
+   "lng": 71.54325,
+   "aliases": []
+  },
+  {
+   "name": "Syed Khan Malak Masjid",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.6157,
+   "lng": 71.28856,
+   "aliases": []
   },
   {
    "name": "Talam kheil",
@@ -1248,6 +2324,22 @@
    "type": "village",
    "lat": 33.68025,
    "lng": 71.53823,
+   "aliases": []
+  },
+  {
+   "name": "Tehsil Hospital - Lachi",
+   "city": "Kohat",
+   "type": "hospital",
+   "lat": 33.38755,
+   "lng": 71.32877,
+   "aliases": []
+  },
+  {
+   "name": "Thana Masjid",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.70635,
+   "lng": 71.17332,
    "aliases": []
   },
   {
@@ -1312,6 +2404,14 @@
    ]
   },
   {
+   "name": "Zaeem Colony",
+   "city": "Kohat",
+   "type": "mosque",
+   "lat": 33.65674,
+   "lng": 71.91182,
+   "aliases": []
+  },
+  {
    "name": "Ziarat Sheikh Allah Dad",
    "city": "Kohat",
    "type": "village",
@@ -1330,11 +2430,29 @@
    "aliases": []
   },
   {
+   "name": "Abasyn University Main Campus",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.03162,
+   "lng": 71.58808,
+   "aliases": [
+    "Abasyn university,  "
+   ]
+  },
+  {
    "name": "Abbas Khel",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.84597,
    "lng": 71.72147,
+   "aliases": []
+  },
+  {
+   "name": "Abdara Road",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.00309,
+   "lng": 71.50174,
    "aliases": []
   },
   {
@@ -1346,11 +2464,75 @@
    "aliases": []
   },
   {
+   "name": "Abdul Sitar Shah",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00061,
+   "lng": 71.5577,
+   "aliases": []
+  },
+  {
    "name": "Abdul Zahir Khan Garhi",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.0715,
    "lng": 71.45791,
+   "aliases": []
+  },
+  {
+   "name": "Abdurehman masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98961,
+   "lng": 71.54727,
+   "aliases": []
+  },
+  {
+   "name": "Abpara Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.98838,
+   "lng": 71.49198,
+   "aliases": []
+  },
+  {
+   "name": "Abu Bakar",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.02303,
+   "lng": 71.54806,
+   "aliases": []
+  },
+  {
+   "name": "Abu Balr",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00456,
+   "lng": 71.57022,
+   "aliases": []
+  },
+  {
+   "name": "Academic Block",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.95825,
+   "lng": 71.41639,
+   "aliases": []
+  },
+  {
+   "name": "Achanai stop",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.97373,
+   "lng": 71.47795,
+   "aliases": []
+  },
+  {
+   "name": "Achini",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.96324,
+   "lng": 71.44846,
    "aliases": []
   },
   {
@@ -1386,6 +2568,14 @@
    "aliases": []
   },
   {
+   "name": "Afghan Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.98639,
+   "lng": 71.43507,
+   "aliases": []
+  },
+  {
    "name": "Afridi Abad Ghaz Chowk",
    "city": "Peshawar",
    "type": "residential",
@@ -1394,11 +2584,43 @@
    "aliases": []
   },
   {
+   "name": "Afridi Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99194,
+   "lng": 71.45514,
+   "aliases": []
+  },
+  {
+   "name": "Afridi Model School & College Pishtakhara Campus",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.95936,
+   "lng": 71.50367,
+   "aliases": []
+  },
+  {
+   "name": "Agha Khan Laboratory Collection Point",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01095,
+   "lng": 71.57254,
+   "aliases": []
+  },
+  {
    "name": "Agra Bala",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.11997,
    "lng": 71.68817,
+   "aliases": []
+  },
+  {
+   "name": "Agra-Basic Health Unit",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.12205,
+   "lng": 71.67972,
    "aliases": []
   },
   {
@@ -1420,6 +2642,16 @@
    "aliases": []
   },
   {
+   "name": "Ahmad Medical Institute",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00186,
+   "lng": 71.5043,
+   "aliases": [
+    "Ahmed Medical Institute"
+   ]
+  },
+  {
    "name": "Aisa Khan Colony",
    "city": "Peshawar",
    "type": "neighbourhood",
@@ -1433,6 +2665,97 @@
    "type": "village",
    "lat": 34.1384,
    "lng": 71.461,
+   "aliases": []
+  },
+  {
+   "name": "Akhund Momin MAsjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.87452,
+   "lng": 71.56208,
+   "aliases": []
+  },
+  {
+   "name": "Al Fatah Shopping Mall",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.97177,
+   "lng": 71.44209,
+   "aliases": []
+  },
+  {
+   "name": "Al Haaj Shopping Plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99937,
+   "lng": 71.4282,
+   "aliases": []
+  },
+  {
+   "name": "Al Haajj Towers",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00056,
+   "lng": 71.49756,
+   "aliases": []
+  },
+  {
+   "name": "Al Haj.Siraj Mh & sons Khatna Clinic",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00867,
+   "lng": 71.58267,
+   "aliases": []
+  },
+  {
+   "name": "Al-Ibadat Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00447,
+   "lng": 71.56681,
+   "aliases": []
+  },
+  {
+   "name": "Al Khidmat Hospital,  ",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.01442,
+   "lng": 71.58667,
+   "aliases": []
+  },
+  {
+   "name": "Al-Mansoor",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01601,
+   "lng": 71.59202,
+   "aliases": []
+  },
+  {
+   "name": "AL sanan super store",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99007,
+   "lng": 71.47712,
+   "aliases": [
+    "AL sanan store",
+    "Mengal super store"
+   ]
+  },
+  {
+   "name": "Al Sayyed Tower",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00003,
+   "lng": 71.49526,
+   "aliases": []
+  },
+  {
+   "name": "Ali Tower",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00082,
+   "lng": 71.49653,
    "aliases": []
   },
   {
@@ -1452,11 +2775,43 @@
    "aliases": []
   },
   {
+   "name": "All Saints Church",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00531,
+   "lng": 71.57123,
+   "aliases": []
+  },
+  {
    "name": "Aloo Kalay",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.1479,
    "lng": 71.46507,
+   "aliases": []
+  },
+  {
+   "name": "Aman Chowk",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00602,
+   "lng": 71.53418,
+   "aliases": []
+  },
+  {
+   "name": "Aman hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00205,
+   "lng": 71.5586,
+   "aliases": []
+  },
+  {
+   "name": "Amin Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01553,
+   "lng": 71.58194,
    "aliases": []
   },
   {
@@ -1476,12 +2831,129 @@
    "aliases": []
   },
   {
+   "name": "Aqsa Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99626,
+   "lng": 71.54156,
+   "aliases": []
+  },
+  {
+   "name": "Arbab Niaz Cricket Stadium",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02161,
+   "lng": 71.57826,
+   "aliases": [
+    "Shahi Bagh Stadium"
+   ]
+  },
+  {
    "name": "Arbab Sabz Ali Khan Town",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.04033,
    "lng": 71.52603,
    "aliases": []
+  },
+  {
+   "name": "Arbab Villas",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02809,
+   "lng": 71.65148,
+   "aliases": []
+  },
+  {
+   "name": "Arbaban",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98009,
+   "lng": 71.54671,
+   "aliases": []
+  },
+  {
+   "name": "Army Check Point",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01449,
+   "lng": 71.56579,
+   "aliases": []
+  },
+  {
+   "name": "Army Check Point",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00664,
+   "lng": 71.53041,
+   "aliases": []
+  },
+  {
+   "name": "Army check Point",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.74068,
+   "lng": 71.51529,
+   "aliases": []
+  },
+  {
+   "name": "Army Checkpost, Speena Thana, Darra Adam Khel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.74075,
+   "lng": 71.51538,
+   "aliases": []
+  },
+  {
+   "name": "Army Public Toddlers Academy",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.0132,
+   "lng": 71.5349,
+   "aliases": []
+  },
+  {
+   "name": "Army Stadium",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01669,
+   "lng": 71.55069,
+   "aliases": []
+  },
+  {
+   "name": "Arshad Cinema",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01022,
+   "lng": 71.56414,
+   "aliases": []
+  },
+  {
+   "name": "Ashraf Model School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00821,
+   "lng": 71.46201,
+   "aliases": []
+  },
+  {
+   "name": "Asif Baghi",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99631,
+   "lng": 71.5428,
+   "aliases": []
+  },
+  {
+   "name": "Askari 5 Peshawar",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 33.99977,
+   "lng": 71.52185,
+   "aliases": [
+    "Askari V",
+    "Askari 5"
+   ]
   },
   {
    "name": "Askari 6",
@@ -1492,11 +2964,69 @@
    "aliases": []
   },
   {
+   "name": "Ata Wedding Hall",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01654,
+   "lng": 71.53757,
+   "aliases": [
+    "Royal Wedding Hall"
+   ]
+  },
+  {
+   "name": "Avon Super Store",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99892,
+   "lng": 71.49462,
+   "aliases": []
+  },
+  {
+   "name": "Awami Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99865,
+   "lng": 71.4237,
+   "aliases": []
+  },
+  {
+   "name": "Ayina Sabrina Cinema",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01031,
+   "lng": 71.56399,
+   "aliases": []
+  },
+  {
    "name": "Aza Khel",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.80295,
    "lng": 71.62101,
+   "aliases": []
+  },
+  {
+   "name": "b84",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99323,
+   "lng": 71.54208,
+   "aliases": []
+  },
+  {
+   "name": "Bab-e",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99027,
+   "lng": 71.45484,
+   "aliases": []
+  },
+  {
+   "name": "Bacha Khan International Airport",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99101,
+   "lng": 71.51215,
    "aliases": []
   },
   {
@@ -1516,6 +3046,14 @@
    "aliases": []
   },
   {
+   "name": "Bagh-e-Naran",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97691,
+   "lng": 71.44443,
+   "aliases": []
+  },
+  {
    "name": "Bahadur Khan Kalay",
    "city": "Peshawar",
    "type": "village",
@@ -1524,11 +3062,37 @@
    "aliases": []
   },
   {
+   "name": "Bahria Town Peshawar",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.04095,
+   "lng": 71.62884,
+   "aliases": [
+    "Bahria Town"
+   ]
+  },
+  {
    "name": "Bakhshi Pul",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.06008,
    "lng": 71.58745,
+   "aliases": []
+  },
+  {
+   "name": "Bakht Khan Market",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.9878,
+   "lng": 71.4599,
+   "aliases": []
+  },
+  {
+   "name": "Balahisar",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.0148,
+   "lng": 71.59902,
    "aliases": []
   },
   {
@@ -1564,11 +3128,38 @@
    "aliases": []
   },
   {
+   "name": "Bangash Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.95381,
+   "lng": 71.42648,
+   "aliases": [
+    "BRT Bangash Market Stop 159",
+    "Bangash Market Park"
+   ]
+  },
+  {
    "name": "Bara Road",
    "city": "Peshawar",
    "type": "road",
    "lat": 33.9623,
    "lng": 71.5061,
+   "aliases": []
+  },
+  {
+   "name": "Base MI Room",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99352,
+   "lng": 71.52325,
+   "aliases": []
+  },
+  {
+   "name": "Basharat Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.98297,
+   "lng": 71.45717,
    "aliases": []
   },
   {
@@ -1580,11 +3171,43 @@
    "aliases": []
   },
   {
+   "name": "Batatal,  ",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.9237,
+   "lng": 71.47513,
+   "aliases": []
+  },
+  {
+   "name": "Bazar Kalan",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00888,
+   "lng": 71.57717,
+   "aliases": []
+  },
+  {
    "name": "Bazid Khel",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.95129,
    "lng": 71.53779,
+   "aliases": []
+  },
+  {
+   "name": "Beaconhouse Khyber Campus",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.96406,
+   "lng": 71.44661,
+   "aliases": []
+  },
+  {
+   "name": "Begum Shahabuddin School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00894,
+   "lng": 71.58255,
    "aliases": []
   },
   {
@@ -1636,11 +3259,248 @@
    "aliases": []
   },
   {
+   "name": "Bilal Coach",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01634,
+   "lng": 71.61396,
+   "aliases": []
+  },
+  {
+   "name": "Bilal Daewoo",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01626,
+   "lng": 71.61377,
+   "aliases": []
+  },
+  {
+   "name": "Bilal Market Hayatabad",
+   "city": "Peshawar",
+   "type": "landmark",
+   "lat": 33.9792,
+   "lng": 71.43947,
+   "aliases": [
+    "Bilal Market Phase 1",
+    "Bilal Market Phase-1",
+    "Super Market Hayatabad",
+    "Super Market Phase 1 Hayatabad"
+   ]
+  },
+  {
+   "name": "Bilal Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.9998,
+   "lng": 71.56008,
+   "aliases": []
+  },
+  {
    "name": "Bilor Town",
    "city": "Peshawar",
    "type": "residential",
    "lat": 33.99695,
    "lng": 71.57707,
+   "aliases": []
+  },
+  {
+   "name": "Bismillah Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99079,
+   "lng": 71.45048,
+   "aliases": []
+  },
+  {
+   "name": "Bloom Field Hall",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.97136,
+   "lng": 71.47944,
+   "aliases": []
+  },
+  {
+   "name": "Bloomfield Hall School Junior",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99036,
+   "lng": 71.49369,
+   "aliases": []
+  },
+  {
+   "name": "Bloomfield Hall School Senior Branch",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.96892,
+   "lng": 71.47866,
+   "aliases": []
+  },
+  {
+   "name": "Blue Palace",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99021,
+   "lng": 71.50219,
+   "aliases": []
+  },
+  {
+   "name": "Board bazar stop",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99748,
+   "lng": 71.469,
+   "aliases": [
+    "board bazar"
+   ]
+  },
+  {
+   "name": "Brightside High School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99325,
+   "lng": 71.49947,
+   "aliases": []
+  },
+  {
+   "name": "BRT Deans Heights Stop 161",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.96967,
+   "lng": 71.43651,
+   "aliases": []
+  },
+  {
+   "name": "BRT Fast University Stop 165",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.98026,
+   "lng": 71.4301,
+   "aliases": []
+  },
+  {
+   "name": "BRT Football Ground Stop 169A",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.96241,
+   "lng": 71.41679,
+   "aliases": []
+  },
+  {
+   "name": "BRT Fort Stop 167",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.98893,
+   "lng": 71.42538,
+   "aliases": []
+  },
+  {
+   "name": "BRT Haji Camp Stop 172",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.96922,
+   "lng": 71.424,
+   "aliases": []
+  },
+  {
+   "name": "BRT Industry estate Stop 166",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.98541,
+   "lng": 71.42722,
+   "aliases": []
+  },
+  {
+   "name": "BRT Iqra University Stop 176",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.97403,
+   "lng": 71.44389,
+   "aliases": []
+  },
+  {
+   "name": "BRT Itwar Bazar Stop 175",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.97112,
+   "lng": 71.44193,
+   "aliases": [
+    "Itwar Bazar"
+   ]
+  },
+  {
+   "name": "BRT Judicial Complex Stop 171",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.96841,
+   "lng": 71.41922,
+   "aliases": []
+  },
+  {
+   "name": "BRT Karkhano Chowk Stop 168A",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99593,
+   "lng": 71.42305,
+   "aliases": []
+  },
+  {
+   "name": "BRT Lalazar Stop 163",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.97421,
+   "lng": 71.43497,
+   "aliases": []
+  },
+  {
+   "name": "BRT Madrassa Stop 170",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.9657,
+   "lng": 71.41618,
+   "aliases": []
+  },
+  {
+   "name": "BRT Malak Saad Market Stop 174",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.97458,
+   "lng": 71.42835,
+   "aliases": [
+    "Malak Saad Market"
+   ]
+  },
+  {
+   "name": "BRT - Phase 1 Stop",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.97657,
+   "lng": 71.43257,
+   "aliases": [
+    "phase 1 park"
+   ]
+  },
+  {
+   "name": "BRT Phase 7 Chowk Stop 160",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.96465,
+   "lng": 71.43243,
+   "aliases": []
+  },
+  {
+   "name": "BRT Tevta Stop 168",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99336,
+   "lng": 71.42394,
+   "aliases": []
+  },
+  {
+   "name": "BRT Zarghuni Masjid Stop 162",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.9716,
+   "lng": 71.43978,
    "aliases": []
   },
   {
@@ -1676,11 +3536,109 @@
    "aliases": []
   },
   {
+   "name": "bus station",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01546,
+   "lng": 71.59955,
+   "aliases": [
+    "General Bus Station"
+   ]
+  },
+  {
+   "name": "Buzarg Mula-Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95603,
+   "lng": 71.49392,
+   "aliases": []
+  },
+  {
+   "name": "Cadet College Warsak",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.15341,
+   "lng": 71.4024,
+   "aliases": []
+  },
+  {
    "name": "Canal Town",
    "city": "Peshawar",
    "type": "suburb",
    "lat": 34.00537,
    "lng": 71.47113,
+   "aliases": []
+  },
+  {
+   "name": "Cant Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01408,
+   "lng": 71.55679,
+   "aliases": []
+  },
+  {
+   "name": "Canteen",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00054,
+   "lng": 71.48568,
+   "aliases": []
+  },
+  {
+   "name": "Cantonment Board Hospita",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99458,
+   "lng": 71.53864,
+   "aliases": []
+  },
+  {
+   "name": "cantonment park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02174,
+   "lng": 71.55167,
+   "aliases": []
+  },
+  {
+   "name": "Casagrande Lab",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00862,
+   "lng": 71.5113,
+   "aliases": []
+  },
+  {
+   "name": "CECOS University",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.95628,
+   "lng": 71.43776,
+   "aliases": []
+  },
+  {
+   "name": "Central Jail",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01045,
+   "lng": 71.56111,
+   "aliases": []
+  },
+  {
+   "name": "Central Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02908,
+   "lng": 71.41816,
+   "aliases": []
+  },
+  {
+   "name": "Central Police Office",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.0095,
+   "lng": 71.55612,
    "aliases": []
   },
   {
@@ -1697,6 +3655,14 @@
    "type": "village",
    "lat": 34.13568,
    "lng": 71.50683,
+   "aliases": []
+  },
+  {
+   "name": "Chambelo Jumaat",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.9802,
+   "lng": 71.54432,
    "aliases": []
   },
   {
@@ -1724,6 +3690,16 @@
    "aliases": []
   },
   {
+   "name": "chargano chowk adda",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.02035,
+   "lng": 71.57206,
+   "aliases": [
+    "Chargano chowk,  "
+   ]
+  },
+  {
    "name": "Charpareeza",
    "city": "Peshawar",
    "type": "village",
@@ -1732,11 +3708,85 @@
    "aliases": []
   },
   {
+   "name": "Charsadda adda",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.02983,
+   "lng": 71.5776,
+   "aliases": []
+  },
+  {
+   "name": "Charsadda Bus Terminal",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02979,
+   "lng": 71.57686,
+   "aliases": []
+  },
+  {
    "name": "Charsadda Road",
    "city": "Peshawar",
    "type": "road",
    "lat": 34.0262,
    "lng": 71.5746,
+   "aliases": []
+  },
+  {
+   "name": "check post",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.98261,
+   "lng": 71.45801,
+   "aliases": []
+  },
+  {
+   "name": "check post",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97521,
+   "lng": 71.43115,
+   "aliases": []
+  },
+  {
+   "name": "check post",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99646,
+   "lng": 71.42299,
+   "aliases": []
+  },
+  {
+   "name": "Children University School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.987,
+   "lng": 71.43596,
+   "aliases": []
+  },
+  {
+   "name": "Chit Chat",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.0181,
+   "lng": 71.55518,
+   "aliases": []
+  },
+  {
+   "name": "chitral general store",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99069,
+   "lng": 71.47726,
+   "aliases": [
+    "chitral super store"
+   ]
+  },
+  {
+   "name": "Chitral today",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99698,
+   "lng": 71.54092,
    "aliases": []
   },
   {
@@ -1756,6 +3806,70 @@
    "aliases": []
   },
   {
+   "name": "Chowk Yadgar Jumaat",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00854,
+   "lng": 71.57407,
+   "aliases": []
+  },
+  {
+   "name": "Chughal Pura Station",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01751,
+   "lng": 71.62926,
+   "aliases": []
+  },
+  {
+   "name": "chungi chowk",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99513,
+   "lng": 71.55896,
+   "aliases": []
+  },
+  {
+   "name": "City Museum - Ghor Katri",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00791,
+   "lng": 71.58169,
+   "aliases": []
+  },
+  {
+   "name": "City Tower",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00084,
+   "lng": 71.49857,
+   "aliases": []
+  },
+  {
+   "name": "CityStar",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01557,
+   "lng": 71.59982,
+   "aliases": []
+  },
+  {
+   "name": "Civic Centre",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.9744,
+   "lng": 71.4438,
+   "aliases": []
+  },
+  {
+   "name": "Civil Dispensary Gari Atta Muhammad",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.97761,
+   "lng": 71.58409,
+   "aliases": []
+  },
+  {
    "name": "Civil Officers Colony",
    "city": "Peshawar",
    "type": "residential",
@@ -1772,11 +3886,159 @@
    "aliases": []
   },
   {
+   "name": "CMH Family Wing",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00245,
+   "lng": 71.53868,
+   "aliases": []
+  },
+  {
+   "name": "CMH Peshawar - Combined Military Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00341,
+   "lng": 71.5427,
+   "aliases": [
+    "Combined Military Hospital"
+   ]
+  },
+  {
+   "name": "College of Home Economics for Girls",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.0092,
+   "lng": 71.48447,
+   "aliases": []
+  },
+  {
+   "name": "College of Physicians and Surgeons",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99337,
+   "lng": 71.45193,
+   "aliases": []
+  },
+  {
+   "name": "Commerce College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.96568,
+   "lng": 71.52122,
+   "aliases": []
+  },
+  {
+   "name": "Company Bagh",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00481,
+   "lng": 71.54132,
+   "aliases": []
+  },
+  {
+   "name": "Complex Mosque",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.014,
+   "lng": 71.55765,
+   "aliases": []
+  },
+  {
+   "name": "Comprehensive School Dabgari",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00497,
+   "lng": 71.56112,
+   "aliases": []
+  },
+  {
+   "name": "Cricket Everywhere",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02544,
+   "lng": 71.64282,
+   "aliases": []
+  },
+  {
+   "name": "Cultural Museum",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00239,
+   "lng": 71.48342,
+   "aliases": []
+  },
+  {
+   "name": "Cunningham Clock Tower",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00979,
+   "lng": 71.57576,
+   "aliases": []
+  },
+  {
+   "name": "Custom chock",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.973,
+   "lng": 71.51594,
+   "aliases": []
+  },
+  {
+   "name": "D Chowk DHA Peshawar",
+   "city": "Peshawar",
+   "type": "landmark",
+   "lat": 34.06686,
+   "lng": 71.44672,
+   "aliases": [
+    "D Chowk DHA"
+   ]
+  },
+  {
+   "name": "D. Watson",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.98838,
+   "lng": 71.44226,
+   "aliases": []
+  },
+  {
    "name": "Dab",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.13673,
    "lng": 71.63026,
+   "aliases": []
+  },
+  {
+   "name": "Dabgari Gardens",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.00545,
+   "lng": 71.55707,
+   "aliases": []
+  },
+  {
+   "name": "Daewoo adda",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01513,
+   "lng": 71.59956,
+   "aliases": []
+  },
+  {
+   "name": "Daewoo Buss Terminal",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01515,
+   "lng": 71.59952,
+   "aliases": []
+  },
+  {
+   "name": "Daewoo pick and drop and courier service",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.98135,
+   "lng": 71.45184,
    "aliases": []
   },
   {
@@ -1836,6 +4098,30 @@
    "aliases": []
   },
   {
+   "name": "Daoranpura",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02655,
+   "lng": 71.62422,
+   "aliases": []
+  },
+  {
+   "name": "Dar Qurra",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00504,
+   "lng": 71.56262,
+   "aliases": []
+  },
+  {
+   "name": "Darul Uloom Rahat Abad",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.01971,
+   "lng": 71.48987,
+   "aliases": []
+  },
+  {
    "name": "Darussalam",
    "city": "Peshawar",
    "type": "village",
@@ -1852,11 +4138,27 @@
    "aliases": []
   },
   {
+   "name": "Defence",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00778,
+   "lng": 71.53499,
+   "aliases": []
+  },
+  {
    "name": "Defence Colony",
    "city": "Peshawar",
    "type": "suburb",
    "lat": 34.01125,
    "lng": 71.53645,
+   "aliases": []
+  },
+  {
+   "name": "Defence Colony Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01114,
+   "lng": 71.53516,
    "aliases": []
   },
   {
@@ -1866,6 +4168,35 @@
    "lat": 34.00963,
    "lng": 71.53164,
    "aliases": []
+  },
+  {
+   "name": "Department of Physics",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00319,
+   "lng": 71.48766,
+   "aliases": [
+    "Department of Art and Design",
+    "Department of Arts and Design",
+    "Department of Botany",
+    "Department of Chemistry",
+    "Department of English & Applied Linguistics",
+    "Department of Law",
+    "Department of Urban and Regional Planning",
+    "Department of Zoology"
+   ]
+  },
+  {
+   "name": "DHA Peshawar",
+   "city": "Peshawar",
+   "type": "neighbourhood",
+   "lat": 34.06,
+   "lng": 71.439,
+   "aliases": [
+    "Defence Housing Authority Peshawar",
+    "DHA"
+   ],
+   "approx": true
   },
   {
    "name": "Dhaki Hameed Khan",
@@ -1908,6 +4239,24 @@
    "aliases": []
   },
   {
+   "name": "Dilawar Khan",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00803,
+   "lng": 71.57734,
+   "aliases": []
+  },
+  {
+   "name": "Dilawar Khan Adda",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01637,
+   "lng": 71.59481,
+   "aliases": [
+    "Dilawar khan travels"
+   ]
+  },
+  {
    "name": "District One Villas",
    "city": "Peshawar",
    "type": "village",
@@ -1924,11 +4273,113 @@
    "aliases": []
   },
   {
+   "name": "Dr Ishtiaq Ahmad Cosmetic and Plastic Surgery Clinic",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00294,
+   "lng": 71.50009,
+   "aliases": []
+  },
+  {
+   "name": "Drey Cinema",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00827,
+   "lng": 71.56806,
+   "aliases": []
+  },
+  {
+   "name": "E-3 Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.96897,
+   "lng": 71.42745,
+   "aliases": [
+    "E-3 Park"
+   ]
+  },
+  {
+   "name": "Edwardes College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00633,
+   "lng": 71.55132,
+   "aliases": []
+  },
+  {
+   "name": "Elizabeth Girls school and college",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00382,
+   "lng": 71.55663,
+   "aliases": [
+    "Elizabeth Girls' High School"
+   ]
+  },
+  {
+   "name": "Emaraat Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00428,
+   "lng": 71.56658,
+   "aliases": []
+  },
+  {
    "name": "Essa Khel",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.14057,
    "lng": 71.59904,
+   "aliases": []
+  },
+  {
+   "name": "Express Mail Service",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99956,
+   "lng": 71.53725,
+   "aliases": []
+  },
+  {
+   "name": "F-5 Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.95575,
+   "lng": 71.43854,
+   "aliases": [
+    "F-3 Park"
+   ]
+  },
+  {
+   "name": "F G Technical High School, Tariq Road Peshawar Cantt",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.01113,
+   "lng": 71.54996,
+   "aliases": []
+  },
+  {
+   "name": "F10 Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.95913,
+   "lng": 71.4241,
+   "aliases": []
+  },
+  {
+   "name": "Faisal Colony Station",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01667,
+   "lng": 71.61459,
+   "aliases": []
+  },
+  {
+   "name": "Faisal Movers",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.0162,
+   "lng": 71.61369,
    "aliases": []
   },
   {
@@ -1968,11 +4419,135 @@
    ]
   },
   {
+   "name": "FATA University",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.73875,
+   "lng": 71.50918,
+   "aliases": []
+  },
+  {
+   "name": "Fatima Foods",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.0146,
+   "lng": 71.58531,
+   "aliases": []
+  },
+  {
+   "name": "Fatima Jinnah Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.96082,
+   "lng": 71.42062,
+   "aliases": []
+  },
+  {
+   "name": "Fauji Foundation Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00084,
+   "lng": 71.53203,
+   "aliases": []
+  },
+  {
+   "name": "Fauji Foundation School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.01245,
+   "lng": 71.53315,
+   "aliases": []
+  },
+  {
+   "name": "Fauji Foundation School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.03778,
+   "lng": 71.61981,
+   "aliases": []
+  },
+  {
+   "name": "Fawad Plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00232,
+   "lng": 71.49905,
+   "aliases": []
+  },
+  {
+   "name": "FC Chowk",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.9991,
+   "lng": 71.54439,
+   "aliases": []
+  },
+  {
+   "name": "FC Headquarters Hayatabad",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.94851,
+   "lng": 71.43285,
+   "aliases": []
+  },
+  {
+   "name": "FEF Degree College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.0057,
+   "lng": 71.56269,
+   "aliases": []
+  },
+  {
    "name": "Ferozabad",
    "city": "Peshawar",
    "type": "suburb",
    "lat": 34.02408,
    "lng": 71.59522,
+   "aliases": []
+  },
+  {
+   "name": "FES Higher Education",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.0038,
+   "lng": 71.50427,
+   "aliases": []
+  },
+  {
+   "name": "FG Boys Public College for Boys",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00219,
+   "lng": 71.5319,
+   "aliases": [
+    "FG Boys Public College for Girls",
+    "FG Boys Public School",
+    "FG Degree College For Boys"
+   ]
+  },
+  {
+   "name": "FG Girls Public School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00358,
+   "lng": 71.52988,
+   "aliases": []
+  },
+  {
+   "name": "FG Public School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.94763,
+   "lng": 71.43197,
+   "aliases": []
+  },
+  {
+   "name": "FIA Headquarters",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99302,
+   "lng": 71.43714,
    "aliases": []
   },
   {
@@ -2000,11 +4575,117 @@
    "aliases": []
   },
   {
+   "name": "Fluid Mechanics Lab",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00098,
+   "lng": 71.48581,
+   "aliases": []
+  },
+  {
+   "name": "FoodCourt",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01548,
+   "lng": 71.59984,
+   "aliases": []
+  },
+  {
+   "name": "Fort Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01313,
+   "lng": 71.56962,
+   "aliases": []
+  },
+  {
+   "name": "Forward Girls College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.97327,
+   "lng": 71.42692,
+   "aliases": []
+  },
+  {
+   "name": "Forward model school for boys",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.98809,
+   "lng": 71.45687,
+   "aliases": []
+  },
+  {
+   "name": "Forward Public school for girls",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.96546,
+   "lng": 71.43719,
+   "aliases": []
+  },
+  {
+   "name": "Frontier College for Women",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.01314,
+   "lng": 71.57279,
+   "aliases": []
+  },
+  {
+   "name": "Frontier Youth Academy",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.98929,
+   "lng": 71.45248,
+   "aliases": [
+    "Frontier Children's academy"
+   ]
+  },
+  {
+   "name": "Fruit bazar",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00895,
+   "lng": 71.5188,
+   "aliases": []
+  },
+  {
+   "name": "Fruit Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.01669,
+   "lng": 71.59388,
+   "aliases": []
+  },
+  {
+   "name": "G.B Plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99974,
+   "lng": 71.42728,
+   "aliases": []
+  },
+  {
    "name": "G & H - Block",
    "city": "Peshawar",
    "type": "residential",
    "lat": 33.97657,
    "lng": 71.42378,
+   "aliases": []
+  },
+  {
+   "name": "Gandhara College of Pharmacy",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99204,
+   "lng": 71.48958,
+   "aliases": []
+  },
+  {
+   "name": "Ganj Ali Khan",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00901,
+   "lng": 71.57669,
    "aliases": []
   },
   {
@@ -2152,6 +4833,54 @@
    "aliases": []
   },
   {
+   "name": "Garrison Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01987,
+   "lng": 71.54525,
+   "aliases": []
+  },
+  {
+   "name": "Gate2",
+   "city": "Peshawar",
+   "type": "gate",
+   "lat": 33.99856,
+   "lng": 71.47483,
+   "aliases": []
+  },
+  {
+   "name": "Gemstone Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00465,
+   "lng": 71.56505,
+   "aliases": []
+  },
+  {
+   "name": "Gerry's Visa",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00067,
+   "lng": 71.54594,
+   "aliases": []
+  },
+  {
+   "name": "Ghani Bagh",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.96911,
+   "lng": 71.4395,
+   "aliases": []
+  },
+  {
+   "name": "Gharbi Police Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99402,
+   "lng": 71.53789,
+   "aliases": []
+  },
+  {
    "name": "Gharib Abad",
    "city": "Peshawar",
    "type": "residential",
@@ -2176,6 +4905,38 @@
    "aliases": []
   },
   {
+   "name": "Ghaz",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.981,
+   "lng": 71.54562,
+   "aliases": []
+  },
+  {
+   "name": "Ghosia Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99255,
+   "lng": 71.53775,
+   "aliases": []
+  },
+  {
+   "name": "Girl's College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00063,
+   "lng": 71.49959,
+   "aliases": []
+  },
+  {
+   "name": "Girl's Community School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.0689,
+   "lng": 71.5587,
+   "aliases": []
+  },
+  {
    "name": "Gisako Colony",
    "city": "Peshawar",
    "type": "residential",
@@ -2184,11 +4945,151 @@
    "aliases": []
   },
   {
+   "name": "Gol Chowk",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.95628,
+   "lng": 71.43344,
+   "aliases": []
+  },
+  {
+   "name": "Golden Plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.04295,
+   "lng": 71.57856,
+   "aliases": []
+  },
+  {
+   "name": "Goraknath Temple",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00819,
+   "lng": 71.58061,
+   "aliases": []
+  },
+  {
+   "name": "Gov. Degree College - Achini",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.96396,
+   "lng": 71.51669,
+   "aliases": []
+  },
+  {
+   "name": "Government College",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.95624,
+   "lng": 71.44271,
+   "aliases": [
+    "Government College, hayatabad"
+   ]
+  },
+  {
+   "name": "Government College of Technology",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.98534,
+   "lng": 71.56013,
+   "aliases": []
+  },
+  {
+   "name": "Government Degree College Wadpga",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.04632,
+   "lng": 71.64008,
+   "aliases": []
+  },
+  {
+   "name": "Government High School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.97081,
+   "lng": 71.43168,
+   "aliases": []
+  },
+  {
+   "name": "Government Higher Secondary School Number 1",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.01395,
+   "lng": 71.57602,
+   "aliases": [
+    "Government Higher Secondary School Number 2"
+   ]
+  },
+  {
+   "name": "Government School Number 4",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99828,
+   "lng": 71.56966,
+   "aliases": []
+  },
+  {
+   "name": "govt college chowk",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01905,
+   "lng": 71.58,
+   "aliases": []
+  },
+  {
+   "name": "Govt Girls Primary School Hazar khwani",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99139,
+   "lng": 71.60526,
+   "aliases": []
+  },
+  {
+   "name": "Govt High School No.1",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99682,
+   "lng": 71.54172,
+   "aliases": []
+  },
+  {
+   "name": "GPS Dehri kally",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.15968,
+   "lng": 71.46252,
+   "aliases": []
+  },
+  {
+   "name": "GPS Khappa",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.10128,
+   "lng": 71.52041,
+   "aliases": []
+  },
+  {
    "name": "Grace Villas",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.03739,
    "lng": 71.67731,
+   "aliases": []
+  },
+  {
+   "name": "Grand Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.0072,
+   "lng": 71.50888,
+   "aliases": []
+  },
+  {
+   "name": "Graveyard Aal e Abdul Rehman",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99728,
+   "lng": 71.59311,
    "aliases": []
   },
   {
@@ -2218,6 +5119,40 @@
    "aliases": []
   },
   {
+   "name": "Gul Bahar Busses Adda",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01497,
+   "lng": 71.59663,
+   "aliases": []
+  },
+  {
+   "name": "Gul Bahar Police Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01498,
+   "lng": 71.59149,
+   "aliases": []
+  },
+  {
+   "name": "Gul Bahar Technical College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.01347,
+   "lng": 71.59267,
+   "aliases": [
+    "Gul Bahar Technical High School"
+   ]
+  },
+  {
+   "name": "Gul Zaman",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98241,
+   "lng": 71.55211,
+   "aliases": []
+  },
+  {
    "name": "Gulbahar",
    "city": "Peshawar",
    "type": "residential",
@@ -2236,6 +5171,22 @@
    "aliases": [
     "Gul Bahar"
    ]
+  },
+  {
+   "name": "Gulbahar Chowk",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01558,
+   "lng": 71.59169,
+   "aliases": []
+  },
+  {
+   "name": "Gulbahar Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01069,
+   "lng": 71.59694,
+   "aliases": []
   },
   {
    "name": "Gulbela",
@@ -2272,6 +5223,48 @@
    "aliases": []
   },
   {
+   "name": "gunj gate",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.00586,
+   "lng": 71.58541,
+   "aliases": []
+  },
+  {
+   "name": "Gurdwara Bhai Biba Singh",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.01257,
+   "lng": 71.57846,
+   "aliases": []
+  },
+  {
+   "name": "Gurudwara Bhai Joga Singh",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00204,
+   "lng": 71.56305,
+   "aliases": []
+  },
+  {
+   "name": "Gymkhana",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02114,
+   "lng": 71.57677,
+   "aliases": []
+  },
+  {
+   "name": "Hadaf College Boys Campus",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.97056,
+   "lng": 71.48024,
+   "aliases": [
+    "Hadaf College Girls Campus"
+   ]
+  },
+  {
    "name": "Haider Colony",
    "city": "Peshawar",
    "type": "suburb",
@@ -2280,11 +5273,40 @@
    "aliases": []
   },
   {
+   "name": "Haji adda",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01731,
+   "lng": 71.6005,
+   "aliases": [
+    "Haji adda depot"
+   ]
+  },
+  {
+   "name": "haji camp bus stop",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01706,
+   "lng": 71.60038,
+   "aliases": [
+    "Haji Camp adda",
+    "haji camp adda bus terminal"
+   ]
+  },
+  {
    "name": "Haji Umar Khitab Kalay",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.90203,
    "lng": 71.65713,
+   "aliases": []
+  },
+  {
+   "name": "Haji Zahir Shah Tomb",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99884,
+   "lng": 71.41406,
    "aliases": []
   },
   {
@@ -2304,6 +5326,22 @@
    "aliases": []
   },
   {
+   "name": "Hamza Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.96889,
+   "lng": 71.42829,
+   "aliases": []
+  },
+  {
+   "name": "Harshay Superstore",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00704,
+   "lng": 71.52457,
+   "aliases": []
+  },
+  {
    "name": "Haryan Garh",
    "city": "Peshawar",
    "type": "village",
@@ -2320,11 +5358,27 @@
    "aliases": []
   },
   {
+   "name": "Hashtnagar Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.95892,
+   "lng": 71.4233,
+   "aliases": []
+  },
+  {
    "name": "Hashtnagri",
    "city": "Peshawar",
    "type": "neighbourhood",
    "lat": 34.0151,
    "lng": 71.5823,
+   "aliases": []
+  },
+  {
+   "name": "Hasnain Super Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.12309,
+   "lng": 71.68152,
    "aliases": []
   },
   {
@@ -2338,11 +5392,190 @@
    ]
   },
   {
+   "name": "Hayatabad Medical Complex",
+   "city": "Peshawar",
+   "type": "landmark",
+   "lat": 33.99238,
+   "lng": 71.44984,
+   "aliases": [
+    "HMC Hayatabad",
+    "Hayatabad Hospital"
+   ]
+  },
+  {
+   "name": "Hayatabad Museum",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97056,
+   "lng": 71.43916,
+   "aliases": []
+  },
+  {
+   "name": "Hayatabad Phase 1",
+   "city": "Peshawar",
+   "type": "phase",
+   "lat": 33.9785,
+   "lng": 71.438,
+   "aliases": [
+    "Phase 1 Hayatabad",
+    "Hayatabad Phase One"
+   ],
+   "approx": true
+  },
+  {
+   "name": "Hayatabad Phase 2",
+   "city": "Peshawar",
+   "type": "phase",
+   "lat": 33.965,
+   "lng": 71.441,
+   "aliases": [
+    "Phase 2 Hayatabad"
+   ],
+   "approx": true
+  },
+  {
+   "name": "Hayatabad Phase 3",
+   "city": "Peshawar",
+   "type": "phase",
+   "lat": 33.98,
+   "lng": 71.4515,
+   "aliases": [
+    "Phase 3 Hayatabad"
+   ],
+   "approx": true
+  },
+  {
+   "name": "Hayatabad Phase 4",
+   "city": "Peshawar",
+   "type": "phase",
+   "lat": 33.988,
+   "lng": 71.4485,
+   "aliases": [
+    "Phase 4 Hayatabad"
+   ],
+   "approx": true
+  },
+  {
+   "name": "Hayatabad Phase 5",
+   "city": "Peshawar",
+   "type": "phase",
+   "lat": 33.991,
+   "lng": 71.436,
+   "aliases": [
+    "Phase 5 Hayatabad"
+   ],
+   "approx": true
+  },
+  {
+   "name": "Hayatabad Phase 6",
+   "city": "Peshawar",
+   "type": "phase",
+   "lat": 33.954,
+   "lng": 71.433,
+   "aliases": [
+    "Phase 6 Hayatabad"
+   ],
+   "approx": true
+  },
+  {
+   "name": "Hayatabad Phase 7",
+   "city": "Peshawar",
+   "type": "phase",
+   "lat": 33.966,
+   "lng": 71.4155,
+   "aliases": [
+    "Phase 7 Hayatabad"
+   ],
+   "approx": true
+  },
+  {
+   "name": "Hayatabad Police Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.98246,
+   "lng": 71.44318,
+   "aliases": [
+    "Hayatabad Phase 3 Station"
+   ]
+  },
+  {
+   "name": "Hayatabad Police Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.95938,
+   "lng": 71.41945,
+   "aliases": []
+  },
+  {
+   "name": "Hayatabad Sports Complex",
+   "city": "Peshawar",
+   "type": "landmark",
+   "lat": 33.97276,
+   "lng": 71.44277,
+   "aliases": []
+  },
+  {
+   "name": "HBK Arena",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.97419,
+   "lng": 71.4736,
+   "aliases": []
+  },
+  {
+   "name": "Hg225",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00059,
+   "lng": 71.49425,
+   "aliases": []
+  },
+  {
+   "name": "Hidayat Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01604,
+   "lng": 71.57349,
+   "aliases": []
+  },
+  {
    "name": "Hindki Daman",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.06862,
    "lng": 71.62917,
+   "aliases": []
+  },
+  {
+   "name": "HMC, Peshawar, Kidney Operation Theater.",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99164,
+   "lng": 71.44682,
+   "aliases": []
+  },
+  {
+   "name": "Hospital Chowk Station",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99349,
+   "lng": 71.44348,
+   "aliases": []
+  },
+  {
+   "name": "Hospital Garden",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01096,
+   "lng": 71.56883,
+   "aliases": []
+  },
+  {
+   "name": "Hospital Ground",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.01423,
+   "lng": 71.58302,
    "aliases": []
   },
   {
@@ -2362,11 +5595,209 @@
    "aliases": []
   },
   {
+   "name": "Hyatabad Cricket Stadium",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97242,
+   "lng": 71.44056,
+   "aliases": [
+    "Hyatabad FootBall Stadium"
+   ]
+  },
+  {
+   "name": "Hyatabad Squash Club",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97353,
+   "lng": 71.44288,
+   "aliases": []
+  },
+  {
+   "name": "Hyper Shopping Mall Parking",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.96364,
+   "lng": 71.49932,
+   "aliases": [
+    "Hyper Shopping Mall"
+   ]
+  },
+  {
+   "name": "Ibrahim Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.95002,
+   "lng": 71.43832,
+   "aliases": []
+  },
+  {
+   "name": "Ibrahim mosque",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95023,
+   "lng": 71.43728,
+   "aliases": []
+  },
+  {
    "name": "Ibrahim Town",
    "city": "Peshawar",
    "type": "neighbourhood",
    "lat": 34.02617,
    "lng": 71.56591,
+   "aliases": []
+  },
+  {
+   "name": "ICMS",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.97855,
+   "lng": 71.44242,
+   "aliases": []
+  },
+  {
+   "name": "ICRC Wound Trauma Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99607,
+   "lng": 71.48961,
+   "aliases": []
+  },
+  {
+   "name": "Iiui Schools Warsak Road",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.03015,
+   "lng": 71.53297,
+   "aliases": []
+  },
+  {
+   "name": "Imam Abu Hanifa",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00893,
+   "lng": 71.58059,
+   "aliases": []
+  },
+  {
+   "name": "Imambargah",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00693,
+   "lng": 71.57172,
+   "aliases": []
+  },
+  {
+   "name": "Imambargah Adil Baig",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00599,
+   "lng": 71.57025,
+   "aliases": []
+  },
+  {
+   "name": "Imamia",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99365,
+   "lng": 71.43803,
+   "aliases": []
+  },
+  {
+   "name": "IMS Play Ground",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.95824,
+   "lng": 71.41552,
+   "aliases": []
+  },
+  {
+   "name": "Imtiaz",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.96376,
+   "lng": 71.52778,
+   "aliases": []
+  },
+  {
+   "name": "Income Tax Office",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99908,
+   "lng": 71.49538,
+   "aliases": []
+  },
+  {
+   "name": "Indoor Sports Area",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.014,
+   "lng": 71.55537,
+   "aliases": []
+  },
+  {
+   "name": "Inqilab Rd Jumaat",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95984,
+   "lng": 71.58363,
+   "aliases": []
+  },
+  {
+   "name": "Insaf Market Phase 4",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.9861,
+   "lng": 71.44891,
+   "aliases": [
+    "Insaf Market"
+   ]
+  },
+  {
+   "name": "Institute of Kidney Diseases",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99172,
+   "lng": 71.44709,
+   "aliases": []
+  },
+  {
+   "name": "Institute of Learning And Motivation",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.98871,
+   "lng": 71.43391,
+   "aliases": []
+  },
+  {
+   "name": "Institute of Paramedical Science Khyber Medical University",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.03157,
+   "lng": 71.64054,
+   "aliases": []
+  },
+  {
+   "name": "Iqra Model High School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99204,
+   "lng": 71.60539,
+   "aliases": []
+  },
+  {
+   "name": "Irfan Hospital Peshawar Center",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.9751,
+   "lng": 71.42927,
+   "aliases": []
+  },
+  {
+   "name": "Irnum",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99847,
+   "lng": 71.48534,
    "aliases": []
   },
   {
@@ -2378,11 +5809,55 @@
    "aliases": []
   },
   {
+   "name": "Islamia College Gate 1",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99849,
+   "lng": 71.47407,
+   "aliases": [
+    "Islamia College",
+    "Islamia College Masjid",
+    "Islamia College University"
+   ]
+  },
+  {
+   "name": "Islamia College Spin Jumaat",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00028,
+   "lng": 71.47783,
+   "aliases": []
+  },
+  {
+   "name": "Islamia Collegiate School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00089,
+   "lng": 71.48004,
+   "aliases": []
+  },
+  {
+   "name": "Islamia Law College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00415,
+   "lng": 71.50349,
+   "aliases": []
+  },
+  {
    "name": "Jahangir Abad",
    "city": "Peshawar",
    "type": "suburb",
    "lat": 34.00481,
    "lng": 71.49877,
+   "aliases": []
+  },
+  {
+   "name": "Jahangir Abad Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00328,
+   "lng": 71.49778,
    "aliases": []
   },
   {
@@ -2410,6 +5885,30 @@
    "aliases": []
   },
   {
+   "name": "Jamia Imdad-ul-Uloom Islamia",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99807,
+   "lng": 71.53456,
+   "aliases": []
+  },
+  {
+   "name": "Jamia Masjid Hanafia",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.03173,
+   "lng": 71.56557,
+   "aliases": []
+  },
+  {
+   "name": "Jamia Masjid Janas Khan Akakhail",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.04497,
+   "lng": 71.57602,
+   "aliases": []
+  },
+  {
    "name": "Jamrud Road",
    "city": "Peshawar",
    "type": "road",
@@ -2420,11 +5919,29 @@
    ]
   },
   {
+   "name": "Jan's Shopping Plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00257,
+   "lng": 71.545,
+   "aliases": [
+    "Deans Shopping Plaza"
+   ]
+  },
+  {
    "name": "Jatti Payan",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.11021,
    "lng": 71.57213,
+   "aliases": []
+  },
+  {
+   "name": "JB Tower",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00504,
+   "lng": 71.50617,
    "aliases": []
   },
   {
@@ -2444,11 +5961,51 @@
    "aliases": []
   },
   {
+   "name": "Jinnah Medical College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.03788,
+   "lng": 71.52963,
+   "aliases": []
+  },
+  {
+   "name": "Jinnah Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01553,
+   "lng": 71.57077,
+   "aliases": []
+  },
+  {
    "name": "Jogani",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.16079,
    "lng": 71.50446,
+   "aliases": []
+  },
+  {
+   "name": "Johar Khatoon",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99196,
+   "lng": 71.49784,
+   "aliases": []
+  },
+  {
+   "name": "Kabal Bus Station",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01718,
+   "lng": 71.6294,
+   "aliases": []
+  },
+  {
+   "name": "Kabul Plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.9986,
+   "lng": 71.42293,
    "aliases": []
   },
   {
@@ -2484,11 +6041,27 @@
    "aliases": []
   },
   {
+   "name": "Karachi Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01476,
+   "lng": 71.58023,
+   "aliases": []
+  },
+  {
    "name": "Karari Kalay",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.12386,
    "lng": 71.63289,
+   "aliases": []
+  },
+  {
+   "name": "Karimpura Bazaar",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.01118,
+   "lng": 71.58012,
    "aliases": []
   },
   {
@@ -2502,11 +6075,43 @@
    ]
   },
   {
+   "name": "Karkhano Market Station",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99863,
+   "lng": 71.42495,
+   "aliases": []
+  },
+  {
+   "name": "Karnel Sher Khan Market phase-7",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.96384,
+   "lng": 71.42286,
+   "aliases": []
+  },
+  {
    "name": "Karyana",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.16518,
    "lng": 71.53068,
+   "aliases": []
+  },
+  {
+   "name": "Kashmiri",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00381,
+   "lng": 71.56663,
+   "aliases": []
+  },
+  {
+   "name": "Kawsar Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00452,
+   "lng": 71.47259,
    "aliases": []
   },
   {
@@ -2566,6 +6171,21 @@
    "aliases": []
   },
   {
+   "name": "Khattak Market Hayatabad",
+   "city": "Peshawar",
+   "type": "landmark",
+   "lat": 33.98838,
+   "lng": 71.45691,
+   "aliases": [
+    "Khattak Market Park",
+    "Khattak Market Phase 3",
+    "Khattak Market Phase-3",
+    "Yousafzai Market Hayatabad",
+    "Yousafzai Market Phase 3",
+    "Yusafzai Market"
+   ]
+  },
+  {
    "name": "Khazana Bala",
    "city": "Peshawar",
    "type": "village",
@@ -2582,11 +6202,35 @@
    "aliases": []
   },
   {
+   "name": "Khazana Police Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.0727,
+   "lng": 71.59357,
+   "aliases": []
+  },
+  {
+   "name": "Khizarwali",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.0058,
+   "lng": 71.57709,
+   "aliases": []
+  },
+  {
    "name": "Khui",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.764,
    "lng": 71.73379,
+   "aliases": []
+  },
+  {
+   "name": "Khwaja Maruf",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00749,
+   "lng": 71.58127,
    "aliases": []
   },
   {
@@ -2606,11 +6250,96 @@
    "aliases": []
   },
   {
+   "name": "Khyber Bazar",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01053,
+   "lng": 71.56656,
+   "aliases": []
+  },
+  {
+   "name": "Khyber Colony Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00449,
+   "lng": 71.51882,
+   "aliases": []
+  },
+  {
+   "name": "Khyber Eye Foundation Hospital, Gulbahar",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00999,
+   "lng": 71.61067,
+   "aliases": []
+  },
+  {
+   "name": "Khyber Law College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00685,
+   "lng": 71.48749,
+   "aliases": [
+    "Khyber College of Dentistry",
+    "Khyber Medical College"
+   ]
+  },
+  {
+   "name": "Khyber Medical University",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.9887,
+   "lng": 71.43897,
+   "aliases": []
+  },
+  {
+   "name": "Khyber Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.98226,
+   "lng": 71.43793,
+   "aliases": [
+    "BRT - Khyber Park Stop"
+   ]
+  },
+  {
+   "name": "Khyber Teaching Hospital - Accident and Emergency",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99595,
+   "lng": 71.48705,
+   "aliases": []
+  },
+  {
+   "name": "Kidney Disease Centre",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.9918,
+   "lng": 71.44657,
+   "aliases": []
+  },
+  {
    "name": "Kishwarabad",
    "city": "Peshawar",
    "type": "suburb",
    "lat": 34.03061,
    "lng": 71.57461,
+   "aliases": []
+  },
+  {
+   "name": "KMC Mosque",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00034,
+   "lng": 71.48602,
+   "aliases": []
+  },
+  {
+   "name": "Kmu Sub Campus",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.95888,
+   "lng": 71.44401,
    "aliases": []
   },
   {
@@ -2622,6 +6351,14 @@
    "aliases": []
   },
   {
+   "name": "Kohat Adda (Kohat Bus Station)",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.96913,
+   "lng": 71.56148,
+   "aliases": []
+  },
+  {
    "name": "Kohat Road",
    "city": "Peshawar",
    "type": "road",
@@ -2630,11 +6367,35 @@
    "aliases": []
   },
   {
+   "name": "kohat road",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.9835,
+   "lng": 71.56122,
+   "aliases": []
+  },
+  {
    "name": "Kotla Mohsin Khan",
    "city": "Peshawar",
    "type": "suburb",
    "lat": 33.99883,
    "lng": 71.55636,
+   "aliases": []
+  },
+  {
+   "name": "KTH Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.9975,
+   "lng": 71.48483,
+   "aliases": []
+  },
+  {
+   "name": "KTH Nephrology Block",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99605,
+   "lng": 71.48492,
    "aliases": []
   },
   {
@@ -2654,12 +6415,62 @@
    "aliases": []
   },
   {
+   "name": "Kulsoom Maternity Home",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99118,
+   "lng": 71.49179,
+   "aliases": []
+  },
+  {
+   "name": "Kuwait Teaching Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00275,
+   "lng": 71.49968,
+   "aliases": []
+  },
+  {
    "name": "Kuz Pakhi",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.74151,
    "lng": 71.65159,
    "aliases": []
+  },
+  {
+   "name": "Ladies Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.95178,
+   "lng": 71.43198,
+   "aliases": []
+  },
+  {
+   "name": "Lady Griffith Girl's High School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.006,
+   "lng": 71.56339,
+   "aliases": []
+  },
+  {
+   "name": "Lady Reading Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.01193,
+   "lng": 71.56711,
+   "aliases": []
+  },
+  {
+   "name": "Lahore adda",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01503,
+   "lng": 71.59591,
+   "aliases": [
+    "Lahore Adda Station"
+   ]
   },
   {
    "name": "Lakhta Payan",
@@ -2686,11 +6497,83 @@
    "aliases": []
   },
   {
+   "name": "Lalazar Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.97144,
+   "lng": 71.43178,
+   "aliases": []
+  },
+  {
+   "name": "Lali Bagh",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99969,
+   "lng": 71.57492,
+   "aliases": []
+  },
+  {
+   "name": "LALSher market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99025,
+   "lng": 71.47733,
+   "aliases": []
+  },
+  {
    "name": "Landi Daudzai",
    "city": "Peshawar",
    "type": "hamlet",
    "lat": 34.09379,
    "lng": 71.6825,
+   "aliases": []
+  },
+  {
+   "name": "Lawn",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00037,
+   "lng": 71.47519,
+   "aliases": []
+  },
+  {
+   "name": "LCS",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99713,
+   "lng": 71.46247,
+   "aliases": []
+  },
+  {
+   "name": "Leopard Courier",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01408,
+   "lng": 71.5918,
+   "aliases": []
+  },
+  {
+   "name": "Lewani Baba Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99282,
+   "lng": 71.54497,
+   "aliases": []
+  },
+  {
+   "name": "M1 Motorway  1 ",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.0318,
+   "lng": 71.66729,
+   "aliases": []
+  },
+  {
+   "name": "M2 Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02312,
+   "lng": 71.61976,
    "aliases": []
   },
   {
@@ -2702,6 +6585,16 @@
    "aliases": []
   },
   {
+   "name": "madina market mosque",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00477,
+   "lng": 71.4836,
+   "aliases": [
+    "Madina Market"
+   ]
+  },
+  {
    "name": "Madina Town",
    "city": "Peshawar",
    "type": "residential",
@@ -2710,11 +6603,91 @@
    "aliases": []
   },
   {
+   "name": "Madni",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.0053,
+   "lng": 71.56648,
+   "aliases": []
+  },
+  {
+   "name": "Madni Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00552,
+   "lng": 71.50858,
+   "aliases": []
+  },
+  {
+   "name": "Madrasa lilbanat Mufti Mohammd Qaim bijli ghar",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99166,
+   "lng": 71.55732,
+   "aliases": []
+  },
+  {
+   "name": "Madrassa",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98544,
+   "lng": 71.55128,
+   "aliases": []
+  },
+  {
+   "name": "Madrassa Junaidayya Ghafoorayya",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99724,
+   "lng": 71.42478,
+   "aliases": []
+  },
+  {
+   "name": "Mahabat Khan Mosque",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.01063,
+   "lng": 71.57323,
+   "aliases": []
+  },
+  {
+   "name": "Main Gate.",
+   "city": "Peshawar",
+   "type": "gate",
+   "lat": 34.00346,
+   "lng": 71.48491,
+   "aliases": []
+  },
+  {
+   "name": "majlis e soat ul islam pakistan",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.0051,
+   "lng": 71.51039,
+   "aliases": []
+  },
+  {
    "name": "Malak Ghuncha Gul Kalay",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.77143,
    "lng": 71.65682,
+   "aliases": []
+  },
+  {
+   "name": "Malak Muhammad Ali Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.06167,
+   "lng": 71.58908,
+   "aliases": []
+  },
+  {
+   "name": "Malak Taj Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99871,
+   "lng": 71.42328,
    "aliases": []
   },
   {
@@ -2734,6 +6707,38 @@
    "aliases": []
   },
   {
+   "name": "Malik Saad Shaheed",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01469,
+   "lng": 71.57421,
+   "aliases": []
+  },
+  {
+   "name": "Mall of Chamkani",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.02055,
+   "lng": 71.64269,
+   "aliases": []
+  },
+  {
+   "name": "Mall of Hayatabad",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99202,
+   "lng": 71.46148,
+   "aliases": []
+  },
+  {
+   "name": "Mall Road",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99844,
+   "lng": 71.53351,
+   "aliases": []
+  },
+  {
    "name": "Mamo Khatki",
    "city": "Peshawar",
    "type": "village",
@@ -2750,11 +6755,27 @@
    "aliases": []
   },
   {
+   "name": "Manz Jumaat",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98094,
+   "lng": 71.54801,
+   "aliases": []
+  },
+  {
    "name": "Maqsood Abad",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.05036,
    "lng": 71.56471,
+   "aliases": []
+  },
+  {
+   "name": "Marhaba",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.0156,
+   "lng": 71.59999,
    "aliases": []
   },
   {
@@ -2782,6 +6803,198 @@
    "aliases": []
   },
   {
+   "name": "masjid 58",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.95447,
+   "lng": 71.42891,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Abuzar",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95946,
+   "lng": 71.50233,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Abuzer Ghaffari",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95098,
+   "lng": 71.43083,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Akbar",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98606,
+   "lng": 71.55389,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Allahu Akbar",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.96147,
+   "lng": 71.4259,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Ameer Mawia",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99122,
+   "lng": 71.45392,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Bilal",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98975,
+   "lng": 71.54876,
+   "aliases": []
+  },
+  {
+   "name": "Masjid e Aqsa",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.01249,
+   "lng": 71.48651,
+   "aliases": []
+  },
+  {
+   "name": "Masjid e Mustafa",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98248,
+   "lng": 71.45114,
+   "aliases": []
+  },
+  {
+   "name": "Masjid-e-Siddique",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.01118,
+   "lng": 71.47595,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Firdos",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.01006,
+   "lng": 71.48208,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Hamza",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.97293,
+   "lng": 71.4789,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Hazrat Abdullah bin Abbas",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.9778,
+   "lng": 71.43482,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Ibrahim",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95012,
+   "lng": 71.43739,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Khulafa i Rashideen",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.96454,
+   "lng": 71.43187,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Muneer",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.0083,
+   "lng": 71.46445,
+   "aliases": []
+  },
+  {
+   "name": "Masjid N",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98803,
+   "lng": 71.54956,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Nimra",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95954,
+   "lng": 71.43593,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Saad Bin Abi Waqas",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95609,
+   "lng": 71.4323,
+   "aliases": []
+  },
+  {
+   "name": "Masjid sanan",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98946,
+   "lng": 71.47594,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Taha",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95378,
+   "lng": 71.42575,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Umar Farooq",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95754,
+   "lng": 71.49543,
+   "aliases": []
+  },
+  {
+   "name": "Masjid Umar Farooq",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.0167,
+   "lng": 71.49343,
+   "aliases": []
+  },
+  {
+   "name": "masjid umer farooq",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98599,
+   "lng": 71.47652,
+   "aliases": []
+  },
+  {
    "name": "Mastranoo Kalay",
    "city": "Peshawar",
    "type": "hamlet",
@@ -2806,11 +7019,51 @@
    "aliases": []
   },
   {
+   "name": "Mathra Police station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.10037,
+   "lng": 71.47852,
+   "aliases": []
+  },
+  {
+   "name": "Mazeban Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00711,
+   "lng": 71.56462,
+   "aliases": []
+  },
+  {
    "name": "Mazhar Khalil Qila",
    "city": "Peshawar",
    "type": "hamlet",
    "lat": 34.07649,
    "lng": 71.4226,
+   "aliases": []
+  },
+  {
+   "name": "MEDINA masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99074,
+   "lng": 71.4774,
+   "aliases": []
+  },
+  {
+   "name": "Meena Bazar",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00872,
+   "lng": 71.5757,
+   "aliases": []
+  },
+  {
+   "name": "Mehran Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00784,
+   "lng": 71.5663,
    "aliases": []
   },
   {
@@ -2822,11 +7075,35 @@
    "aliases": []
   },
   {
+   "name": "Mengal Store",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99326,
+   "lng": 71.4772,
+   "aliases": []
+  },
+  {
    "name": "Mera Sufaid Sang",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.07783,
    "lng": 71.41174,
+   "aliases": []
+  },
+  {
+   "name": "Mercy Teaching Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00735,
+   "lng": 71.52345,
+   "aliases": []
+  },
+  {
+   "name": "Mewa Mandi",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.01653,
+   "lng": 71.5934,
    "aliases": []
   },
   {
@@ -2838,11 +7115,61 @@
    "aliases": []
   },
   {
+   "name": "Mian Fashion Mall",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99765,
+   "lng": 71.53901,
+   "aliases": []
+  },
+  {
    "name": "Mian Gujjar",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.08392,
    "lng": 71.67751,
+   "aliases": []
+  },
+  {
+   "name": "Mir Ahmad Shah",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.9993,
+   "lng": 71.56105,
+   "aliases": [
+    "Sethi Mir Ahmad"
+   ]
+  },
+  {
+   "name": "Miskeen Abad",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98995,
+   "lng": 71.54632,
+   "aliases": []
+  },
+  {
+   "name": "Mission Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00376,
+   "lng": 71.55718,
+   "aliases": []
+  },
+  {
+   "name": "MM Academy",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.0007,
+   "lng": 71.5005,
+   "aliases": []
+  },
+  {
+   "name": "MMC",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.03311,
+   "lng": 71.59958,
    "aliases": []
   },
   {
@@ -3014,11 +7341,67 @@
    "aliases": []
   },
   {
+   "name": "Mohammad Medical Complex",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.9894,
+   "lng": 71.43395,
+   "aliases": []
+  },
+  {
+   "name": "Mohammadzai Market",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99072,
+   "lng": 71.45189,
+   "aliases": []
+  },
+  {
    "name": "Mohbat Pura",
    "city": "Peshawar",
    "type": "neighbourhood",
    "lat": 34.00763,
    "lng": 71.58444,
+   "aliases": []
+  },
+  {
+   "name": "Momeen",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99524,
+   "lng": 71.53395,
+   "aliases": []
+  },
+  {
+   "name": "Mosque. ",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98842,
+   "lng": 71.45761,
+   "aliases": []
+  },
+  {
+   "name": "Mti-Kth",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.9966,
+   "lng": 71.48558,
+   "aliases": []
+  },
+  {
+   "name": "Muhammad zai Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99071,
+   "lng": 71.45158,
+   "aliases": []
+  },
+  {
+   "name": "Muhammadi",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.0013,
+   "lng": 71.56481,
    "aliases": []
   },
   {
@@ -3078,6 +7461,30 @@
    "aliases": []
   },
   {
+   "name": "Muslim Hands School Of Excellence",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.02375,
+   "lng": 71.65831,
+   "aliases": []
+  },
+  {
+   "name": "Muzammil Mosque",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00564,
+   "lng": 71.51676,
+   "aliases": []
+  },
+  {
+   "name": "N-4 Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99558,
+   "lng": 71.44923,
+   "aliases": []
+  },
+  {
    "name": "NAB Housing Society",
    "city": "Peshawar",
    "type": "residential",
@@ -3126,6 +7533,22 @@
    "aliases": []
   },
   {
+   "name": "Nasarpur",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01888,
+   "lng": 71.67795,
+   "aliases": []
+  },
+  {
+   "name": "Naseer Teaching Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00757,
+   "lng": 71.46243,
+   "aliases": []
+  },
+  {
    "name": "Nasir Abad",
    "city": "Peshawar",
    "type": "village",
@@ -3142,11 +7565,94 @@
    "aliases": []
   },
   {
+   "name": "Nawab Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.95121,
+   "lng": 71.43128,
+   "aliases": []
+  },
+  {
+   "name": "Nawab Rasheed",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.98749,
+   "lng": 71.56178,
+   "aliases": []
+  },
+  {
+   "name": "NCS School System",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.97309,
+   "lng": 71.43519,
+   "aliases": [
+    "A Q Khan School System",
+    "ICMS Junior School System"
+   ]
+  },
+  {
+   "name": "NCS University system",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.97972,
+   "lng": 71.50411,
+   "aliases": []
+  },
+  {
+   "name": "New Grain Market Gur Mandi",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00991,
+   "lng": 71.5883,
+   "aliases": []
+  },
+  {
+   "name": "Niazi express",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.0168,
+   "lng": 71.61134,
+   "aliases": []
+  },
+  {
+   "name": "Nice Education System",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99692,
+   "lng": 71.49762,
+   "aliases": []
+  },
+  {
    "name": "Nilavi",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.16662,
    "lng": 71.5189,
+   "aliases": []
+  },
+  {
+   "name": "Nimra Masdjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99562,
+   "lng": 71.47834,
+   "aliases": []
+  },
+  {
+   "name": "Nishtar Abad Chowk,  ",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01359,
+   "lng": 71.58618,
+   "aliases": []
+  },
+  {
+   "name": "Nishtar Hall",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01243,
+   "lng": 71.56391,
    "aliases": []
   },
   {
@@ -3174,6 +7680,14 @@
    "aliases": []
   },
   {
+   "name": "Northwest General Hospital & Research Center",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99397,
+   "lng": 71.4359,
+   "aliases": []
+  },
+  {
    "name": "Nothia",
    "city": "Peshawar",
    "type": "suburb",
@@ -3190,11 +7704,27 @@
    "aliases": []
   },
   {
+   "name": "Old Haji Camp Station",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01632,
+   "lng": 71.60749,
+   "aliases": []
+  },
+  {
    "name": "Opazai",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.11006,
    "lng": 71.49979,
+   "aliases": []
+  },
+  {
+   "name": "PAF Cinema",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99742,
+   "lng": 71.52665,
    "aliases": []
   },
   {
@@ -3214,11 +7744,78 @@
    "aliases": []
   },
   {
+   "name": "Pakistan Chowk DHA Peshawar",
+   "city": "Peshawar",
+   "type": "landmark",
+   "lat": 34.05536,
+   "lng": 71.43093,
+   "aliases": [
+    "Pakistan Chowk",
+    "Pakistan Chowk DHA"
+   ]
+  },
+  {
+   "name": "Pakistan Post",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99554,
+   "lng": 71.42358,
+   "aliases": []
+  },
+  {
+   "name": "Pakistan Post",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.96885,
+   "lng": 71.4168,
+   "aliases": []
+  },
+  {
+   "name": "Pakistan Post",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00462,
+   "lng": 71.5038,
+   "aliases": []
+  },
+  {
+   "name": "Pakistan Post OFFICE",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97148,
+   "lng": 71.45014,
+   "aliases": []
+  },
+  {
+   "name": "Pakistan Red Crescent",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00491,
+   "lng": 71.55956,
+   "aliases": []
+  },
+  {
+   "name": "Pakturk Marif International School And College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99386,
+   "lng": 71.43393,
+   "aliases": []
+  },
+  {
    "name": "Palosai",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.02997,
    "lng": 71.4822,
+   "aliases": []
+  },
+  {
+   "name": "Palosi Piran Complex",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.03081,
+   "lng": 71.48145,
    "aliases": []
   },
   {
@@ -3246,6 +7843,62 @@
    "aliases": []
   },
   {
+   "name": "Pari Chahra Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00463,
+   "lng": 71.57043,
+   "aliases": []
+  },
+  {
+   "name": "Park Plaza Hotels",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01943,
+   "lng": 71.56941,
+   "aliases": []
+  },
+  {
+   "name": "Park View Mall and Apartments",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.02231,
+   "lng": 71.53982,
+   "aliases": []
+  },
+  {
+   "name": "Park1",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.04655,
+   "lng": 71.42908,
+   "aliases": []
+  },
+  {
+   "name": "Park1",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01127,
+   "lng": 71.59323,
+   "aliases": []
+  },
+  {
+   "name": "Park2",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01081,
+   "lng": 71.59322,
+   "aliases": []
+  },
+  {
+   "name": "Park5",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01008,
+   "lng": 71.59283,
+   "aliases": []
+  },
+  {
    "name": "Pastaswani ",
    "city": "Peshawar",
    "type": "village",
@@ -3260,6 +7913,16 @@
    "lat": 33.70332,
    "lng": 71.75985,
    "aliases": []
+  },
+  {
+   "name": "Patwar Bala",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.08805,
+   "lng": 71.48835,
+   "aliases": [
+    "Patwar Bala Bus Stop"
+   ]
   },
   {
    "name": "PDA officers Colony",
@@ -3278,11 +7941,43 @@
    "aliases": []
   },
   {
+   "name": "PDA Station",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.98953,
+   "lng": 71.44323,
+   "aliases": []
+  },
+  {
+   "name": "Pearl Lawn",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.0047,
+   "lng": 71.48279,
+   "aliases": []
+  },
+  {
    "name": "Peer Bala",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.07069,
    "lng": 71.50807,
+   "aliases": []
+  },
+  {
+   "name": "Peeranu Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99911,
+   "lng": 71.42645,
+   "aliases": []
+  },
+  {
+   "name": "People Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.9837,
+   "lng": 71.43439,
    "aliases": []
   },
   {
@@ -3299,6 +7994,14 @@
    "type": "city",
    "lat": 34.01238,
    "lng": 71.57875,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.08831,
+   "lng": 71.51338,
    "aliases": []
   },
   {
@@ -3321,12 +8024,168 @@
    ]
   },
   {
+   "name": "Peshawar Childern Academy",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.98234,
+   "lng": 71.45166,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar City",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01798,
+   "lng": 71.58695,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar Driving license Office",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01503,
+   "lng": 71.59089,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar General Hosptial",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99306,
+   "lng": 71.43872,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar Government College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.01996,
+   "lng": 71.57823,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar Institute of Cardiology",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.98854,
+   "lng": 71.43668,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar model degree college(pmdc) hayatabad",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.98694,
+   "lng": 71.44582,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar Model Girls High School, Irshadabad",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.04266,
+   "lng": 71.52618,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar Museum",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00771,
+   "lng": 71.55828,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar Planeterium",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.96954,
+   "lng": 71.43823,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar Sabzi Mandi",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00332,
+   "lng": 71.6385,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar SB",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02848,
+   "lng": 71.65669,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar Sports Complex",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99244,
+   "lng": 71.53509,
+   "aliases": []
+  },
+  {
+   "name": "Peshawar University Police Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01087,
+   "lng": 71.48763,
+   "aliases": [
+    "peshawar university"
+   ]
+  },
+  {
    "name": "Phandu",
    "city": "Peshawar",
    "type": "town",
    "lat": 33.98311,
    "lng": 71.63502,
    "aliases": []
+  },
+  {
+   "name": "Phase 3 Chowk Hayatabad",
+   "city": "Peshawar",
+   "type": "landmark",
+   "lat": 33.99687,
+   "lng": 71.45951,
+   "aliases": [
+    "Hayatabad Phase 3 Chowk",
+    "Phase-3 chowk"
+   ]
+  },
+  {
+   "name": "Phase 6 Terminal",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.94968,
+   "lng": 71.439,
+   "aliases": [
+    "food street phase 6",
+    "playground phase 6"
+   ]
+  },
+  {
+   "name": "Phase 7 Bus Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.95712,
+   "lng": 71.4173,
+   "aliases": [
+    "Phase 7"
+   ]
+  },
+  {
+   "name": "Pickup and Van Adda",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01717,
+   "lng": 71.60012,
+   "aliases": [
+    "Pickup Adda"
+   ]
   },
   {
    "name": "Pir Ghaib Baba",
@@ -3353,6 +8212,14 @@
    "aliases": []
   },
   {
+   "name": "Pishtakha Police Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.96822,
+   "lng": 71.51142,
+   "aliases": []
+  },
+  {
    "name": "Pishtakhara",
    "city": "Peshawar",
    "type": "village",
@@ -3373,11 +8240,51 @@
    "aliases": []
   },
   {
+   "name": "pishtakhara chowk",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.96109,
+   "lng": 71.50425,
+   "aliases": []
+  },
+  {
    "name": "Piyari Payan",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.17121,
    "lng": 71.49838,
+   "aliases": []
+  },
+  {
+   "name": "Police Check Point",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00781,
+   "lng": 71.55357,
+   "aliases": []
+  },
+  {
+   "name": "Police Check Point Mamoo  Khatke",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.15923,
+   "lng": 71.59465,
+   "aliases": []
+  },
+  {
+   "name": "Police Check Point Naguman",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.12358,
+   "lng": 71.60922,
+   "aliases": []
+  },
+  {
+   "name": "police checkpoint",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.96101,
+   "lng": 71.433,
    "aliases": []
   },
   {
@@ -3389,11 +8296,77 @@
    "aliases": []
   },
   {
+   "name": "Police Colony",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.01371,
+   "lng": 71.45887,
+   "aliases": []
+  },
+  {
+   "name": "Police lines Playgroung",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01222,
+   "lng": 71.56077,
+   "aliases": []
+  },
+  {
+   "name": "Police Station Daudzai",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.1035,
+   "lng": 71.61261,
+   "aliases": []
+  },
+  {
+   "name": "Police Station Faqirabad",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.02809,
+   "lng": 71.57542,
+   "aliases": []
+  },
+  {
+   "name": "Post Graduate Medical Institute",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99368,
+   "lng": 71.44466,
+   "aliases": [
+    "Mahboob Medical Institute"
+   ]
+  },
+  {
+   "name": "Post Mall",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00206,
+   "lng": 71.48373,
+   "aliases": []
+  },
+  {
+   "name": "Post Office",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99842,
+   "lng": 71.4722,
+   "aliases": []
+  },
+  {
    "name": "Professor Colony",
    "city": "Peshawar",
    "type": "residential",
    "lat": 34.02593,
    "lng": 71.47374,
+   "aliases": []
+  },
+  {
+   "name": "PTV",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.98883,
+   "lng": 71.52914,
    "aliases": []
   },
   {
@@ -3421,6 +8394,14 @@
    "aliases": []
   },
   {
+   "name": "Qayyum Stadium",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99438,
+   "lng": 71.53516,
+   "aliases": []
+  },
+  {
    "name": "Qila Shah Baig",
    "city": "Peshawar",
    "type": "village",
@@ -3437,11 +8418,69 @@
    "aliases": []
   },
   {
+   "name": "Qisa Khwani Bazaar",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.0079,
+   "lng": 71.57026,
+   "aliases": []
+  },
+  {
+   "name": "Quaid e Azam Group of Schools & Colleges",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.95209,
+   "lng": 71.43118,
+   "aliases": []
+  },
+  {
    "name": "Quaidabad",
    "city": "Peshawar",
    "type": "neighbourhood",
    "lat": 33.99694,
    "lng": 71.56224,
+   "aliases": []
+  },
+  {
+   "name": "Quba",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99441,
+   "lng": 71.54086,
+   "aliases": []
+  },
+  {
+   "name": "Qurtuba School College and University",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.98014,
+   "lng": 71.4464,
+   "aliases": [
+    "Qurtuba School And College"
+   ]
+  },
+  {
+   "name": "R.H.C. Regi",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.03928,
+   "lng": 71.46555,
+   "aliases": []
+  },
+  {
+   "name": "RA Bazaar",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.0101,
+   "lng": 71.54891,
+   "aliases": []
+  },
+  {
+   "name": "Rafsan Neuro Rehabilitation Centre",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99028,
+   "lng": 71.53685,
    "aliases": []
   },
   {
@@ -3461,6 +8500,22 @@
    "aliases": []
   },
   {
+   "name": "Railway Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99588,
+   "lng": 71.47558,
+   "aliases": []
+  },
+  {
+   "name": "Railway Station",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.00249,
+   "lng": 71.54968,
+   "aliases": []
+  },
+  {
    "name": "Rano Garhi",
    "city": "Peshawar",
    "type": "village",
@@ -3474,6 +8529,22 @@
    "type": "neighbourhood",
    "lat": 34.02511,
    "lng": 71.57212,
+   "aliases": []
+  },
+  {
+   "name": "Rasheedia",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.02418,
+   "lng": 71.57979,
+   "aliases": []
+  },
+  {
+   "name": "Recreation Centre",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.002,
+   "lng": 71.47811,
    "aliases": []
   },
   {
@@ -3493,6 +8564,26 @@
    "aliases": []
   },
   {
+   "name": "Rehman Baba Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.97149,
+   "lng": 71.43147,
+   "aliases": [
+    "BRT Rehman Baba Market Stop 174",
+    "Rehman Masjid Garden",
+    "Rehman Masjid Musharraf Labour Colony"
+   ]
+  },
+  {
+   "name": "Rehman Medial Institute",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99313,
+   "lng": 71.43597,
+   "aliases": []
+  },
+  {
    "name": "Ring Road",
    "city": "Peshawar",
    "type": "road",
@@ -3503,11 +8594,67 @@
    ]
   },
   {
+   "name": "Ring Road Bridge",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.9747,
+   "lng": 71.45364,
+   "aliases": []
+  },
+  {
+   "name": "Roheela Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.98492,
+   "lng": 71.45762,
+   "aliases": []
+  },
+  {
+   "name": "Rose Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00856,
+   "lng": 71.56399,
+   "aliases": []
+  },
+  {
+   "name": "Royal Express Booking",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01603,
+   "lng": 71.59335,
+   "aliases": []
+  },
+  {
+   "name": "Royal Plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99887,
+   "lng": 71.42509,
+   "aliases": []
+  },
+  {
    "name": "Rukhan Khel",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.74023,
    "lng": 71.62326,
+   "aliases": []
+  },
+  {
+   "name": "S.S Plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99875,
+   "lng": 71.42483,
+   "aliases": []
+  },
+  {
+   "name": "Sabzi Mandi",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00915,
+   "lng": 71.57446,
    "aliases": []
   },
   {
@@ -3520,6 +8667,14 @@
     "Saddar Bazar",
     "Saddar Bazaar"
    ]
+  },
+  {
+   "name": "Saddar Bazar",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99511,
+   "lng": 71.53828,
+   "aliases": []
   },
   {
    "name": "Saeed Abad",
@@ -3554,11 +8709,56 @@
    "aliases": []
   },
   {
+   "name": "Sahibzada Homeopathic Clinic",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99592,
+   "lng": 71.53597,
+   "aliases": []
+  },
+  {
+   "name": "Sahibzada Medical Centre",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.9884,
+   "lng": 71.4916,
+   "aliases": []
+  },
+  {
    "name": "Sahibzada town",
    "city": "Peshawar",
    "type": "residential",
    "lat": 33.87391,
    "lng": 71.55984,
+   "aliases": []
+  },
+  {
+   "name": "Saint John's Cathedral",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99885,
+   "lng": 71.53076,
+   "aliases": [
+    "St. John's Cathedral,"
+   ]
+  },
+  {
+   "name": "Saint John Vianney",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00391,
+   "lng": 71.57284,
+   "aliases": [
+    "St John Vianney High School",
+    "St john vianney School"
+   ]
+  },
+  {
+   "name": "Samadani",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.01304,
+   "lng": 71.58276,
    "aliases": []
   },
   {
@@ -3586,6 +8786,14 @@
    "aliases": []
   },
   {
+   "name": "Sania express",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01725,
+   "lng": 71.61395,
+   "aliases": []
+  },
+  {
    "name": "Sanobar Kalay",
    "city": "Peshawar",
    "type": "village",
@@ -3602,11 +8810,43 @@
    "aliases": []
   },
   {
+   "name": "Sarband Police Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.92484,
+   "lng": 71.47611,
+   "aliases": []
+  },
+  {
    "name": "Sarbuland Pora",
    "city": "Peshawar",
    "type": "residential",
    "lat": 34.01991,
    "lng": 71.61033,
+   "aliases": []
+  },
+  {
+   "name": "Sardar Begum Dental Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99252,
+   "lng": 71.481,
+   "aliases": []
+  },
+  {
+   "name": "sardar colony",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.03822,
+   "lng": 71.5828,
+   "aliases": []
+  },
+  {
+   "name": "Sardar Garhi Station",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01894,
+   "lng": 71.63976,
    "aliases": []
   },
   {
@@ -3618,6 +8858,24 @@
    "aliases": []
   },
   {
+   "name": "Sarhad Dar-ul-Uloom",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99856,
+   "lng": 71.56312,
+   "aliases": []
+  },
+  {
+   "name": "Sarhad University of Science & Information Technology",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.96284,
+   "lng": 71.52756,
+   "aliases": [
+    "Sarhad University"
+   ]
+  },
+  {
    "name": "Sarkhana",
    "city": "Peshawar",
    "type": "village",
@@ -3626,12 +8884,56 @@
    "aliases": []
   },
   {
+   "name": "Sayyed ka Bagh",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00255,
+   "lng": 71.55723,
+   "aliases": []
+  },
+  {
+   "name": "School of Advanced Learning hayatabad",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.95614,
+   "lng": 71.43666,
+   "aliases": []
+  },
+  {
+   "name": "SDA Market, Musharraf Labour Colony Road",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.97686,
+   "lng": 71.42711,
+   "aliases": []
+  },
+  {
+   "name": "SDPO Office",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97294,
+   "lng": 71.43923,
+   "aliases": []
+  },
+  {
+   "name": "Secretariat Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.01402,
+   "lng": 71.55789,
+   "aliases": []
+  },
+  {
    "name": "Sector E-4 Hayatabad",
    "city": "Peshawar",
    "type": "residential",
    "lat": 33.96277,
    "lng": 71.42121,
-   "aliases": []
+   "aliases": [
+    "E4 Hayatabad",
+    "Sector E4 Hayatabad",
+    "Hayatabad Phase 7 Sector E-4"
+   ]
   },
   {
    "name": "Sector F-10 Hayatabad",
@@ -3639,7 +8941,11 @@
    "type": "residential",
    "lat": 33.95619,
    "lng": 71.42183,
-   "aliases": []
+   "aliases": [
+    "F10 Hayatabad",
+    "Sector F10 Hayatabad",
+    "Hayatabad Phase 6 Sector F-10"
+   ]
   },
   {
    "name": "Sector F-3 Hayatabad",
@@ -3647,7 +8953,11 @@
    "type": "residential",
    "lat": 33.95171,
    "lng": 71.43788,
-   "aliases": []
+   "aliases": [
+    "F3 Hayatabad",
+    "Sector F3 Hayatabad",
+    "Hayatabad Phase 6 Sector F-3"
+   ]
   },
   {
    "name": "Sector F-4 Hayatabad",
@@ -3655,7 +8965,11 @@
    "type": "residential",
    "lat": 33.95679,
    "lng": 71.43781,
-   "aliases": []
+   "aliases": [
+    "F4 Hayatabad",
+    "Sector F4 Hayatabad",
+    "Hayatabad Phase 6 Sector F-4"
+   ]
   },
   {
    "name": "Sector F-5 Hayatabad",
@@ -3663,7 +8977,11 @@
    "type": "residential",
    "lat": 33.95462,
    "lng": 71.43657,
-   "aliases": []
+   "aliases": [
+    "F5 Hayatabad",
+    "Sector F5 Hayatabad",
+    "Hayatabad Phase 6 Sector F-5"
+   ]
   },
   {
    "name": "Sector F-6 Hayatabad",
@@ -3671,7 +8989,11 @@
    "type": "residential",
    "lat": 33.95061,
    "lng": 71.43458,
-   "aliases": []
+   "aliases": [
+    "F6 Hayatabad",
+    "Sector F6 Hayatabad",
+    "Hayatabad Phase 6 Sector F-6"
+   ]
   },
   {
    "name": "Sector F-7 Hayatabad",
@@ -3679,7 +9001,11 @@
    "type": "residential",
    "lat": 33.95802,
    "lng": 71.42905,
-   "aliases": []
+   "aliases": [
+    "F7 Hayatabad",
+    "Sector F7 Hayatabad",
+    "Hayatabad Phase 6 Sector F-7"
+   ]
   },
   {
    "name": "Sector F-8 Hayatabad",
@@ -3687,7 +9013,11 @@
    "type": "residential",
    "lat": 33.95394,
    "lng": 71.42938,
-   "aliases": []
+   "aliases": [
+    "F8 Hayatabad",
+    "Sector F8 Hayatabad",
+    "Hayatabad Phase 6 Sector F-8"
+   ]
   },
   {
    "name": "Sector F-9 Hayatabad",
@@ -3695,7 +9025,11 @@
    "type": "residential",
    "lat": 33.95106,
    "lng": 71.42887,
-   "aliases": []
+   "aliases": [
+    "F9 Hayatabad",
+    "Sector F9 Hayatabad",
+    "Hayatabad Phase 6 Sector F-9"
+   ]
   },
   {
    "name": "Sector G-1 Hayatabad",
@@ -3703,7 +9037,11 @@
    "type": "residential",
    "lat": 33.96373,
    "lng": 71.4399,
-   "aliases": []
+   "aliases": [
+    "G1 Hayatabad",
+    "Sector G1 Hayatabad",
+    "Hayatabad Phase 2 Sector G-1"
+   ]
   },
   {
    "name": "Sector G-2 Hayatabad",
@@ -3711,7 +9049,11 @@
    "type": "residential",
    "lat": 33.96555,
    "lng": 71.43668,
-   "aliases": []
+   "aliases": [
+    "G2 Hayatabad",
+    "Sector G2 Hayatabad",
+    "Hayatabad Phase 2 Sector G-2"
+   ]
   },
   {
    "name": "Sector G-3 Hayatabad",
@@ -3719,7 +9061,11 @@
    "type": "residential",
    "lat": 33.96309,
    "lng": 71.43482,
-   "aliases": []
+   "aliases": [
+    "G3 Hayatabad",
+    "Sector G3 Hayatabad",
+    "Hayatabad Phase 2 Sector G-3"
+   ]
   },
   {
    "name": "Sector G-4 Hayatabad",
@@ -3727,7 +9073,11 @@
    "type": "residential",
    "lat": 33.9621,
    "lng": 71.43862,
-   "aliases": []
+   "aliases": [
+    "G4 Hayatabad",
+    "Sector G4 Hayatabad",
+    "Hayatabad Phase 2 Sector G-4"
+   ]
   },
   {
    "name": "Sector H-1 Hayatabad",
@@ -3735,7 +9085,11 @@
    "type": "residential",
    "lat": 33.96729,
    "lng": 71.44331,
-   "aliases": []
+   "aliases": [
+    "H1 Hayatabad",
+    "Sector H1 Hayatabad",
+    "Hayatabad Phase 2 Sector H-1"
+   ]
   },
   {
    "name": "Sector H-3 Hayatabad",
@@ -3743,7 +9097,11 @@
    "type": "residential",
    "lat": 33.96297,
    "lng": 71.4457,
-   "aliases": []
+   "aliases": [
+    "H3 Hayatabad",
+    "Sector H3 Hayatabad",
+    "Hayatabad Phase 2 Sector H-3"
+   ]
   },
   {
    "name": "Sector H-4 Hayatabad",
@@ -3751,7 +9109,11 @@
    "type": "residential",
    "lat": 33.96621,
    "lng": 71.44917,
-   "aliases": []
+   "aliases": [
+    "H4 Hayatabad",
+    "Sector H4 Hayatabad",
+    "Hayatabad Phase 2 Sector H-4"
+   ]
   },
   {
    "name": "Sector J-1 Hayatabad",
@@ -3759,7 +9121,11 @@
    "type": "residential",
    "lat": 33.97618,
    "lng": 71.44802,
-   "aliases": []
+   "aliases": [
+    "J1 Hayatabad",
+    "Sector J1 Hayatabad",
+    "Hayatabad Phase 3 Sector J-1"
+   ]
   },
   {
    "name": "Sector J-2 Hayatabad",
@@ -3767,7 +9133,11 @@
    "type": "residential",
    "lat": 33.97097,
    "lng": 71.44422,
-   "aliases": []
+   "aliases": [
+    "J2 Hayatabad",
+    "Sector J2 Hayatabad",
+    "Hayatabad Phase 3 Sector J-2"
+   ]
   },
   {
    "name": "Sector J-3 Hayatabad",
@@ -3775,7 +9145,11 @@
    "type": "residential",
    "lat": 33.9699,
    "lng": 71.44965,
-   "aliases": []
+   "aliases": [
+    "J3 Hayatabad",
+    "Sector J3 Hayatabad",
+    "Hayatabad Phase 3 Sector J-3"
+   ]
   },
   {
    "name": "Sector J-4 Hayatabad",
@@ -3783,7 +9157,11 @@
    "type": "residential",
    "lat": 33.97412,
    "lng": 71.45117,
-   "aliases": []
+   "aliases": [
+    "J4 Hayatabad",
+    "Sector J4 Hayatabad",
+    "Hayatabad Phase 3 Sector J-4"
+   ]
   },
   {
    "name": "Sector K-1 Hayatabad",
@@ -3791,7 +9169,11 @@
    "type": "residential",
    "lat": 33.98,
    "lng": 71.44865,
-   "aliases": []
+   "aliases": [
+    "K1 Hayatabad",
+    "Sector K1 Hayatabad",
+    "Hayatabad Phase 3 Sector K-1"
+   ]
   },
   {
    "name": "Sector K-2 Phase 3, Hayatabad,Peshawar",
@@ -3799,7 +9181,11 @@
    "type": "residential",
    "lat": 33.97816,
    "lng": 71.45317,
-   "aliases": []
+   "aliases": [
+    "K2 Hayatabad",
+    "Sector K2 Hayatabad",
+    "Hayatabad Phase 3 Sector K-2"
+   ]
   },
   {
    "name": "Sector K-3 Hayatabad",
@@ -3807,7 +9193,11 @@
    "type": "residential",
    "lat": 33.98309,
    "lng": 71.44975,
-   "aliases": []
+   "aliases": [
+    "K3 Hayatabad",
+    "Sector K3 Hayatabad",
+    "Hayatabad Phase 3 Sector K-3"
+   ]
   },
   {
    "name": "Sector K-4 Hayatabad",
@@ -3815,7 +9205,11 @@
    "type": "residential",
    "lat": 33.98228,
    "lng": 71.45473,
-   "aliases": []
+   "aliases": [
+    "K4 Hayatabad",
+    "Sector K4 Hayatabad",
+    "Hayatabad Phase 3 Sector K-4"
+   ]
   },
   {
    "name": "Sector K-5 Hayatabad",
@@ -3823,7 +9217,11 @@
    "type": "residential",
    "lat": 33.98601,
    "lng": 71.45305,
-   "aliases": []
+   "aliases": [
+    "K5 Hayatabad",
+    "Sector K5 Hayatabad",
+    "Hayatabad Phase 3 Sector K-5"
+   ]
   },
   {
    "name": "Sector K-6 Hayatabad",
@@ -3831,6 +9229,58 @@
    "type": "residential",
    "lat": 33.9847,
    "lng": 71.45756,
+   "aliases": [
+    "K6 Hayatabad",
+    "Sector K6 Hayatabad",
+    "Hayatabad Phase 3 Sector K-6"
+   ]
+  },
+  {
+   "name": "SEMS (School of Entrepreneurship and Management Sciences",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99791,
+   "lng": 71.46523,
+   "aliases": []
+  },
+  {
+   "name": "Senema",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01861,
+   "lng": 71.57021,
+   "aliases": []
+  },
+  {
+   "name": "Serena Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.016,
+   "lng": 71.56406,
+   "aliases": []
+  },
+  {
+   "name": "Sethi",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00881,
+   "lng": 71.57813,
+   "aliases": []
+  },
+  {
+   "name": "Sethi Bagh",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00894,
+   "lng": 71.57886,
+   "aliases": []
+  },
+  {
+   "name": "Sethi Havelis",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00895,
+   "lng": 71.57836,
    "aliases": []
   },
   {
@@ -3842,6 +9292,14 @@
    "aliases": []
   },
   {
+   "name": "Sethi Pul Mughal Bridge",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99601,
+   "lng": 71.62592,
+   "aliases": []
+  },
+  {
    "name": "Sethi Town",
    "city": "Peshawar",
    "type": "residential",
@@ -3850,11 +9308,51 @@
    "aliases": []
   },
   {
+   "name": "Seventh Day Adventist Church",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99833,
+   "lng": 71.52845,
+   "aliases": []
+  },
+  {
    "name": "Sewan",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.08619,
    "lng": 71.57981,
+   "aliases": []
+  },
+  {
+   "name": "Sha Poash",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00196,
+   "lng": 71.49815,
+   "aliases": []
+  },
+  {
+   "name": "Sha Posh",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00175,
+   "lng": 71.49843,
+   "aliases": []
+  },
+  {
+   "name": "Shadi Hall Musharraf Labour Colony",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97902,
+   "lng": 71.42373,
+   "aliases": []
+  },
+  {
+   "name": "Shafi Mart",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.01105,
+   "lng": 71.59474,
    "aliases": []
   },
   {
@@ -3890,11 +9388,43 @@
    "aliases": []
   },
   {
+   "name": "Shah Qabool Police",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00339,
+   "lng": 71.56057,
+   "aliases": []
+  },
+  {
    "name": "Shahab Khel",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.92916,
    "lng": 71.50063,
+   "aliases": []
+  },
+  {
+   "name": "Shaheed Benazir Bhutto Women University",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.05646,
+   "lng": 71.56722,
+   "aliases": []
+  },
+  {
+   "name": "Shaheed Syed Hussain Shah Higher Secondary School Number 3",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00828,
+   "lng": 71.56573,
+   "aliases": []
+  },
+  {
+   "name": "Shaheen Camp Foot Ball Ground",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00516,
+   "lng": 71.52172,
    "aliases": []
   },
   {
@@ -3906,6 +9436,16 @@
    "aliases": []
   },
   {
+   "name": "Shahi Bagh Masdjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.0203,
+   "lng": 71.57345,
+   "aliases": [
+    "Shahi Bagh"
+   ]
+  },
+  {
    "name": "Shahi Bala",
    "city": "Peshawar",
    "type": "village",
@@ -3914,11 +9454,110 @@
    "aliases": []
   },
   {
+   "name": "Shahi Palace",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01857,
+   "lng": 71.53818,
+   "aliases": []
+  },
+  {
+   "name": "Shahtaj ROOM",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.9983,
+   "lng": 71.41543,
+   "aliases": []
+  },
+  {
+   "name": "Shaji-ki-Dheri Remains",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99941,
+   "lng": 71.59155,
+   "aliases": []
+  },
+  {
    "name": "Shakarpura",
    "city": "Peshawar",
    "type": "village",
    "lat": 34.09642,
    "lng": 71.63096,
+   "aliases": []
+  },
+  {
+   "name": "Shakat Khanum Clinic",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99085,
+   "lng": 71.49134,
+   "aliases": []
+  },
+  {
+   "name": "Shakeel plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99775,
+   "lng": 71.4766,
+   "aliases": []
+  },
+  {
+   "name": "Shakir Associates",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01729,
+   "lng": 71.62017,
+   "aliases": []
+  },
+  {
+   "name": "Shalman Park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.95953,
+   "lng": 71.43621,
+   "aliases": []
+  },
+  {
+   "name": "Shama Cinema",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.0186,
+   "lng": 71.57021,
+   "aliases": []
+  },
+  {
+   "name": "Shama Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.98061,
+   "lng": 71.43402,
+   "aliases": [
+    "BRT - Shama Market Stop",
+    "Shama Market Park"
+   ]
+  },
+  {
+   "name": "Shawal Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01488,
+   "lng": 71.5822,
+   "aliases": []
+  },
+  {
+   "name": "Sheikabad Park 1",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00779,
+   "lng": 71.58827,
+   "aliases": []
+  },
+  {
+   "name": "Sheikh Kalai Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.12019,
+   "lng": 71.67532,
    "aliases": []
   },
   {
@@ -3962,6 +9601,14 @@
    "aliases": []
   },
   {
+   "name": "Sheikhabad Park - 2",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00694,
+   "lng": 71.5865,
+   "aliases": []
+  },
+  {
    "name": "Sher Ali Town",
    "city": "Peshawar",
    "type": "suburb",
@@ -3970,11 +9617,45 @@
    "aliases": []
   },
   {
+   "name": "Sher Khan Shaheed Stadium park",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01488,
+   "lng": 71.54876,
+   "aliases": [
+    "Sher Khan Stadium"
+   ]
+  },
+  {
    "name": "Shera Khel",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.72866,
    "lng": 71.70086,
+   "aliases": []
+  },
+  {
+   "name": "sherpao hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99663,
+   "lng": 71.48622,
+   "aliases": []
+  },
+  {
+   "name": "Shershah Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.95491,
+   "lng": 71.43855,
+   "aliases": []
+  },
+  {
+   "name": "Shiekh Imam Din",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.03129,
+   "lng": 71.48101,
    "aliases": []
   },
   {
@@ -3986,6 +9667,117 @@
    "aliases": []
   },
   {
+   "name": "Shinwari Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99931,
+   "lng": 71.42445,
+   "aliases": []
+  },
+  {
+   "name": "Shiraz Arena",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00094,
+   "lng": 71.54409,
+   "aliases": []
+  },
+  {
+   "name": "Shrine of Abdur Rehman Baba    ",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99349,
+   "lng": 71.58988,
+   "aliases": []
+  },
+  {
+   "name": "Shrine of Agha Mir Jani Shah Sarkar",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00182,
+   "lng": 71.57676,
+   "aliases": [
+    "Shrine of Shah Bilor"
+   ]
+  },
+  {
+   "name": "Shrine of Fazl Ahmad Farooqui",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00765,
+   "lng": 71.57536,
+   "aliases": []
+  },
+  {
+   "name": "Shrine of Mia Umar Baba",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00552,
+   "lng": 71.64784,
+   "aliases": []
+  },
+  {
+   "name": "Shrine of Pir Iman Shah",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99981,
+   "lng": 71.56402,
+   "aliases": []
+  },
+  {
+   "name": "Shrine of Shah Rasool Mir",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.0129,
+   "lng": 71.58193,
+   "aliases": []
+  },
+  {
+   "name": "Shrine of Shiekh Junaid Baba",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.0076,
+   "lng": 71.58937,
+   "aliases": []
+  },
+  {
+   "name": "Shrine of Syed Sittar Shah",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00075,
+   "lng": 71.55782,
+   "aliases": [
+    "Shrine of Shah Mardan"
+   ]
+  },
+  {
+   "name": "Shuba Bazar",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.0079,
+   "lng": 71.562,
+   "aliases": []
+  },
+  {
+   "name": "Shumali Market Garden",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97488,
+   "lng": 71.42794,
+   "aliases": [
+    "BRT Shumali Market Stop",
+    "Shumali Market"
+   ]
+  },
+  {
+   "name": "Shuuba Chowk",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00875,
+   "lng": 71.56364,
+   "aliases": []
+  },
+  {
    "name": "Sikandarpura",
    "city": "Peshawar",
    "type": "neighbourhood",
@@ -3994,11 +9786,141 @@
    "aliases": []
   },
   {
+   "name": "Sir Sahibzada Abdul Qayum Museum",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00006,
+   "lng": 71.48719,
+   "aliases": []
+  },
+  {
+   "name": "sir syed islamia model high school",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.95838,
+   "lng": 71.5029,
+   "aliases": []
+  },
+  {
+   "name": "Sitara Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.99866,
+   "lng": 71.42187,
+   "aliases": []
+  },
+  {
+   "name": "Skyways travel",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01729,
+   "lng": 71.6151,
+   "aliases": []
+  },
+  {
+   "name": "Small Garden",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97855,
+   "lng": 71.42284,
+   "aliases": []
+  },
+  {
+   "name": "Smile Again Hospital Badaber",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.91191,
+   "lng": 71.55733,
+   "aliases": []
+  },
+  {
+   "name": "Speed Super Mall",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.07045,
+   "lng": 71.59235,
+   "aliases": []
+  },
+  {
+   "name": "Spin Jumaat Badhber",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.92466,
+   "lng": 71.55677,
+   "aliases": []
+  },
+  {
+   "name": "Spin Jumat",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99739,
+   "lng": 71.48872,
+   "aliases": []
+  },
+  {
+   "name": "Spinzar Plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.00088,
+   "lng": 71.49815,
+   "aliases": []
+  },
+  {
+   "name": "Sports complex",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00392,
+   "lng": 71.48214,
+   "aliases": []
+  },
+  {
+   "name": "St.Francis High School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.95979,
+   "lng": 71.4341,
+   "aliases": []
+  },
+  {
+   "name": "St Mary's High School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.01436,
+   "lng": 71.54343,
+   "aliases": [
+    "St. Mary's School"
+   ]
+  },
+  {
+   "name": "St. Michael Catholic Church,",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99859,
+   "lng": 71.53528,
+   "aliases": []
+  },
+  {
    "name": "State Bank Staff Colony",
    "city": "Peshawar",
    "type": "residential",
    "lat": 34.00632,
    "lng": 71.56009,
+   "aliases": []
+  },
+  {
+   "name": "StateBook Agency",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.0146,
+   "lng": 71.58489,
+   "aliases": []
+  },
+  {
+   "name": "Studium Chowk,  ",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99589,
+   "lng": 71.53567,
    "aliases": []
   },
   {
@@ -4018,11 +9940,43 @@
    "aliases": []
   },
   {
+   "name": "Sugar Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.98962,
+   "lng": 71.43596,
+   "aliases": []
+  },
+  {
    "name": "Suleyman Khel",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.92162,
    "lng": 71.5115,
+   "aliases": []
+  },
+  {
+   "name": "Sunehri Masjid",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99602,
+   "lng": 71.54018,
+   "aliases": []
+  },
+  {
+   "name": "super store",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.96111,
+   "lng": 71.50547,
+   "aliases": []
+  },
+  {
+   "name": "Superior Model School & Iqra Academy",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.00331,
+   "lng": 71.57618,
    "aliases": []
   },
   {
@@ -4050,11 +10004,35 @@
    "aliases": []
   },
   {
+   "name": "Syed Anwar Medical Centre",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.00381,
+   "lng": 71.55532,
+   "aliases": []
+  },
+  {
+   "name": "Tableeghi Markaz",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.02304,
+   "lng": 71.5616,
+   "aliases": []
+  },
+  {
    "name": "Taila Band",
    "city": "Peshawar",
    "type": "village",
    "lat": 33.87396,
    "lng": 71.63096,
+   "aliases": []
+  },
+  {
+   "name": "Takbeer Block, Islamia College University",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.0009,
+   "lng": 71.47677,
    "aliases": []
   },
   {
@@ -4071,6 +10049,38 @@
    "type": "village",
    "lat": 34.1121,
    "lng": 71.56243,
+   "aliases": []
+  },
+  {
+   "name": "Takhto Jumaat al-Rahman",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99705,
+   "lng": 71.53765,
+   "aliases": []
+  },
+  {
+   "name": "Takhto Jumat",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99705,
+   "lng": 71.53766,
+   "aliases": []
+  },
+  {
+   "name": "Talaab Wali",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00309,
+   "lng": 71.56137,
+   "aliases": []
+  },
+  {
+   "name": "Taqwa",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99874,
+   "lng": 71.57463,
    "aliases": []
   },
   {
@@ -4098,6 +10108,49 @@
    "aliases": []
   },
   {
+   "name": "Tasveer Mahal Cinema",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00787,
+   "lng": 71.56714,
+   "aliases": []
+  },
+  {
+   "name": "Tatara Park Hayatabad",
+   "city": "Peshawar",
+   "type": "landmark",
+   "lat": 33.98125,
+   "lng": 71.44433,
+   "aliases": [
+    "BRT Tatara Park Station 28",
+    "Tatara Park"
+   ]
+  },
+  {
+   "name": "TCS",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99988,
+   "lng": 71.53694,
+   "aliases": []
+  },
+  {
+   "name": "TCS",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99715,
+   "lng": 71.46243,
+   "aliases": []
+  },
+  {
+   "name": "Teacher lawnn",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99674,
+   "lng": 71.47445,
+   "aliases": []
+  },
+  {
    "name": "Tehkal",
    "city": "Peshawar",
    "type": "neighbourhood",
@@ -4107,6 +10160,30 @@
     "Tehkal Payan",
     "Tehkal Bala"
    ]
+  },
+  {
+   "name": "Tehkal Bala",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.00698,
+   "lng": 71.5091,
+   "aliases": []
+  },
+  {
+   "name": "Tehkal Juma'at",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.0088,
+   "lng": 71.51887,
+   "aliases": []
+  },
+  {
+   "name": "Tehkal Payyan",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.00832,
+   "lng": 71.51933,
+   "aliases": []
   },
   {
    "name": "Terai Bala",
@@ -4122,6 +10199,38 @@
    "type": "village",
    "lat": 34.04703,
    "lng": 71.53649,
+   "aliases": []
+  },
+  {
+   "name": "The City School Peshawar Campus Hayatabad",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.98646,
+   "lng": 71.4359,
+   "aliases": []
+  },
+  {
+   "name": "The Learner's High School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.96888,
+   "lng": 71.44695,
+   "aliases": []
+  },
+  {
+   "name": "The Professional's Academy of Commerce",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99238,
+   "lng": 71.49055,
+   "aliases": []
+  },
+  {
+   "name": "The women's Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 33.99546,
+   "lng": 71.43797,
    "aliases": []
   },
   {
@@ -4149,6 +10258,46 @@
    "aliases": []
   },
   {
+   "name": "Town Police Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99784,
+   "lng": 71.49094,
+   "aliases": []
+  },
+  {
+   "name": "Traffic Police Head Quarter",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.01689,
+   "lng": 71.57107,
+   "aliases": []
+  },
+  {
+   "name": "TransPeshawar",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.02058,
+   "lng": 71.64251,
+   "aliases": []
+  },
+  {
+   "name": "TransPeshawar Depot",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.02141,
+   "lng": 71.64378,
+   "aliases": []
+  },
+  {
+   "name": "Triangle",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.96321,
+   "lng": 71.43572,
+   "aliases": []
+  },
+  {
    "name": "Uch Nehar",
    "city": "Peshawar",
    "type": "village",
@@ -4165,6 +10314,48 @@
    "aliases": []
   },
   {
+   "name": "Umer Farooq",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.97689,
+   "lng": 71.53521,
+   "aliases": []
+  },
+  {
+   "name": "United steel traders",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.0179,
+   "lng": 71.61394,
+   "aliases": []
+  },
+  {
+   "name": "University college for boys",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99735,
+   "lng": 71.47879,
+   "aliases": []
+  },
+  {
+   "name": "University of",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99783,
+   "lng": 71.48736,
+   "aliases": [
+    "University of Engineering and Technology,"
+   ]
+  },
+  {
+   "name": "University of Engineering and Technology",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.98872,
+   "lng": 71.43534,
+   "aliases": []
+  },
+  {
    "name": "University Town",
    "city": "Peshawar",
    "type": "town",
@@ -4173,6 +10364,14 @@
    "aliases": [
     "University Town Peshawar"
    ]
+  },
+  {
+   "name": "University Transport Service",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 33.99978,
+   "lng": 71.48633,
+   "aliases": []
   },
   {
    "name": "Urmar Bala",
@@ -4199,11 +10398,35 @@
    "aliases": []
   },
   {
+   "name": "VC lawn",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00249,
+   "lng": 71.48548,
+   "aliases": []
+  },
+  {
+   "name": "Virtual University of",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.99792,
+   "lng": 71.4717,
+   "aliases": []
+  },
+  {
    "name": "Wadpagga",
    "city": "Peshawar",
    "type": "town",
    "lat": 34.03746,
    "lng": 71.64584,
+   "aliases": []
+  },
+  {
+   "name": "Wadud Sons",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.9892,
+   "lng": 71.44226,
    "aliases": []
   },
   {
@@ -4223,6 +10446,30 @@
    "aliases": []
   },
   {
+   "name": "Waliabad Imambargah",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 34.00411,
+   "lng": 71.5743,
+   "aliases": []
+  },
+  {
+   "name": "Wapda High School",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 34.02317,
+   "lng": 71.56084,
+   "aliases": []
+  },
+  {
+   "name": "Wapda Hospital",
+   "city": "Peshawar",
+   "type": "hospital",
+   "lat": 34.02346,
+   "lng": 71.55775,
+   "aliases": []
+  },
+  {
    "name": "Waris Abad",
    "city": "Peshawar",
    "type": "residential",
@@ -4239,6 +10486,22 @@
    "aliases": []
   },
   {
+   "name": "Wazir Bagh",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.99608,
+   "lng": 71.57462,
+   "aliases": []
+  },
+  {
+   "name": "Wazir plaza",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 34.01936,
+   "lng": 71.66269,
+   "aliases": []
+  },
+  {
    "name": "Wazir QIla",
    "city": "Peshawar",
    "type": "village",
@@ -4247,11 +10510,53 @@
    "aliases": []
   },
   {
+   "name": "WePlay",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97417,
+   "lng": 71.47371,
+   "aliases": []
+  },
+  {
+   "name": "Working Folks Grammar School & College",
+   "city": "Peshawar",
+   "type": "school",
+   "lat": 33.98953,
+   "lng": 71.43081,
+   "aliases": []
+  },
+  {
    "name": "Wuch Nehar",
    "city": "Peshawar",
    "type": "residential",
    "lat": 33.87793,
    "lng": 71.71151,
+   "aliases": []
+  },
+  {
+   "name": "yakaa toot chowk",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.00485,
+   "lng": 71.57767,
+   "aliases": []
+  },
+  {
+   "name": "Yakatoot Police Station",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 34.00457,
+   "lng": 71.57824,
+   "aliases": [
+    "Khan Razaq shaheed police station"
+   ]
+  },
+  {
+   "name": "Yaseen",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.97884,
+   "lng": 71.53722,
    "aliases": []
   },
   {
@@ -4271,11 +10576,56 @@
    "aliases": []
   },
   {
+   "name": "Yousafzai Market",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.9854,
+   "lng": 71.45063,
+   "aliases": []
+  },
+  {
+   "name": "Yousufzai Market Phase 3",
+   "city": "Peshawar",
+   "type": "market",
+   "lat": 33.98094,
+   "lng": 71.45182,
+   "aliases": [
+    "Phase 3 Playground"
+   ]
+  },
+  {
    "name": "Yusafabad",
    "city": "Peshawar",
    "type": "suburb",
    "lat": 34.00133,
    "lng": 71.57367,
+   "aliases": []
+  },
+  {
+   "name": "Zahid Market Mosque",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.9722,
+   "lng": 71.44794,
+   "aliases": [
+    "Zahid Market",
+    "Zahid Market Family Park"
+   ]
+  },
+  {
+   "name": "Zain khan Masjid - Pishtakhara",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.95808,
+   "lng": 71.49979,
+   "aliases": []
+  },
+  {
+   "name": "Zaman Travels",
+   "city": "Peshawar",
+   "type": "bus_stop",
+   "lat": 34.01618,
+   "lng": 71.59774,
    "aliases": []
   },
   {
@@ -4292,6 +10642,40 @@
    "type": "residential",
    "lat": 34.00056,
    "lng": 71.58076,
+   "aliases": []
+  },
+  {
+   "name": "Zarghuni Mosque",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.97135,
+   "lng": 71.43837,
+   "aliases": []
+  },
+  {
+   "name": "Zaver Pearl Continental Hotel",
+   "city": "Peshawar",
+   "type": "poi",
+   "lat": 33.97024,
+   "lng": 71.44215,
+   "aliases": [
+    "pearl continental"
+   ]
+  },
+  {
+   "name": "Zia-ul Islam",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99104,
+   "lng": 71.48925,
+   "aliases": []
+  },
+  {
+   "name": "Ziarat Akhund Darwaza",
+   "city": "Peshawar",
+   "type": "mosque",
+   "lat": 33.99944,
+   "lng": 71.59143,
    "aliases": []
   },
   {
