@@ -118,6 +118,20 @@ void main() {
     expect(AppConfig.wsUrl, 'ws://10.0.2.2:3000/ws');
   });
 
+  test('map tiles fall back to OpenStreetMap without a Mapbox token', () {
+    expect(AppConfig.tileUrlFor(''), 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+    expect(AppConfig.tileAttributionFor(''), contains('OpenStreetMap'));
+  });
+
+  test('map tiles use Mapbox Dark when a public token is provided', () {
+    final url = AppConfig.tileUrlFor('pk.test');
+    expect(url, contains('api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/256/{z}/{x}/{y}@2x'));
+    expect(url, contains('access_token={accessToken}'));
+    expect(url, isNot(contains('pk.test'))); // token travels via additionalOptions
+    expect(AppConfig.tileAttributionFor('pk.test'), contains('Mapbox'));
+    expect(AppConfig.tileAttributionFor('pk.test'), contains('OpenStreetMap'));
+  });
+
   test('push stays off until the Firebase values are provided', () {
     expect(PushService.firebaseConfigured, false);
   });

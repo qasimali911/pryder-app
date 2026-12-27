@@ -63,7 +63,7 @@ Offers expire after 2 minutes, are limited to 3× the original base fare, and al
 If a map service is down, the backend falls back to the built-in landmark list and straight-line routes, so booking keeps working.
 
 **Important before launch.** OpenStreetMap's public servers (tiles, Nominatim, OSRM demo) are free but their usage policies don't allow a commercial app with real traffic. Use them for development and a small pilot. For launch, switch to a paid or self-hosted provider:
-- Tiles: change `AppConfig.tileUrl` in `mobile/lib/config.dart`.
+- Tiles: build with `--dart-define=MAPBOX_PUBLIC_TOKEN=pk.YOUR_PUBLIC_TOKEN` to use Mapbox Dark tiles (matches the dark UI) through the existing flutter_map layer; attribution switches to © Mapbox © OpenStreetMap automatically. Without the token the app falls back to OpenStreetMap tiles. Use a public (pk.…) token, ideally restricted in the Mapbox dashboard — never a secret (sk.…) token, and never commit it.
 - Search, reverse lookup and routing: set `MAPBOX_TOKEN` in the backend environment (Render) to switch to Mapbox Geocoding + Directions; no app update needed. If the token is unset or a Mapbox call fails, the backend falls back to Nominatim/OSRM, then offline places.
 - Or point `NOMINATIM_URL` / `OSRM_URL` at a paid or self-hosted Nominatim/OSRM-compatible service.
 - Set `GEO_USER_AGENT` to something that includes your contact email (Nominatim requires it).
@@ -513,8 +513,8 @@ The Android package ID is `com.pryder.app`. Release builds must be signed with a
    ```
 3. From the `mobile` folder, run `flutter pub get`, then build:
    ```powershell
-   flutter build appbundle --release --dart-define=API_URL=https://pryder-api-sg.onrender.com
-   flutter build apk --release --dart-define=API_URL=https://pryder-api-sg.onrender.com
+   flutter build appbundle --release --dart-define=API_URL=https://pryder-api-sg.onrender.com --dart-define=MAPBOX_PUBLIC_TOKEN=pk.YOUR_PUBLIC_TOKEN
+   flutter build apk --release --dart-define=API_URL=https://pryder-api-sg.onrender.com --dart-define=MAPBOX_PUBLIC_TOKEN=pk.YOUR_PUBLIC_TOKEN
    ```
 4. The Play upload file is `mobile/build/app/outputs/bundle/release/app.aab`. The test APK is `mobile/build/app/outputs/flutter-apk/app-release.apk`.
 
