@@ -197,7 +197,7 @@ test('adapter: route converts OSRM geojson to [lat, lng], rounds, and limits poi
   assert.equal(r.approximate, false);
   assert.equal(r.points.length, 300);
   assert.deepEqual(r.points[0], [24.8, 67.0]); // lat first
-  assert.match(f.calls[0].url, /driving\/67\.0207,24\.8546;67\.03,24\.8138\?overview=simplified&geometries=geojson/);
+  assert.match(f.calls[0].url, /driving\/67\.0207,24\.8546;67\.03,24\.8138\?alternatives=true&overview=full&geometries=geojson/);
 });
 
 test('adapter: route falls back to a straight line when routing fails', async () => {
@@ -281,6 +281,71 @@ test('mapbox: route uses Directions v5 and converts geojson to [lat, lng]', asyn
   assert.equal(r.points.length, 300);
   assert.deepEqual(r.points[0], [34.0, 71.57]);
   assert.match(f.calls[0].url, /directions\/v5\/mapbox\/driving\/71\.57,34;71\.62,34\.05/);
+});
+
+test('routing: shortest alternative wins over the fastest first route (Mapbox + OSRM)', async () => {
+  // Provider order is fastest-first: a longer highway route, then a shorter road route.
+  const routes = [
+    { distance: 9000, duration: 600, geometry: { coordinates: [[71.57, 34.0], [71.65, 34.08], [71.62, 34.05]] } },
+    { distance: 6200, duration: 900, geometry: { coordinates: [[71.57, 34.0], [71.59, 34.02], [71.62, 34.05]] } },
+    { distance: 7800, duration: 720, geometry: { coordinates: [[71.57, 34.0], [71.62, 34.05]] } },
+  ];
+  const a = { lat: 34.0, lng: 71.57 };
+  const b = { lat: 34.05, lng: 71.62 };
+
+  const mf = fakeFetch(() => ({ json: { code: 'Ok', routes } }));
+  const mapbox = createGeo({ fetch: mf, minGapMs: 0, mapboxToken: 'pk.test-token' });
+  const mr = await mapbox.route(a, b);
+  assert.equal(mr.distanceKm, 6.2); // fare distance is the shortest route's, not routes[0]
+  assert.equal(mr.durationMin, 15);
+  assert.deepEqual(mr.points[1], [34.02, 71.59]); // geometry of the shortest route
+  assert.match(mf.calls[0].url, /alternatives=true/);
+  assert.match(mf.calls[0].url, /overview=full/);
+  assert.doesNotMatch(mf.calls[0].url, /exclude=/); // car may use motorways
+
+  const of = fakeFetch(() => ({ json: { code: 'Ok', routes } }));
+  const osrm = createGeo({ fetch: of, minGapMs: 0, mapboxToken: '' });
+  const or = await osrm.route(a, b);
+  assert.equal(or.distanceKm, 6.2);
+  assert.match(of.calls[0].url, /alternatives=true&overview=full/);
+});
+
+test('routing: bike/rickshaw exclude motorways on Mapbox; cache is per vehicle', async () => {
+  const f = fakeFetch(() => ({
+    json: { code: 'Ok', routes: [{ distance: 5000, duration: 600, geometry: { coordinates: [[71.57, 34.0], [71.62, 34.05]] } }] },
+  }));
+  const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: 'pk.test-token' });
+  const a = { lat: 34.0, lng: 71.57 };
+  const b = { lat: 34.05, lng: 71.62 };
+  await geo.route(a, b, { vehicleType: 'bike' });
+  assert.match(f.calls[0].url, /exclude=motorway/);
+  await geo.route(a, b, { vehicleType: 'rickshaw' });
+  assert.match(f.calls[1].url, /exclude=motorway/);
+  await geo.route(a, b, { vehicleType: 'car' });
+  assert.doesNotMatch(f.calls[2].url, /exclude=/);
+  assert.equal(f.calls.length, 3); // bike route was not served from cache for the car
+  await geo.route(a, b, { vehicleType: 'car' });
+  assert.equal(f.calls.length, 3); // same vehicle + endpoints is cached
+});
+
+test('routing: fare quote prices the chosen shortest distance', async () => {
+  const { quote } = require('../src/fare');
+  const f = fakeFetch(() => ({
+    json: {
+      code: 'Ok',
+      routes: [
+        { distance: 9000, duration: 600, geometry: { coordinates: [[71.57, 34.0], [71.62, 34.05]] } },
+        { distance: 6200, duration: 900, geometry: { coordinates: [[71.57, 34.0], [71.62, 34.05]] } },
+      ],
+    },
+  }));
+  const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: 'pk.test-token' });
+  const a = { lat: 34.0, lng: 71.57 };
+  const b = { lat: 34.05, lng: 71.62 };
+  const plan = await geo.route(a, b, { vehicleType: 'bike' });
+  const q = quote(a, b, plan);
+  assert.equal(q.distanceKm, 6.2);
+  assert.ok(q.options.bike.fare < quote(a, b, { distanceKm: 9.0, durationMin: 10 }).options.bike.fare);
 });
 
 test('mapbox: failure falls back to Nominatim/OSRM; no token never calls Mapbox', async () => {
