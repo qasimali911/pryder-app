@@ -4,7 +4,13 @@ const { PLACES, searchLocalPlaces, nearestLocalPlace, normalizePlaceName } = req
 const { haversineKm, ROAD_FACTOR } = require('./fare');
 
 /**
- * Map services behind one small interface: search(q, near), reverse(lat, lng), route(a, b).
+ * Map services behind one small interface: search(q, near), reverse(lat, lng),
+ * route(a, b, { vehicleType }).
+ *
+ * Routing always asks the provider for alternative road routes and picks the
+ * SHORTEST by distance (providers return their fastest route first, which is
+ * often a longer highway detour). Fare distance/duration come from that chosen
+ * route, and overview=full keeps the drawn line on the actual roads.
  *
  * Provider order:
  *  1. Mapbox (Geocoding v6 + Directions v5) when MAPBOX_TOKEN is set in the backend environment.
@@ -43,6 +49,46 @@ function straightRoute(a, b) {
     ],
     approximate: true,
   };
+}
+
+/** Shortest route by distance; ties go to the faster one. Null if none usable. */
+function shortestRoute(routes) {
+  const usable = (routes || []).filter(
+    (r) => r && Number.isFinite(r.distance) && r.distance > 0 &&
+      r.geometry && Array.isArray(r.geometry.coordinates) && r.geometry.coordinates.length >= 2
+  );
+  if (!usable.length) return null;
+  return usable.reduce((best, r) =>
+    r.distance < best.distance ||
+    (r.distance === best.distance && (r.duration ?? Infinity) < (best.duration ?? Infinity))
+      ? r
+      : best
+  );
+}
+
+function roadRoute(r) {
+  return {
+    distanceKm: round1(r.distance / 1000),
+    durationMin: Math.max(1, Math.round((r.duration || 0) / 60)),
+    points: decimate(
+      r.geometry.coordinates.map(([lng, lat]) => [roundCoord(lat), roundCoord(lng)]),
+      cfg.ROUTE_MAX_POINTS
+    ),
+    approximate: false,
+  };
+}
+
+/**
+ * Mapbox has no motorcycle/rickshaw profile: its cycling profile is for
+ * bicycles (footpaths, wrong restrictions), so every Pryder vehicle uses the
+ * driving profile. Bikes and rickshaws are not allowed on Pakistani motorways,
+ * so for them Mapbox is told to exclude motorways; cars may use them.
+ * The public OSRM demo server only serves the driving profile and does not
+ * support exclude, so the fallback keeps alternatives + shortest only.
+ */
+function routingOptions(options = {}) {
+  const vehicleType = ['bike', 'rickshaw', 'car'].includes(options.vehicleType) ? options.vehicleType : 'car';
+  return { vehicleType, excludeMotorway: vehicleType !== 'car' };
 }
 
 const pinned = (lat, lng) => ({
@@ -88,7 +134,7 @@ const offlineGeo = {
     if (best && bestKm <= 2) return { name: best.name, address: `${best.name}, ${best.city}`, lat, lng };
     return nearestLocalPlace(lat, lng) || pinned(lat, lng);
   },
-  async route(a, b) {
+  async route(a, b, _options) {
     return straightRoute(a, b);
   },
 };
@@ -207,26 +253,20 @@ function createGeo(options = {}) {
     return { ...mapboxPlace(feature), lat, lng }; // keep the exact pin position
   }
 
-  async function mapboxRoute(a, b) {
+  async function mapboxRoute(a, b, routing) {
     const params = new URLSearchParams({
+      alternatives: 'true', // provider returns fastest first; we choose shortest below
       geometries: 'geojson',
-      overview: 'simplified',
+      overview: 'full', // accurate road line, decimated to ROUTE_MAX_POINTS after
       access_token: mapboxToken,
     });
+    if (routing.excludeMotorway) params.set('exclude', 'motorway');
     const data = await fetchJson(
       `${mapbox}/directions/v5/mapbox/driving/${a.lng},${a.lat};${b.lng},${b.lat}?${params}`
     );
-    const r = data.routes && data.routes[0];
-    if (data.code !== 'Ok' || !r) throw new Error(`no route (${data.code})`);
-    return {
-      distanceKm: round1(r.distance / 1000),
-      durationMin: Math.max(1, Math.round(r.duration / 60)),
-      points: decimate(
-        r.geometry.coordinates.map(([lng, lat]) => [roundCoord(lat), roundCoord(lng)]),
-        cfg.ROUTE_MAX_POINTS
-      ),
-      approximate: false,
-    };
+    const r = data.code === 'Ok' ? shortestRoute(data.routes) : null;
+    if (!r) throw new Error(`no route (${data.code})`);
+    return roadRoute(r);
   }
 
   return {
@@ -296,13 +336,14 @@ function createGeo(options = {}) {
       }
     },
 
-    async route(a, b) {
-      const key = `d|${a.lat.toFixed(4)},${a.lng.toFixed(4)}|${b.lat.toFixed(4)},${b.lng.toFixed(4)}`;
+    async route(a, b, options) {
+      const routing = routingOptions(options);
+      const key = `d|${routing.vehicleType}|${a.lat.toFixed(4)},${a.lng.toFixed(4)}|${b.lat.toFixed(4)},${b.lng.toFixed(4)}`;
       const cached = cache.get(key);
       if (cached) return cached;
       if (mapboxToken) {
         try {
-          const result = await mapboxRoute(a, b);
+          const result = await mapboxRoute(a, b, routing);
           cache.set(key, result);
           return result;
         } catch (err) {
@@ -310,20 +351,11 @@ function createGeo(options = {}) {
         }
       }
       try {
-        const url = `${osrm}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=simplified&geometries=geojson`;
+        const url = `${osrm}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?alternatives=true&overview=full&geometries=geojson`;
         const data = await fetchJson(url);
-        const r = data.routes && data.routes[0];
-        if (data.code !== 'Ok' || !r) throw new Error(`no route (${data.code})`);
-        const points = decimate(
-          r.geometry.coordinates.map(([lng, lat]) => [roundCoord(lat), roundCoord(lng)]),
-          cfg.ROUTE_MAX_POINTS
-        );
-        const result = {
-          distanceKm: round1(r.distance / 1000),
-          durationMin: Math.max(1, Math.round(r.duration / 60)),
-          points,
-          approximate: false,
-        };
+        const r = data.code === 'Ok' ? shortestRoute(data.routes) : null;
+        if (!r) throw new Error(`no route (${data.code})`);
+        const result = roadRoute(r);
         cache.set(key, result);
         return result;
       } catch (err) {

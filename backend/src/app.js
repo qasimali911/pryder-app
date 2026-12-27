@@ -439,7 +439,10 @@ async function persistRide(ride) {
     const dropoff = v.place(body.dropoff, 'Drop-off');
     // Cheap straight-line check first, so absurd trips never reach the routing service.
     checkTripDistance(round1(haversineKm(pickup, dropoff) * ROAD_FACTOR));
-    const plan = await geo.route(pickup, dropoff);
+    // Shortest road route for the chosen vehicle (bike/rickshaw avoid motorways);
+    // fare distance below is priced from that chosen route. Fare estimates quote
+    // every vehicle from this one route, defaulting to car when none is chosen.
+    const plan = await geo.route(pickup, dropoff, { vehicleType: body.vehicleType });
     checkTripDistance(plan.distanceKm);
     return { pickup, dropoff, plan, q: quote(pickup, dropoff, plan) };
   }
@@ -529,7 +532,7 @@ async function persistRide(ride) {
     if (Date.now() - (lastEtaRouteRequest.get(ride.id) || 0) < 12000) return;
     lastEtaRouteRequest.set(ride.id, Date.now());
     try {
-      const route = await geo.route(driver.location, target);
+      const route = await geo.route(driver.location, target, { vehicleType: ride.vehicleType });
       if (!Number.isFinite(route?.durationMin) || route.durationMin < 1) return;
       // Do not publish a result if the driver moved or the ride changed while routing.
       const currentRide = db.rides.find((item) => item.id === ride.id);
