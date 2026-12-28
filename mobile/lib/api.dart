@@ -379,6 +379,7 @@ class Api {
       'paymentMethod': paymentMethod,
       'preferredDriverGender': preferredDriverGender,
       'serviceTier': vehicleType == 'car' ? serviceTier : 'normal',
+      'idempotencyKey': 'booking-${DateTime.now().microsecondsSinceEpoch}',
       'requiresAirConditioning': vehicleType == 'car' && serviceTier != 'normal',
     });
     return Ride.fromJson(r['ride'] as Map<String, dynamic>);
@@ -456,5 +457,25 @@ class Api {
 
   static Future<void> confirmCashPayment(String id) async {
     await _request('POST', '/api/rides/$id/cash-payment');
+  }
+
+  // ---- Pryder wallet ----
+
+  static Future<WalletInfo> wallet() async {
+    final r = await _request('GET', '/api/wallet');
+    return WalletInfo.fromJson(r['wallet'] as Map<String, dynamic>);
+  }
+
+  /// Manual top-up: user already sent JazzCash/Easypaisa to the PRYDER
+  /// account; an admin confirms the reference before balance is credited.
+  static Future<WalletInfo> requestTopup({required int amount, required String method, required String reference}) async {
+    final key = 'topup-${DateTime.now().microsecondsSinceEpoch}';
+    final r = await _request('POST', '/api/wallet/topup', body: {
+      'amount': amount,
+      'method': method,
+      'reference': reference,
+      'idempotencyKey': key,
+    });
+    return WalletInfo.fromJson(r['wallet'] as Map<String, dynamic>);
   }
 }

@@ -633,11 +633,13 @@ class _RiderHomeState extends State<RiderHome> {
           Card(child: Column(children: [
             RadioListTile<String>(value: 'cash', groupValue: _paymentMethod, onChanged: (v) => setState(() => _paymentMethod = v!), title: const Text('Cash'), subtitle: const Text('Pay the driver after the ride')),
             const Divider(height: 1),
+            RadioListTile<String>(value: 'wallet', groupValue: _paymentMethod, onChanged: (v) => setState(() => _paymentMethod = v!), title: const Text('PRYDER wallet'), subtitle: const Text('Fare is held from your wallet balance and refunded if you cancel')),
+            const Divider(height: 1),
             RadioListTile<String>(value: 'jazzcash', groupValue: _paymentMethod, onChanged: (v) => setState(() => _paymentMethod = v!), title: const Text('JazzCash'), subtitle: const Text('Wallet transfer · transaction reference reviewed by admin')),
             const Divider(height: 1),
             RadioListTile<String>(value: 'easypaisa', groupValue: _paymentMethod, onChanged: (v) => setState(() => _paymentMethod = v!), title: const Text('Easypaisa'), subtitle: const Text('Wallet transfer · transaction reference reviewed by admin')),
           ])),
-          if (_paymentMethod != 'cash') Padding(padding: EdgeInsets.only(top: 4), child: Text('Wallet checkout is currently manual, not an automatic in-app gateway. Do not send money until you receive the official business wallet details.', style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12))),
+          if (_paymentMethod == 'jazzcash' || _paymentMethod == 'easypaisa') Padding(padding: EdgeInsets.only(top: 4), child: Text('Wallet checkout is currently manual, not an automatic in-app gateway. Do not send money until you receive the official business wallet details.', style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12))),
         ],
         ErrorText(_error),
         const SizedBox(height: 12),
@@ -860,12 +862,12 @@ class _RiderHomeState extends State<RiderHome> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(ride.paymentMethod == 'cash' ? 'Pay your driver in cash' : 'Payment via ${ride.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'}', style: Theme.of(context).textTheme.titleMedium),
+                  Text(ride.paymentMethod == 'cash' ? 'Pay your driver in cash' : ride.paymentMethod == 'wallet' ? 'Paid from your PRYDER wallet' : 'Payment via ${ride.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'}', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 4),
                   Text(pkr(ride.fare), style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   Text('Payment status: ${_paymentReferenceSubmitted || ride.paymentStatus == 'pending_review' ? 'pending admin review' : ride.paymentStatus.replaceAll('_', ' ')}'),
-                  if (ride.paymentMethod != 'cash' && ride.paymentStatus != 'paid' && ride.paymentStatus != 'pending_review' && !_paymentReferenceSubmitted) ...[
+                  if ((ride.paymentMethod == 'jazzcash' || ride.paymentMethod == 'easypaisa') && ride.paymentStatus != 'paid' && ride.paymentStatus != 'pending_review' && !_paymentReferenceSubmitted) ...[
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(14),

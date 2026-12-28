@@ -380,9 +380,11 @@ class _DriverHomeState extends State<DriverHome> {
           title: const Text('Trip complete'),
           content: Text(done.paymentMethod == 'cash'
               ? 'Collect ${pkr(done.fare)} in cash. You earn ${pkr(done.earning)} after commission.\n\n'
-                  '${pkr(done.fare - done.earning)} commission was added to what you owe PRYDER. Total owed: ${pkr(owedNow.owed)}.'
-                  '${owedNow.blocked ? '\n\nYou reached the ${pkr(owedNow.limit)} limit, so you are now offline. Pay PRYDER to go online again.' : ''}'
-              : 'The rider selected ${done.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'}. Ask them to submit their transaction reference. Do not collect cash for this fare unless support instructs you.'),
+                  '${pkr(done.fare - done.earning)} commission was deducted from your PRYDER wallet first; any shortfall was added to what you owe. Total owed: ${pkr(owedNow.owed)}.'
+                  '${owedNow.blocked ? '\n\nYou reached the ${pkr(owedNow.limit)} limit, so you are now offline. Top up your wallet to go online again.' : ''}'
+              : done.paymentMethod == 'wallet'
+                  ? 'The rider paid ${pkr(done.fare)} from their PRYDER wallet. Do not collect cash. Your earning of ${pkr(done.earning)} will be settled by PRYDER.'
+                  : 'The rider selected ${done.paymentMethod == 'jazzcash' ? 'JazzCash' : 'Easypaisa'}. Ask them to submit their transaction reference. Do not collect cash for this fare unless support instructs you.'),
           actions: [
             if (done.paymentMethod == 'cash') TextButton(onPressed: () async {
               try {

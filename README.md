@@ -522,3 +522,28 @@ The Android package ID is `com.pryder.app`. Release builds must be signed with a
 Google Play currently requires new apps to target Android 16 / API 36 or higher. Before production, complete the Play Console declarations for location, data safety and privacy. PRYDER uses background driver location, so the background-location declaration and prominent in-app disclosure need particular attention. Also replace public OpenStreetMap demo tile/routing/search services with a commercial or self-hosted provider before operating at real commercial traffic.
 
 The upload keystore and its passwords are irreplaceable: keep secure offline backups and never send them in chat or commit them to Git.
+
+## Pryder wallet (Phase 1)
+
+Riders and drivers have a PKR wallet balance with a full transaction ledger
+(Profile → PRYDER wallet). Top-ups are manual in Phase 1: the user sends
+JazzCash/Easypaisa to the PRYDER account (`JAZZCASH_RECEIVER` /
+`EASYPAISA_RECEIVER` / `PAYMENT_ACCOUNT_NAME` env vars) and submits the
+transaction reference; an admin confirms it (`GET /api/admin/wallet-topups`,
+then `POST /api/admin/users/:id/wallet-topups/:tid`) before any balance is
+credited. Duplicate references are rejected and reviews/retries are
+idempotent, so a top-up can never credit twice.
+
+- Rider wallet rides (`paymentMethod: "wallet"`) hold the fare from the
+  balance at booking, refund it in full on rider cancel or request expiry,
+  and settle against the final (possibly negotiated) fare on completion.
+- Driver top-ups settle commission debt first; any remainder stays as
+  prepaid balance. Cash-ride commission is deducted from that balance first,
+  and only the shortfall becomes debt. The existing commission-debt limit
+  still blocks going online, as does a wallet balance below
+  `DRIVER_WALLET_MIN_BALANCE` (default 0, i.e. negative).
+- Admins can credit/debit a wallet with a mandatory reason via
+  `POST /api/admin/users/:id/wallet-adjust` (recorded in the ledger and the
+  admin audit log). Rider balances cannot go below zero.
+- Top-up limits: `WALLET_TOPUP_MIN` / `WALLET_TOPUP_MAX` (default PKR
+  50–50,000). Automatic JazzCash/Easypaisa gateway top-ups are a later phase.

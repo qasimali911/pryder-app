@@ -13,6 +13,7 @@ const { createPush } = require('./push');
 const { createSupportAI } = require('./support-ai');
 const { createAdminAI } = require('./admin-ai');
 const v = require('./validate');
+const wallet = require('./wallet');
 
 const PKT_OFFSET_MS = 5 * 60 * 60 * 1000; // Pakistan Standard Time, UTC+5, no DST
 const MAX_BODY_BYTES = 9 * 1024 * 1024; // allow compressed-size-limited driver document uploads
@@ -45,6 +46,14 @@ const coreRepository = opts.coreRepository || null;
     } else if (pathname.startsWith('/api/admin/drivers/') && pathname.endsWith('/commission-settle')) {
       action = 'driver.commission_settlement.recorded'; targetType = 'driver';
       summary = 'Manual driver commission settlement recorded.';
+      metadata = { amount: Number(body.amount || 0), currency: 'PKR' };
+    } else if (pathname.includes('/wallet-topups/')) {
+      action = `wallet.topup.${body.status}`; targetType = 'wallet_topup';
+      targetId = params.tid || null; summary = `Wallet top-up ${body.status}.`;
+      metadata = { status: body.status, userId: params.id };
+    } else if (pathname.startsWith('/api/admin/users/') && pathname.endsWith('/wallet-adjust')) {
+      action = 'wallet.admin_adjustment'; targetType = 'user';
+      summary = 'Manual wallet adjustment recorded.';
       metadata = { amount: Number(body.amount || 0), currency: 'PKR' };
     } else if (pathname.startsWith('/api/admin/drivers/') && pathname.endsWith('/vip-approval')) {
       action = body.approved ? 'driver.vip.approved' : 'driver.vip.revoked'; targetType = 'driver';
@@ -375,7 +384,7 @@ async function persistRide(ride) {
     ping(ride.riderId, 'ride_update', ride.id);
     notify(ride.riderId, {
       title: 'Trip complete',
-      body: ride.paymentMethod === 'cash' ? `Please pay PKR ${ride.fare} in cash to your driver.` : `Submit your ${ride.paymentMethod} transaction reference for PKR ${ride.fare}.`,
+      body: ride.paymentMethod === 'cash' ? `Please pay PKR ${ride.fare} in cash to your driver.` : ride.paymentMethod === 'wallet' ? (ride.paymentStatus === 'paid' ? `PKR ${ride.fare} was paid from your PRYDER wallet.` : `Part of your fare is still due. Open PRYDER to top up your wallet.`) : `Submit your ${ride.paymentMethod} transaction reference for PKR ${ride.fare}.`,
       data: { type: 'ride_update', rideId: ride.id },
     });
     lastMoveNudge.delete(ride.id);
@@ -456,8 +465,13 @@ async function persistRide(ride) {
   // Cash commission: on cash rides the driver collects the full fare and owes the platform its share.
   const commissionOf = (fare) => Math.max(0, Math.round(fare) - earningOf(fare));
   const owedOf = (u) => Math.max(0, Math.round(Number(u.commissionOwed) || 0));
-  const commissionBlocked = (u) => owedOf(u) >= cfg.COMMISSION_DEBT_LIMIT;
-  const commissionBlockedError = (u) => new HttpError(402, `You owe PRYDER PKR ${owedOf(u)} in cash-ride commission. Pay it to go online again (limit PKR ${cfg.COMMISSION_DEBT_LIMIT}).`);
+  // A driver is blocked from going online at the commission-debt limit, or
+  // when the wallet balance drops below the configured minimum (negative by
+  // default). Topping up settles commission debt first, then prepays balance.
+  const commissionBlocked = (u) => owedOf(u) >= cfg.COMMISSION_DEBT_LIMIT || wallet.balanceOf(u) < cfg.DRIVER_WALLET_MIN_BALANCE;
+  const commissionBlockedError = (u) => new HttpError(402, owedOf(u) >= cfg.COMMISSION_DEBT_LIMIT
+    ? `You owe PRYDER PKR ${owedOf(u)} in cash-ride commission. Top up your PRYDER wallet to pay it and go online again (limit PKR ${cfg.COMMISSION_DEBT_LIMIT}).`
+    : `Your PRYDER wallet balance is PKR ${wallet.balanceOf(u)}. Top up your wallet to go online again.`);
   const pendingCommissionPayments = (u) => (u.commissionPayments || []).filter((p) => p.status === 'pending_review');
   const commissionSummary = (u) => ({
     owed: owedOf(u),
@@ -465,7 +479,36 @@ async function persistRide(ride) {
     rate: cfg.COMMISSION_RATE,
     blocked: commissionBlocked(u),
     pendingReview: pendingCommissionPayments(u).reduce((s, p) => s + p.amount, 0),
+    walletBalance: wallet.balanceOf(u),
+    walletMinBalance: cfg.DRIVER_WALLET_MIN_BALANCE,
+    lowBalance: wallet.balanceOf(u) < cfg.WALLET_LOW_BALANCE,
   });
+  const payToAccounts = () => ({
+    jazzcash: process.env.JAZZCASH_RECEIVER || '',
+    easypaisa: process.env.EASYPAISA_RECEIVER || '',
+    accountName: process.env.PAYMENT_ACCOUNT_NAME || '',
+  });
+  const walletView = (u) => ({
+    ...wallet.walletSummary(u, { lowBalanceThreshold: cfg.WALLET_LOW_BALANCE }),
+    payTo: payToAccounts(),
+    topupMin: cfg.WALLET_TOPUP_MIN,
+    topupMax: cfg.WALLET_TOPUP_MAX,
+    commission: u.role === 'driver' ? commissionSummary(u) : null,
+    transactions: (u.walletTransactions || []).slice(-50).reverse().map(wallet.publicTransaction),
+    topups: (u.topupRequests || []).slice(-10).reverse().map(wallet.publicTopup),
+  });
+  // Refund a wallet hold exactly once (rider cancel / request expiry).
+  function refundWalletHold(ride) {
+    if (ride.paymentMethod !== 'wallet' || !ride.walletHeld || ride.walletRefunded) return null;
+    const rider = findUser(ride.riderId);
+    if (!rider) return null;
+    ride.walletRefunded = true;
+    ride.paymentStatus = 'refunded';
+    return wallet.addEntry(rider, {
+      type: 'ride_refund', amount: ride.walletHeld, rideId: ride.id,
+      note: 'Wallet fare refunded — ride cancelled',
+    });
+  }
   const pktDay = (iso) => new Date(Date.parse(iso) + PKT_OFFSET_MS).toISOString().slice(0, 10);
 
   // Driver KYC is mandatory: all four documents must be present before admin approval.
@@ -475,7 +518,7 @@ async function persistRide(ride) {
   // ---------- response shapes ----------
 
   function ownProfile(u) {
-    const out = { id: u.id, name: u.name, phone: u.phone, email: u.email || null, emailVerified: u.emailVerified === true, role: u.role, gender: u.gender || null, profilePhotoData: u.profilePhotoData || null, createdAt: u.createdAt, phoneVerified: !!u.phoneVerified, hasDriverProfile: !!u.vehicleType, driverVerificationStatus: u.vehicleType ? (u.verificationStatus || 'pending') : null, favouritePlaces: u.favouritePlaces || {} };
+    const out = { id: u.id, name: u.name, phone: u.phone, email: u.email || null, emailVerified: u.emailVerified === true, role: u.role, gender: u.gender || null, profilePhotoData: u.profilePhotoData || null, createdAt: u.createdAt, phoneVerified: !!u.phoneVerified, hasDriverProfile: !!u.vehicleType, driverVerificationStatus: u.vehicleType ? (u.verificationStatus || 'pending') : null, favouritePlaces: u.favouritePlaces || {}, wallet: wallet.walletSummary(u, { lowBalanceThreshold: cfg.WALLET_LOW_BALANCE }) };
     if (u.role === 'driver') {
       Object.assign(out, {
         vehicleType: u.vehicleType,
@@ -631,12 +674,18 @@ async function expireStaleRequests() {
   const cutoff = Date.now() - requestTtlMs;
   const expired = [];
 
+  const walletSnapshots = [];
   for (const r of db.rides) {
     if (r.status === 'requested' && Date.parse(r.createdAt) < cutoff) {
       r.status = 'cancelled';
       r.cancelledBy = 'system';
       r.cancelledAt = nowIso();
       r.cancellationReason = 'No driver accepted within the request time limit.';
+      if (r.paymentMethod === 'wallet' && r.walletHeld && !r.walletRefunded) {
+        const rider = findUser(r.riderId);
+        if (rider) walletSnapshots.push({ rider, balance: wallet.balanceOf(rider), ledger: (rider.walletTransactions || []).length, ride: r });
+        refundWalletHold(r);
+      }
       expired.push(r);
     }
   }
@@ -645,6 +694,7 @@ async function expireStaleRequests() {
     try {
       if (coreRepository) {
         await Promise.all(expired.map(r => coreRepository.saveRide(r)));
+        await Promise.all(walletSnapshots.map((snap) => coreRepository.saveUser(snap.rider)));
       }
 
       store.save();
@@ -654,6 +704,11 @@ async function expireStaleRequests() {
         r.status = 'requested';
         delete r.cancelledBy;
         delete r.cancelledAt;
+        if (r.walletRefunded) { r.walletRefunded = false; r.paymentStatus = 'held'; }
+      }
+      for (const snap of walletSnapshots) {
+        snap.rider.walletBalance = snap.balance;
+        snap.rider.walletTransactions.length = snap.ledger;
       }
 
       throw error;
@@ -1248,7 +1303,7 @@ async function expireStaleRequests() {
     if (!ride) throw new HttpError(404, 'Ride not found');
     if (ride.status !== 'completed') throw new HttpError(409, 'Only completed rides can be settled');
     if (!['paid', 'rejected'].includes(body.status)) throw new HttpError(400, 'Payment status must be paid or rejected');
-    if (body.status === 'paid' && ride.paymentMethod !== 'cash' && !ride.paymentReference) {
+    if (body.status === 'paid' && !['cash', 'wallet'].includes(ride.paymentMethod) && !ride.paymentReference) {
       throw new HttpError(409, 'A wallet transaction reference is required before confirming payment');
     }
     const wasAlreadyPaid = ride.paymentStatus === 'paid';
@@ -1268,7 +1323,7 @@ async function expireStaleRequests() {
 
      // Notify the assigned driver only after an administrator verifies a wallet transfer.
      // The money is collected by PRYDER's merchant account; driver settlement is separate.
-     if (body.status === 'paid' && !wasAlreadyPaid && ride.paymentMethod !== 'cash' && ride.driverId) {
+     if (body.status === 'paid' && !wasAlreadyPaid && ['jazzcash', 'easypaisa'].includes(ride.paymentMethod) && ride.driverId) {
        const provider = ride.paymentMethod === 'jazzcash' ? 'JazzCash' : 'Easypaisa';
        ping(ride.driverId, 'ride_update', ride.id);
        notify(ride.driverId, {
@@ -1370,6 +1425,84 @@ async function expireStaleRequests() {
     await applyCommissionPayment(driver, amount, { id: crypto.randomUUID(), method: 'manual', reference: note || 'recorded by admin', status: 'confirmed', createdAt: nowIso(), reviewedAt: nowIso(), note });
     ping(driver.id, 'profile_changed');
     return { ok: true, commission: commissionSummary(driver) };
+  });
+
+  // ---------- Pryder wallet: admin top-up review + manual adjustment ----------
+
+  route('GET', '/api/admin/wallet-topups', { role: 'admin' }, () => ({
+    topups: db.users.flatMap((u) => (u.topupRequests || [])
+      .filter((t) => t.status === 'pending_review')
+      .map((t) => ({ userId: u.id, name: u.name, phone: u.phone, role: u.role, balance: wallet.balanceOf(u), commissionOwed: u.role === 'driver' ? owedOf(u) : 0, ...wallet.publicTopup(t) })))
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
+  }));
+
+  // Confirming a top-up credits the wallet exactly once: the status guard
+  // makes a repeated review a 409, never a second credit. For drivers the
+  // credit settles commission debt first (see wallet.creditWallet).
+  route('POST', '/api/admin/users/:id/wallet-topups/:tid', { role: 'admin' }, async ({ params, body }) => {
+    const target = findUser(params.id);
+    if (!target || !['rider', 'driver'].includes(target.role)) throw new HttpError(404, 'User not found');
+    wallet.ensureWallet(target);
+    const topup = target.topupRequests.find((t) => t.id === params.tid);
+    if (!topup) throw new HttpError(404, 'Top-up request not found');
+    if (topup.status !== 'pending_review') throw new HttpError(409, 'This top-up was already reviewed');
+    if (!['confirmed', 'rejected'].includes(body.status)) throw new HttpError(400, 'Status must be confirmed or rejected');
+    topup.status = body.status;
+    topup.reviewedAt = nowIso();
+    topup.note = typeof body.note === 'string' ? body.note.trim().slice(0, 240) : '';
+    let appliedToCommission = 0;
+    if (body.status === 'confirmed') {
+      const result = wallet.creditWallet(target, topup.amount, {
+        type: 'topup', method: topup.method, reference: topup.reference,
+        note: `Wallet top-up via ${topup.method === 'jazzcash' ? 'JazzCash' : 'Easypaisa'}`,
+        idempotencyKey: `topup:${topup.id}`,
+      });
+      appliedToCommission = result.appliedToCommission;
+      topup.appliedToCommission = appliedToCommission;
+    }
+    if (coreRepository) await coreRepository.saveUser(target);
+    store.save();
+    ping(target.id, 'profile_changed');
+    notify(target.id, {
+      title: body.status === 'confirmed' ? 'Wallet topped up' : 'Top-up not confirmed',
+      body: body.status === 'confirmed'
+        ? `PKR ${topup.amount} was added to your PRYDER wallet${appliedToCommission ? ` (PKR ${appliedToCommission} paid your commission debt)` : ''}. Balance: PKR ${wallet.balanceOf(target)}.`
+        : 'Your wallet top-up could not be verified. Please check the reference or contact PRYDER support.',
+      data: { type: 'wallet_topup', topupId: topup.id },
+    });
+    return { ok: true, topup: wallet.publicTopup(topup), wallet: walletView(target) };
+  });
+
+  // Manual credit/debit by admin. A reason is mandatory and recorded in the
+  // ledger and audit log; an idempotency key makes retries safe.
+  route('POST', '/api/admin/users/:id/wallet-adjust', { role: 'admin' }, async ({ params, body }) => {
+    const target = findUser(params.id);
+    if (!target || !['rider', 'driver'].includes(target.role)) throw new HttpError(404, 'User not found');
+    wallet.ensureWallet(target);
+    const amount = Math.round(Number(body.amount));
+    if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > cfg.WALLET_TOPUP_MAX) {
+      throw new HttpError(400, `Enter a non-zero adjustment within PKR ${cfg.WALLET_TOPUP_MAX}`);
+    }
+    const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 240) : '';
+    if (!reason) throw new HttpError(400, 'A reason is required for a manual wallet adjustment');
+    const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
+    if (idempotencyKey && !/^[A-Za-z0-9-]{8,80}$/.test(idempotencyKey)) throw new HttpError(400, 'Invalid idempotency key');
+    if (idempotencyKey && wallet.findByIdempotencyKey(target, `admin-adjust:${idempotencyKey}`)) {
+      return { ok: true, duplicate: true, wallet: walletView(target) };
+    }
+    if (amount < 0 && target.role === 'rider' && wallet.balanceOf(target) + amount < 0) {
+      throw new HttpError(400, `Rider balance is PKR ${wallet.balanceOf(target)}; it cannot go below zero`);
+    }
+    if (amount > 0) {
+      wallet.creditWallet(target, amount, { type: 'admin_adjustment', method: 'manual', note: reason, idempotencyKey: idempotencyKey ? `admin-adjust:${idempotencyKey}` : null });
+    } else {
+      wallet.addEntry(target, { type: 'admin_adjustment', amount, method: 'manual', note: reason, idempotencyKey: idempotencyKey ? `admin-adjust:${idempotencyKey}` : null });
+      if (target.role === 'driver' && commissionBlocked(target)) target.online = false;
+    }
+    if (coreRepository) await coreRepository.saveUser(target);
+    store.save();
+    ping(target.id, 'profile_changed');
+    return { ok: true, wallet: walletView(target) };
   });
 
   route('POST', '/api/admin/drivers/:id/verification', { role: 'admin' }, async ({ params, body }) => {
@@ -1726,6 +1859,14 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
 
   route('POST', '/api/rides', { role: 'rider' }, async (ctx) => {
     const { user, body } = ctx;
+    // Idempotent booking: a retried request (double tap, slow network) returns
+    // the ride already created instead of booking — or debiting — twice.
+    const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
+    if (idempotencyKey && !/^[A-Za-z0-9-]{8,80}$/.test(idempotencyKey)) throw new HttpError(400, 'Invalid idempotency key');
+    if (idempotencyKey) {
+      const existing = db.rides.find((r) => r.riderId === user.id && r.idempotencyKey === idempotencyKey);
+      if (existing) return { ride: rideView(existing, user), wallet: walletView(user), duplicate: true };
+    }
     if (riderActiveRide(user.id)) throw new HttpError(409, 'You already have an active ride');
     if (!cfg.VEHICLE_TYPES.includes(body.vehicleType)) {
       throw new HttpError(400, 'Choose a vehicle type: bike, rickshaw or car');
@@ -1740,7 +1881,7 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
     if (body.requiresAirConditioning !== undefined && requiresAirConditioning !== (serviceTier !== 'normal')) {
       throw new HttpError(400, 'Choose a normal, AC or VIP car.');
     }
-    if (!['cash', 'jazzcash', 'easypaisa'].includes(paymentMethod)) throw new HttpError(400, 'Choose cash, JazzCash or Easypaisa');
+    if (!['cash', 'jazzcash', 'easypaisa', 'wallet'].includes(paymentMethod)) throw new HttpError(400, 'Choose cash, PRYDER wallet, JazzCash or Easypaisa');
     geoLimit(user);
     const { pickup, dropoff, plan, q } = await planTrip(body);
     // The route lookup is async: check again in case a second request slipped in meanwhile.
@@ -1764,10 +1905,13 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
       fareNegotiation: null,
       fareNegotiationHistory: [],
       paymentMethod,
+      idempotencyKey: idempotencyKey || null,
+      walletHeld: 0,
+      walletRefunded: false,
       preferredDriverGender: body.preferredDriverGender === 'female' ? 'female' : 'any',
       requiresAirConditioning: serviceTier !== 'normal',
       serviceTier,
-      paymentStatus: 'unpaid',
+      paymentStatus: paymentMethod === 'wallet' ? 'held' : 'unpaid',
       paymentReference: null,
       paymentConfirmedAt: null,
       paymentAccount: paymentMethod === 'jazzcash' ? (process.env.JAZZCASH_RECEIVER || '') : paymentMethod === 'easypaisa' ? (process.env.EASYPAISA_RECEIVER || '') : '',
@@ -1783,14 +1927,29 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
       cancelledAt: null,
       cancelledBy: null,
     };
+   // Wallet rides are paid up front as a hold: the fare leaves the rider's
+   // balance now, is refunded in full on cancel/expiry, and is settled
+   // against the final fare on completion.
+   if (paymentMethod === 'wallet') {
+     if (wallet.balanceOf(user) < ride.fare) {
+       throw new HttpError(402, `Your PRYDER wallet balance is PKR ${wallet.balanceOf(user)}. Top up at least PKR ${ride.fare - wallet.balanceOf(user)} to book this ride, or choose cash.`);
+     }
+     ride.walletHeld = ride.fare;
+     wallet.debitWallet(user, ride.fare, { type: 'ride_hold', rideId: ride.id, note: 'Wallet fare held for ride' });
+   }
    db.rides.push(ride);
 
    // Save the new ride to Supabase.
    if (coreRepository) {
      try {
        await coreRepository.saveRide(ride);
+       if (paymentMethod === 'wallet') await coreRepository.saveUser(user);
      } catch (error) {
        db.rides = db.rides.filter(r => r.id !== ride.id);
+       if (paymentMethod === 'wallet') {
+         wallet.addEntry(user, { type: 'ride_refund', amount: ride.walletHeld, rideId: ride.id, note: 'Wallet hold reversed — booking failed' });
+         ride.walletRefunded = true;
+       }
        throw error;
      }
    }
@@ -1798,7 +1957,7 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
    store.save();
    announceRequest(ride);
    ctx.status = 201;
-    return { ride: rideView(ride, user) };
+    return { ride: rideView(ride, user), wallet: walletView(user) };
   });
 
   route('POST', '/api/rides/:id/fare-negotiation', { auth: true }, async ({ user, params, body }) => {
@@ -2138,7 +2297,11 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
     const before = {
       status: ride.status, driverId: ride.driverId, acceptedAt: ride.acceptedAt, arrivedAt: ride.arrivedAt,
       cancelledBy: ride.cancelledBy, cancelledAt: ride.cancelledAt, cancellationReason: ride.cancellationReason, excludedDrivers: [...ride.excludedDrivers],
+      paymentStatus: ride.paymentStatus, walletRefunded: ride.walletRefunded,
     };
+    const riderWallet = user.role === 'rider'
+      ? { balance: wallet.balanceOf(user), ledger: (user.walletTransactions || []).length }
+      : null;
     if (user.role === 'rider') {
       if (!['requested', 'accepted', 'arrived'].includes(ride.status)) {
         throw new HttpError(409, 'This ride can no longer be cancelled');
@@ -2148,6 +2311,7 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
       ride.cancelledAt = nowIso();
       const reason = typeof body.reason === 'string' ? body.reason.trim().replace(/\s+/g, ' ').slice(0, 240) : '';
       ride.cancellationReason = reason || null;
+      refundWalletHold(ride);
       purgeChatImages(ride.id);
     } else {
       if (!['accepted', 'arrived'].includes(ride.status)) {
@@ -2162,8 +2326,13 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
     }
     try {
       await persistRide(ride);
+      if (riderWallet && ride.walletRefunded && coreRepository) await coreRepository.saveUser(user);
     } catch (error) {
       Object.assign(ride, before);
+      if (riderWallet) {
+        user.walletBalance = riderWallet.balance;
+        user.walletTransactions.length = riderWallet.ledger;
+      }
       throw error;
     }
     // The ride is cancelled and saved. A failing notification must never turn that into an error for the user.
@@ -2172,7 +2341,7 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
     } catch (error) {
       console.error('Cancel notifications failed:', error.message);
     }
-    return { ok: true, status: ride.status };
+    return { ok: true, status: ride.status, refunded: ride.walletRefunded === true, wallet: user.role === 'rider' ? walletView(user) : undefined };
   });
 
  route('POST', '/api/sos', { auth: true }, async ({ user, body }) => {
@@ -2414,15 +2583,58 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     return { requests };
   });
 
+
+  // ---------- Pryder wallet (rider + driver) ----------
+
+  route('GET', '/api/wallet', { auth: true }, ({ user }) => {
+    if (!['rider', 'driver'].includes(user.role)) throw new HttpError(403, 'Not allowed');
+    wallet.ensureWallet(user);
+    return { wallet: walletView(user) };
+  });
+
+  // Manual top-up (Phase 1): the user sends JazzCash/Easypaisa to the PRYDER
+  // account and submits the reference; balance is credited only after an
+  // admin confirms it. Duplicate references and idempotent retries are safe.
+  route('POST', '/api/wallet/topup', { auth: true }, async ({ user, body }) => {
+    if (!['rider', 'driver'].includes(user.role)) throw new HttpError(403, 'Not allowed');
+    wallet.ensureWallet(user);
+    const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
+    if (idempotencyKey && !/^[A-Za-z0-9-]{8,80}$/.test(idempotencyKey)) throw new HttpError(400, 'Invalid idempotency key');
+    if (idempotencyKey) {
+      const existing = user.topupRequests.find((t) => t.idempotencyKey === idempotencyKey);
+      if (existing) return { ok: true, duplicate: true, topup: wallet.publicTopup(existing), wallet: walletView(user) };
+    }
+    const method = body.method;
+    if (!['jazzcash', 'easypaisa'].includes(method)) throw new HttpError(400, 'Choose JazzCash or Easypaisa');
+    const amount = Math.round(Number(body.amount));
+    if (!Number.isFinite(amount) || amount < cfg.WALLET_TOPUP_MIN || amount > cfg.WALLET_TOPUP_MAX) {
+      throw new HttpError(400, `Top up between PKR ${cfg.WALLET_TOPUP_MIN} and PKR ${cfg.WALLET_TOPUP_MAX}`);
+    }
+    const reference = typeof body.reference === 'string' ? body.reference.trim() : '';
+    if (!/^[A-Za-z0-9-]{6,80}$/.test(reference)) throw new HttpError(400, 'Enter a valid transaction reference (6–80 letters or numbers)');
+    const refKey = reference.toLowerCase();
+    const duplicate = db.users.some((u) =>
+      (u.topupRequests || []).some((t) => t.reference.toLowerCase() === refKey && t.status !== 'rejected') ||
+      (u.commissionPayments || []).some((pay) => pay.reference.toLowerCase() === refKey && pay.status !== 'rejected')) ||
+      db.rides.some((r) => r.paymentReference && r.paymentReference.toLowerCase() === refKey && r.paymentStatus !== 'rejected');
+    if (duplicate) throw new HttpError(409, 'This transaction reference was already submitted.');
+    const topup = {
+      id: crypto.randomUUID(), amount, method, reference,
+      status: 'pending_review', createdAt: nowIso(), reviewedAt: null, note: '',
+      idempotencyKey: idempotencyKey || null, appliedToCommission: 0,
+    };
+    user.topupRequests.push(topup);
+    if (user.topupRequests.length > 100) user.topupRequests.splice(0, user.topupRequests.length - 100);
+    if (coreRepository) await coreRepository.saveUser(user);
+    store.save();
+    return { ok: true, topup: wallet.publicTopup(topup), wallet: walletView(user), message: 'Top-up submitted. Your balance updates once PRYDER verifies the transfer.' };
+  });
+
   // ---------- driver commission (cash rides) ----------
 
   route('GET', '/api/driver/commission', { role: 'driver' }, ({ user }) => ({
     ...commissionSummary(user),
-    payTo: {
-      jazzcash: process.env.JAZZCASH_RECEIVER || '',
-      easypaisa: process.env.EASYPAISA_RECEIVER || '',
-      accountName: process.env.PAYMENT_ACCOUNT_NAME || '',
-    },
+    payTo: payToAccounts(),
     payments: (user.commissionPayments || []).slice(-10).reverse().map(publicCommissionPayment),
   }));
 
@@ -2541,19 +2753,50 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     ride.completedAt = nowIso();
     purgeChatImages(ride.id);
     if (ride.locationShare) { ride.locationShare.active = false; ride.locationShare.stoppedAt = nowIso(); }
-    ride.paymentStatus = ride.paymentMethod === 'cash' ? 'due' : 'awaiting_reference';
-    // Cash ride: the driver holds the whole fare, so the platform's 5% is added to what they owe.
+    ride.paymentStatus = ride.paymentMethod === 'cash' ? 'due' : ride.paymentMethod === 'wallet' ? 'paid' : 'awaiting_reference';
+    if (ride.paymentMethod === 'wallet' && !ride.walletSettled) {
+      // Settle the hold against the final fare (it may have been negotiated):
+      // refund the difference, or debit the extra; any shortfall stays due.
+      ride.walletSettled = true;
+      ride.commissionAmount = commissionOf(ride.fare);
+      ride.commissionAccrued = true;
+      const rider = findUser(ride.riderId);
+      const held = ride.walletHeld || 0;
+      const diff = ride.fare - held;
+      let shortfall = 0;
+      if (rider && diff < 0) {
+        wallet.addEntry(rider, { type: 'ride_refund', amount: -diff, rideId: ride.id, note: 'Wallet fare difference refunded' });
+      } else if (rider && diff > 0) {
+        const extra = Math.min(wallet.balanceOf(rider), diff);
+        if (extra > 0) wallet.debitWallet(rider, extra, { type: 'ride_payment', rideId: ride.id, note: 'Extra wallet fare after negotiation' });
+        shortfall = diff - extra;
+      }
+      ride.walletShortfall = shortfall;
+      ride.paymentStatus = shortfall > 0 ? 'due' : 'paid';
+      ride.paymentConfirmedAt = shortfall > 0 ? null : nowIso();
+      ride.driverPayoutStatus = 'pending';
+      ride.driverPayoutAmount = earningOf(ride.fare);
+      if (rider && coreRepository) await coreRepository.saveUser(rider);
+    }
+    // Cash ride: the driver holds the whole fare, so the platform's 5% is
+    // deducted from the driver's prepaid wallet first; only the shortfall
+    // becomes commission debt.
     if (ride.paymentMethod === 'cash' && !ride.commissionAccrued) {
       ride.commissionAmount = commissionOf(ride.fare);
       ride.commissionAccrued = true;
-      user.commissionOwed = owedOf(user) + ride.commissionAmount;
+      const fromWallet = Math.min(Math.max(wallet.balanceOf(user), 0), ride.commissionAmount);
+      if (fromWallet > 0) {
+        wallet.debitWallet(user, fromWallet, { type: 'commission_deduction', rideId: ride.id, note: 'Commission deducted from wallet for cash ride' });
+      }
+      ride.commissionPaidFromWallet = fromWallet;
+      user.commissionOwed = owedOf(user) + (ride.commissionAmount - fromWallet);
       // At the limit the driver is taken offline once this trip is over.
       if (commissionBlocked(user)) user.online = false;
       if (coreRepository) await coreRepository.saveUser(user);
     }
     await persistRide(ride);
     onCompleted(ride);
-    return { ride: rideView(ride, user), commission: commissionSummary(user) };
+    return { ride: rideView(ride, user), commission: commissionSummary(user), wallet: walletView(user) };
   });
 
  route('POST', '/api/rides/:id/cash-payment', { role: 'driver' }, async ({ user, params }) => {

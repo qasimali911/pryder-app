@@ -15,6 +15,15 @@ const config = {
   // Once the unpaid total reaches this amount (PKR) the driver cannot go online until it is paid.
   COMMISSION_DEBT_LIMIT: Number(process.env.COMMISSION_DEBT_LIMIT) || 1000,
 
+  // Pryder wallet (Phase 1, manual top-ups). A driver whose wallet balance is
+  // below this (PKR) cannot go online; default 0 means a negative balance
+  // blocks, while commission debt keeps its own limit above. Raise it via env
+  // to require a minimum prepaid balance.
+  DRIVER_WALLET_MIN_BALANCE: Number(process.env.DRIVER_WALLET_MIN_BALANCE) || 0,
+  WALLET_LOW_BALANCE: Number(process.env.WALLET_LOW_BALANCE) || 100,
+  WALLET_TOPUP_MIN: Number(process.env.WALLET_TOPUP_MIN) || 50,
+  WALLET_TOPUP_MAX: Number(process.env.WALLET_TOPUP_MAX) || 50000,
+
   TOKEN_TTL_MS: 30 * 24 * 60 * 60 * 1000,
   REQUEST_TTL_MS: 10 * 60 * 1000, // unaccepted requests expire after 10 minutes
   DRIVER_RADIUS_KM: 15, // drivers with a known location only see requests this close
