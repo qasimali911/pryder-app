@@ -45,7 +45,17 @@ android {
     buildTypes {
         release {
             // Release builds use the private upload key in android/key.properties.
-            signingConfig = signingConfigs.getByName("release")
+            // CI without the keystore secrets sets PRYDER_ALLOW_DEBUG_SIGNING=true
+            // so a test APK can still be built; it is never set locally, so a
+            // local release build without key.properties still fails instead of
+            // silently debug-signing. A debug-signed AAB cannot go to Play.
+            signingConfig = if (keystorePropertiesFile.exists() ||
+                System.getenv("PRYDER_ALLOW_DEBUG_SIGNING") != "true"
+            ) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

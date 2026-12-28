@@ -11,3 +11,8 @@ backend/*service-account*.json
 backend/fcm-*.json
 
 backend/.env
+
+# Android release signing: never commit the upload key or its passwords.
+mobile/android/key.properties
+mobile/android/*.jks
+mobile/android/*.keystore
