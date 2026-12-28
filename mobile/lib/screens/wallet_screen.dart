@@ -1,4 +1,8 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
 import '../models.dart';
@@ -23,6 +27,8 @@ class _WalletScreenState extends State<WalletScreen> {
   final _amount = TextEditingController();
   final _reference = TextEditingController();
   bool _sending = false;
+  String? _proof; // optional receipt screenshot/PDF for instant verification
+  String? _proofName;
 
   @override
   void initState() {
@@ -50,6 +56,44 @@ class _WalletScreenState extends State<WalletScreen> {
     }
   }
 
+
+  Future<void> _pickProof() async {
+    final choice = await showModalBottomSheet<String>(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      ListTile(leading: const Icon(Icons.photo_library), title: const Text('Choose a screenshot or photo'), onTap: () => Navigator.pop(ctx, 'gallery')),
+      ListTile(leading: const Icon(Icons.camera_alt), title: const Text('Take a photo'), onTap: () => Navigator.pop(ctx, 'camera')),
+      ListTile(leading: const Icon(Icons.picture_as_pdf), title: const Text('Choose a PDF receipt'), onTap: () => Navigator.pop(ctx, 'pdf')),
+    ])));
+    if (choice == null) return;
+    String mime;
+    String name;
+    List<int> bytes;
+    try {
+      if (choice == 'pdf') {
+        final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf'], withData: true);
+        final file = result?.files.single;
+        if (file == null || file.bytes == null) return;
+        bytes = file.bytes!;
+        name = file.name;
+        mime = 'application/pdf';
+      } else {
+        final file = await ImagePicker().pickImage(source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery, imageQuality: 85, maxWidth: 2000);
+        if (file == null) return;
+        bytes = await file.readAsBytes();
+        name = file.name;
+        final lower = name.toLowerCase();
+        mime = lower.endsWith('.png') ? 'image/png' : (lower.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+      }
+    } catch (_) {
+      if (mounted) showSnack(context, 'Could not open that file. Please try another one.');
+      return;
+    }
+    if (bytes.length > 2 * 1024 * 1024) {
+      if (mounted) showSnack(context, 'That file is over 2 MB. Choose a smaller screenshot or PDF.');
+      return;
+    }
+    setState(() { _proof = 'data:$mime;base64,${base64Encode(bytes)}'; _proofName = name; });
+  }
+
   Future<void> _submitTopup() async {
     final amount = int.tryParse(_amount.text.trim());
     final reference = _reference.text.trim();
@@ -66,15 +110,17 @@ class _WalletScreenState extends State<WalletScreen> {
       _error = null;
     });
     try {
-      final w = await Api.requestTopup(amount: amount, method: _method, reference: reference);
+      final result = await Api.requestTopup(amount: amount, method: _method, reference: reference, proof: _proof);
       if (!mounted) return;
       setState(() {
-        _wallet = w;
+        _wallet = result.wallet;
         _sending = false;
         _amount.clear();
         _reference.clear();
+        _proof = null;
+        _proofName = null;
       });
-      showSnack(context, 'Top-up submitted. Your balance updates once PRYDER verifies the transfer.');
+      showSnack(context, result.message);
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
@@ -145,6 +191,14 @@ class _WalletScreenState extends State<WalletScreen> {
                   helperText: 'From your JazzCash/Easypaisa receipt',
                   border: OutlineInputBorder(),
                 ),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _sending ? null : _pickProof,
+                icon: Icon(_proof == null ? Icons.upload_file : Icons.check_circle),
+                label: Text(_proof == null
+                    ? 'Attach receipt screenshot for instant verification (optional)'
+                    : 'Receipt attached: ${_proofName ?? 'file'} · tap to change'),
               ),
               const SizedBox(height: 12),
               FilledButton(

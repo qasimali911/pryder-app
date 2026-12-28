@@ -14,6 +14,7 @@ const { createSupportAI } = require('./support-ai');
 const { createAdminAI } = require('./admin-ai');
 const v = require('./validate');
 const wallet = require('./wallet');
+const paymentVerify = require('./payment-verify');
 
 const PKT_OFFSET_MS = 5 * 60 * 60 * 1000; // Pakistan Standard Time, UTC+5, no DST
 const MAX_BODY_BYTES = 9 * 1024 * 1024; // allow compressed-size-limited driver document uploads
@@ -784,6 +785,61 @@ async function expireStaleRequests() {
   // Never expose storage paths; clients only learn whether proof exists.
   const publicCommissionPayment = ({ proof, ...p }) => ({ ...p, hasProof: !!proof });
 
+  // ---------- semi-auto payment verification ----------
+  // OCR the uploaded receipt locally and auto-approve ONLY an exact
+  // amount+reference+receiver+recent-date match with a unique reference and
+  // a never-seen proof image. Everything else stays pending_review with
+  // reasons for the admin exception queue. Never auto-rejects.
+  async function storeProof(user, kind, id, proofDoc) {
+    const hash = paymentVerify.proofHash(proofDoc.bytes);
+    let proof;
+    if (coreRepository?.uploadDriverDocument) {
+      const file = `${kind}-proofs/${user.id}/${id}.${proofDoc.extension}`;
+      await coreRepository.uploadDriverDocument(file, proofDoc.bytes, proofDoc.mimeType);
+      proof = { file, storagePath: file, mimeType: proofDoc.mimeType, uploadedAt: nowIso(), hash };
+    } else {
+      fs.mkdirSync(privateDocsDir, { recursive: true });
+      const file = `${kind}-${user.id}-${id}.${proofDoc.extension}`;
+      fs.writeFileSync(path.join(privateDocsDir, file), proofDoc.bytes, { mode: 0o600 });
+      proof = { file, mimeType: proofDoc.mimeType, uploadedAt: nowIso(), hash };
+    }
+    return proof;
+  }
+
+  const proofHashSeen = (hash) => !!hash && db.users.some((u) =>
+    (u.topupRequests || []).some((t) => t.proof?.hash === hash && t.status !== 'rejected') ||
+    (u.commissionPayments || []).some((pay) => pay.proof?.hash === hash && pay.status !== 'rejected'));
+
+  async function verifyProof({ user, kind, amount, method, reference, proofDoc, proof }) {
+    const accounts = payToAccounts();
+    const { text, engine } = await paymentVerify.extractProofText(proofDoc.bytes, proofDoc.mimeType, { ocr: opts.paymentOcr });
+    const verdict = paymentVerify.evaluatePayment({
+      text, amount, reference,
+      receiver: method === 'jazzcash' ? accounts.jazzcash : accounts.easypaisa,
+      accountName: accounts.accountName,
+      maxAgeDays: cfg.PAYMENT_PROOF_MAX_AGE_DAYS,
+      duplicateProof: proofHashSeen(proof.hash),
+    });
+    const verification = {
+      engine,
+      outcome: verdict.autoApprove && cfg.PAYMENT_AUTO_APPROVE ? 'auto_approved' : 'needs_review',
+      reasons: cfg.PAYMENT_AUTO_APPROVE ? verdict.reasons : [...verdict.reasons, 'auto_approve_disabled'],
+      extracted: verdict.extracted,
+      checkedAt: nowIso(),
+    };
+    await persistAdminAudit({
+      id: crypto.randomUUID(), adminId: 'system', adminUsername: 'auto-verify',
+      action: verification.outcome === 'auto_approved' ? 'payment.auto_approved' : 'payment.needs_review',
+      targetType: kind, targetId: user.id,
+      summary: verification.outcome === 'auto_approved'
+        ? `Payment of PKR ${amount} auto-approved by exact receipt match (${kind}).`
+        : `Payment of PKR ${amount} queued for admin review: ${verification.reasons.join(', ')} (${kind}).`,
+      metadata: { amount, method, reasons: verification.reasons, engine, referenceSuffix: reference.slice(-4) },
+      reason: '', createdAt: nowIso(),
+    }).catch((e) => console.error('Auto-verify audit log failed:', e.message));
+    return verification;
+  }
+
   // Public account-deletion request page/API for Google Play compliance.
   route('POST', '/api/account-deletion-requests', async ({ body }) => {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : '';
@@ -1435,6 +1491,51 @@ async function expireStaleRequests() {
       .map((t) => ({ userId: u.id, name: u.name, phone: u.phone, role: u.role, balance: wallet.balanceOf(u), commissionOwed: u.role === 'driver' ? owedOf(u) : 0, ...wallet.publicTopup(t) })))
       .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
   }));
+
+  // Semi-auto verification board for the admin page: payments the system
+  // auto-approved on an exact receipt match, and the exception queue that
+  // still needs a human, each with its machine-readable reasons.
+  route('GET', '/api/admin/payment-verifications', { role: 'admin' }, () => {
+    const items = [];
+    for (const u of db.users) {
+      for (const t of u.topupRequests || []) {
+        if (!t.verification && t.status !== 'pending_review') continue;
+        items.push({ kind: 'wallet_topup', userId: u.id, name: u.name, phone: u.phone, role: u.role, ...wallet.publicTopup(t) });
+      }
+      for (const pay of u.commissionPayments || []) {
+        if (!pay.verification && pay.status !== 'pending_review') continue;
+        items.push({ kind: 'commission_payment', userId: u.id, name: u.name, phone: u.phone, role: u.role, ...publicCommissionPayment(pay) });
+      }
+    }
+    const byNewest = (a, b) => Date.parse(b.reviewedAt || b.createdAt) - Date.parse(a.reviewedAt || a.createdAt);
+    const autoApproved = items.filter((i) => i.reviewedBy === 'auto' && i.status === 'confirmed').sort(byNewest).slice(0, 50);
+    const exceptions = items.filter((i) => i.status === 'pending_review')
+      .map((i) => ({ ...i, reasons: i.verification?.reasons || ['no_proof_uploaded'] }))
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+    return {
+      autoApproveEnabled: cfg.PAYMENT_AUTO_APPROVE,
+      counts: { autoApproved: autoApproved.length, exceptions: exceptions.length },
+      autoApproved, exceptions,
+    };
+  });
+
+  // The admin opens a top-up receipt before verifying an exception.
+  route('GET', '/api/admin/users/:id/wallet-topups/:tid/proof', { role: 'admin' }, async ({ params }) => {
+    const target = findUser(params.id);
+    if (!target) throw new HttpError(404, 'User not found');
+    const topup = (target.topupRequests || []).find((t) => t.id === params.tid);
+    if (!topup) throw new HttpError(404, 'Top-up request not found');
+    const meta = topup.proof;
+    if (!meta) throw new HttpError(404, 'This top-up has no proof attached');
+    try {
+      const bytes = coreRepository?.downloadDriverDocument
+        ? await coreRepository.downloadDriverDocument(meta.storagePath || meta.file)
+        : fs.readFileSync(path.join(privateDocsDir, meta.file));
+      return { mimeType: meta.mimeType, uploadedAt: meta.uploadedAt, dataUrl: `data:${meta.mimeType};base64,${bytes.toString('base64')}` };
+    } catch {
+      throw new HttpError(404, 'The proof file could not be loaded');
+    }
+  });
 
   // Confirming a top-up credits the wallet exactly once: the status guard
   // makes a repeated review a 409, never a second credit. For drivers the
@@ -2618,16 +2719,47 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
       (u.commissionPayments || []).some((pay) => pay.reference.toLowerCase() === refKey && pay.status !== 'rejected')) ||
       db.rides.some((r) => r.paymentReference && r.paymentReference.toLowerCase() === refKey && r.paymentStatus !== 'rejected');
     if (duplicate) throw new HttpError(409, 'This transaction reference was already submitted.');
+    // Optional receipt screenshot: semi-auto verification can credit the
+    // wallet immediately on an exact OCR match; otherwise admin review.
     const topup = {
       id: crypto.randomUUID(), amount, method, reference,
       status: 'pending_review', createdAt: nowIso(), reviewedAt: null, note: '',
       idempotencyKey: idempotencyKey || null, appliedToCommission: 0,
+      proof: null, verification: null, reviewedBy: null,
     };
+    if (body.proof != null) {
+      const proofDoc = decodeProof(body.proof);
+      topup.proof = await storeProof(user, 'topup', topup.id, proofDoc);
+      topup.verification = await verifyProof({ user, kind: 'wallet_topup', amount, method, reference, proofDoc, proof: topup.proof });
+    }
+    let autoApproved = false;
+    if (topup.verification?.outcome === 'auto_approved') {
+      // Credit exactly once: status flips before credit and the ledger entry
+      // carries the same idempotency key an admin confirmation would use.
+      topup.status = 'confirmed';
+      topup.reviewedAt = nowIso();
+      topup.reviewedBy = 'auto';
+      const result = wallet.creditWallet(user, amount, {
+        type: 'topup', method, reference,
+        note: `Wallet top-up via ${method === 'jazzcash' ? 'JazzCash' : 'Easypaisa'} (auto-verified receipt)`,
+        idempotencyKey: `topup:${topup.id}`,
+      });
+      topup.appliedToCommission = result.appliedToCommission;
+      autoApproved = true;
+    }
     user.topupRequests.push(topup);
     if (user.topupRequests.length > 100) user.topupRequests.splice(0, user.topupRequests.length - 100);
     if (coreRepository) await coreRepository.saveUser(user);
     store.save();
-    return { ok: true, topup: wallet.publicTopup(topup), wallet: walletView(user), message: 'Top-up submitted. Your balance updates once PRYDER verifies the transfer.' };
+    if (autoApproved) {
+      ping(user.id, 'profile_changed');
+      notify(user.id, {
+        title: 'Wallet topped up',
+        body: `PKR ${amount} was added to your PRYDER wallet${topup.appliedToCommission ? ` (PKR ${topup.appliedToCommission} paid your commission debt)` : ''}. Balance: PKR ${wallet.balanceOf(user)}.`,
+        data: { type: 'wallet_topup', topupId: topup.id },
+      });
+    }
+    return { ok: true, autoApproved, topup: wallet.publicTopup(topup), wallet: walletView(user), message: autoApproved ? 'Receipt verified automatically. Your wallet has been topped up.' : 'Top-up submitted. Your balance updates once PRYDER verifies the transfer.' };
   });
 
   // ---------- driver commission (cash rides) ----------
@@ -2655,23 +2787,25 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     }
     const proofDoc = decodeProof(body.proof);
     const paymentId = crypto.randomUUID();
-    let proof;
-    if (coreRepository?.uploadDriverDocument) {
-      const file = `commission-proofs/${user.id}/${paymentId}.${proofDoc.extension}`;
-      await coreRepository.uploadDriverDocument(file, proofDoc.bytes, proofDoc.mimeType);
-      proof = { file, storagePath: file, mimeType: proofDoc.mimeType, uploadedAt: nowIso() };
-    } else {
-      fs.mkdirSync(privateDocsDir, { recursive: true });
-      const file = `commission-${user.id}-${paymentId}.${proofDoc.extension}`;
-      fs.writeFileSync(path.join(privateDocsDir, file), proofDoc.bytes, { mode: 0o600 });
-      proof = { file, mimeType: proofDoc.mimeType, uploadedAt: nowIso() };
+    const proof = await storeProof(user, 'commission', paymentId, proofDoc);
+    const verification = await verifyProof({ user, kind: 'commission_payment', amount, method, reference, proofDoc, proof });
+    const payment = { id: paymentId, amount, method, reference, status: 'pending_review', createdAt: nowIso(), proof, verification, reviewedBy: null };
+    let autoApproved = false;
+    if (verification.outcome === 'auto_approved') {
+      payment.status = 'confirmed';
+      payment.reviewedAt = nowIso();
+      payment.reviewedBy = 'auto';
+      payment.amount = Math.min(amount, owedOf(user));
+      user.commissionOwed = owedOf(user) - payment.amount;
+      autoApproved = true;
     }
     user.commissionPayments ||= [];
-    user.commissionPayments.push({ id: paymentId, amount, method, reference, status: 'pending_review', createdAt: nowIso(), proof });
+    user.commissionPayments.push(payment);
     if (user.commissionPayments.length > 100) user.commissionPayments.splice(0, user.commissionPayments.length - 100);
     if (coreRepository) await coreRepository.saveUser(user);
     store.save();
-    return { ok: true, commission: commissionSummary(user), message: 'Payment and proof submitted. Your balance drops once PRYDER verifies the transfer.' };
+    if (autoApproved) ping(user.id, 'profile_changed');
+    return { ok: true, autoApproved, payment: publicCommissionPayment(payment), commission: commissionSummary(user), message: autoApproved ? 'Receipt verified automatically. Your commission balance has been reduced.' : 'Payment and proof submitted. Your balance drops once PRYDER verifies the transfer.' };
   });
 
   route('GET', '/api/driver/earnings', { role: 'driver' }, ({ user }) => {

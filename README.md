@@ -547,3 +547,26 @@ idempotent, so a top-up can never credit twice.
   admin audit log). Rider balances cannot go below zero.
 - Top-up limits: `WALLET_TOPUP_MIN` / `WALLET_TOPUP_MAX` (default PKR
   50–50,000). Automatic JazzCash/Easypaisa gateway top-ups are a later phase.
+
+### Semi-auto payment verification
+
+Wallet top-ups and driver commission payments accept a receipt screenshot or
+PDF. The backend OCRs it locally — a `tesseract` binary on the server for
+images (free/offline, `TESSERACT_PATH` to override), embedded text for PDFs —
+and auto-approves **only** an exact match: success wording, claimed amount,
+claimed reference verbatim, receiver equal to `JAZZCASH_RECEIVER` /
+`EASYPAISA_RECEIVER` (masked `****1234` only with `PAYMENT_ACCOUNT_NAME`
+beside it), receipt date within `PAYMENT_PROOF_MAX_AGE_DAYS` (default 7),
+unique reference and a proof image never submitted before (SHA-256). Credits
+are idempotent and every decision lands in the admin audit log. Anything else
+stays `pending_review` with reasons in the admin Payments page exception
+queue (`GET /api/admin/payment-verifications`); it is never auto-rejected.
+`PAYMENT_AUTO_APPROVE=false` is a kill switch back to fully manual review.
+
+Without tesseract on the server, image OCR is unavailable and every payment
+simply queues for admin as before (PDF receipts still auto-verify). On
+Render's Node runtime tesseract is not preinstalled, so install it in the
+build command or run the backend from a Docker image with
+`tesseract-ocr` to enable screenshot auto-approval. OCR reads a screenshot;
+it cannot prove the screenshot is genuine — a merchant API webhook remains
+the fraud-proof phase.
