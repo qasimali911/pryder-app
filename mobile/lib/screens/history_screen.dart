@@ -79,13 +79,13 @@ class RideReceiptScreen extends StatelessWidget {
         Center(child: Text(pkr(amount), style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900))),
         Center(child: Chip(label: Text(_status))),
         const Divider(height: 28),
-        _line('Receipt ID', ride.id), _line('Date', ride.createdAt.toLocal().toString().split('.').first),
-        _line('Pickup', ride.pickup.name), _line('Destination', ride.dropoff.name),
-        _line('Vehicle', '${ride.serviceTier == 'vip' ? 'VIP ' : ride.serviceTier == 'ac' ? 'AC ' : ''}${vehicleById(ride.vehicleType).label}'), _line('Distance', '${ride.distanceKm.toStringAsFixed(1)} km'),
-        _line('Duration', '${ride.durationMin} min'), _line('Payment method', _paymentLabel),
-        _line('Payment status', ride.paymentStatus.replaceAll('_', ' ')),
-        if (ride.paymentReference != null && ride.paymentReference!.isNotEmpty) _line('Payment reference', ride.paymentReference!),
-        if (ride.cancellationReason != null && ride.cancellationReason!.isNotEmpty) _line('Cancellation reason', ride.cancellationReason!),
+        _line(context, 'Receipt ID', ride.id), _line(context, 'Date', ride.createdAt.toLocal().toString().split('.').first),
+        _line(context, 'Pickup', ride.pickup.name), _line(context, 'Destination', ride.dropoff.name),
+        _line(context, 'Vehicle', '${ride.serviceTier == 'vip' ? 'VIP ' : ride.serviceTier == 'ac' ? 'AC ' : ''}${vehicleById(ride.vehicleType).label}'), _line(context, 'Distance', '${ride.distanceKm.toStringAsFixed(1)} km'),
+        _line(context, 'Duration', '${ride.durationMin} min'), _line(context, 'Payment method', _paymentLabel),
+        _line(context, 'Payment status', ride.paymentStatus.replaceAll('_', ' ')),
+        if (ride.paymentReference != null && ride.paymentReference!.isNotEmpty) _line(context, 'Payment reference', ride.paymentReference!),
+        if (ride.cancellationReason != null && ride.cancellationReason!.isNotEmpty) _line(context, 'Cancellation reason', ride.cancellationReason!),
         Divider(height: 28), Center(child: Text('Thank you for choosing PRYDER.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
       ]))),
       const SizedBox(height: 12),
@@ -93,7 +93,7 @@ class RideReceiptScreen extends StatelessWidget {
     ]));
   }
 
-  Widget _line(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _line(BuildContext context, String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     SizedBox(width: 118, child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12))),
     Expanded(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),
   ]));
