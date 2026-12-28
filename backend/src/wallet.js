@@ -98,6 +98,8 @@ const publicTopup = (t) => ({
   id: t.id, amount: t.amount, method: t.method, reference: t.reference,
   status: t.status, createdAt: t.createdAt, reviewedAt: t.reviewedAt || null,
   note: t.note || '', appliedToCommission: t.appliedToCommission || 0,
+  hasProof: !!t.proof, reviewedBy: t.reviewedBy || null,
+  verification: t.verification || null,
 });
 
 module.exports = {

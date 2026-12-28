@@ -466,16 +466,22 @@ class Api {
     return WalletInfo.fromJson(r['wallet'] as Map<String, dynamic>);
   }
 
-  /// Manual top-up: user already sent JazzCash/Easypaisa to the PRYDER
-  /// account; an admin confirms the reference before balance is credited.
-  static Future<WalletInfo> requestTopup({required int amount, required String method, required String reference}) async {
+  /// Top-up: user already sent JazzCash/Easypaisa to the PRYDER account.
+  /// With a receipt screenshot the server semi-auto verifies it (exact OCR
+  /// match credits immediately); otherwise an admin confirms the reference.
+  static Future<({WalletInfo wallet, String message, bool autoApproved})> requestTopup({required int amount, required String method, required String reference, String? proof}) async {
     final key = 'topup-${DateTime.now().microsecondsSinceEpoch}';
     final r = await _request('POST', '/api/wallet/topup', body: {
       'amount': amount,
       'method': method,
       'reference': reference,
       'idempotencyKey': key,
+      if (proof != null) 'proof': proof,
     });
-    return WalletInfo.fromJson(r['wallet'] as Map<String, dynamic>);
+    return (
+      wallet: WalletInfo.fromJson(r['wallet'] as Map<String, dynamic>),
+      message: (r['message'] ?? 'Top-up submitted.') as String,
+      autoApproved: r['autoApproved'] == true,
+    );
   }
 }

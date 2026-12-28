@@ -24,6 +24,13 @@ const config = {
   WALLET_TOPUP_MIN: Number(process.env.WALLET_TOPUP_MIN) || 50,
   WALLET_TOPUP_MAX: Number(process.env.WALLET_TOPUP_MAX) || 50000,
 
+  // Semi-auto payment verification: OCR the uploaded JazzCash/Easypaisa
+  // screenshot locally (tesseract/PDF text) and auto-approve only an exact
+  // amount+reference+receiver+recent-date match. Set
+  // PAYMENT_AUTO_APPROVE=false as a kill switch back to fully manual review.
+  PAYMENT_AUTO_APPROVE: process.env.PAYMENT_AUTO_APPROVE !== 'false',
+  PAYMENT_PROOF_MAX_AGE_DAYS: Number(process.env.PAYMENT_PROOF_MAX_AGE_DAYS) || 7,
+
   TOKEN_TTL_MS: 30 * 24 * 60 * 60 * 1000,
   REQUEST_TTL_MS: 10 * 60 * 1000, // unaccepted requests expire after 10 minutes
   DRIVER_RADIUS_KM: 15, // drivers with a known location only see requests this close
