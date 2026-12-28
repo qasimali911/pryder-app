@@ -478,3 +478,94 @@ class Earnings {
     );
   }
 }
+
+/// Pryder wallet: balance, ledger history and manual top-up requests.
+class WalletTransaction {
+  final String type;
+  final int amount; // signed: credit positive, debit negative
+  final int balanceAfter;
+  final String? method;
+  final String? reference;
+  final String note;
+  final String createdAt;
+  const WalletTransaction(this.type, this.amount, this.balanceAfter, this.method, this.reference, this.note, this.createdAt);
+
+  factory WalletTransaction.fromJson(Map<String, dynamic> j) => WalletTransaction(
+        (j['type'] ?? '') as String,
+        ((j['amount'] ?? 0) as num).toInt(),
+        ((j['balanceAfter'] ?? 0) as num).toInt(),
+        j['method'] as String?,
+        j['reference'] as String?,
+        (j['note'] ?? '') as String,
+        (j['createdAt'] ?? '') as String,
+      );
+
+  String get label => switch (type) {
+        'topup' => 'Wallet top-up',
+        'ride_hold' => 'Ride fare held',
+        'ride_payment' => 'Ride fare',
+        'ride_refund' => 'Ride refund',
+        'commission_deduction' => 'Commission deducted',
+        'commission_debt_payment' => 'Commission debt paid',
+        'admin_adjustment' => 'PRYDER adjustment',
+        _ => type.replaceAll('_', ' '),
+      };
+}
+
+class TopupRequest {
+  final String id;
+  final int amount;
+  final String method;
+  final String reference;
+  final String status; // pending_review | confirmed | rejected
+  final String createdAt;
+  final int appliedToCommission;
+  const TopupRequest(this.id, this.amount, this.method, this.reference, this.status, this.createdAt, this.appliedToCommission);
+
+  factory TopupRequest.fromJson(Map<String, dynamic> j) => TopupRequest(
+        (j['id'] ?? '') as String,
+        ((j['amount'] ?? 0) as num).toInt(),
+        (j['method'] ?? '') as String,
+        (j['reference'] ?? '') as String,
+        (j['status'] ?? '') as String,
+        (j['createdAt'] ?? '') as String,
+        ((j['appliedToCommission'] ?? 0) as num).toInt(),
+      );
+}
+
+class WalletInfo {
+  final int balance;
+  final bool lowBalance;
+  final int pendingTopups;
+  final String jazzcash;
+  final String easypaisa;
+  final String accountName;
+  final int topupMin;
+  final int topupMax;
+  final Commission? commission;
+  final List<WalletTransaction> transactions;
+  final List<TopupRequest> topups;
+  const WalletInfo({
+    this.balance = 0, this.lowBalance = false, this.pendingTopups = 0,
+    this.jazzcash = '', this.easypaisa = '', this.accountName = '',
+    this.topupMin = 50, this.topupMax = 50000, this.commission,
+    this.transactions = const [], this.topups = const [],
+  });
+
+  factory WalletInfo.fromJson(Map<String, dynamic> j) {
+    final to = (j['payTo'] ?? const {}) as Map<String, dynamic>;
+    return WalletInfo(
+      balance: ((j['balance'] ?? 0) as num).toInt(),
+      lowBalance: (j['lowBalance'] ?? false) as bool,
+      pendingTopups: ((j['pendingTopups'] ?? 0) as num).toInt(),
+      jazzcash: (to['jazzcash'] ?? '') as String,
+      easypaisa: (to['easypaisa'] ?? '') as String,
+      accountName: (to['accountName'] ?? '') as String,
+      topupMin: ((j['topupMin'] ?? 50) as num).toInt(),
+      topupMax: ((j['topupMax'] ?? 50000) as num).toInt(),
+      commission: j['commission'] == null ? null : Commission.fromJson(j['commission'] as Map<String, dynamic>),
+      transactions: ((j['transactions'] ?? const []) as List).map((x) => WalletTransaction.fromJson(x as Map<String, dynamic>)).toList(),
+      topups: ((j['topups'] ?? const []) as List).map((x) => TopupRequest.fromJson(x as Map<String, dynamic>)).toList(),
+    );
+  }
+}

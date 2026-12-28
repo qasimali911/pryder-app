@@ -177,4 +177,28 @@ void main() {
   test('push stays off until the Firebase values are provided', () {
     expect(PushService.firebaseConfigured, false);
   });
+
+  test('WalletInfo parses balance, ledger and top-ups', () {
+    final w = WalletInfo.fromJson({
+      'balance': 750,
+      'lowBalance': false,
+      'pendingTopups': 500,
+      'payTo': {'jazzcash': '0300', 'easypaisa': '0345', 'accountName': 'PRYDER'},
+      'topupMin': 50,
+      'topupMax': 50000,
+      'commission': {'owed': 120, 'limit': 1000, 'pendingReview': 0, 'rate': 0.05, 'blocked': false},
+      'transactions': [
+        {'id': 't2', 'type': 'ride_hold', 'amount': -250, 'balanceAfter': 750, 'note': 'held', 'createdAt': '2026-12-28T00:00:00Z'},
+        {'id': 't1', 'type': 'topup', 'amount': 1000, 'balanceAfter': 1000, 'method': 'jazzcash', 'reference': 'REF123', 'note': '', 'createdAt': '2026-12-27T00:00:00Z'},
+      ],
+      'topups': [
+        {'id': 'u1', 'amount': 500, 'method': 'easypaisa', 'reference': 'REF999', 'status': 'pending_review', 'createdAt': '2026-12-28T00:00:00Z', 'appliedToCommission': 0},
+      ],
+    });
+    expect(w.balance, 750);
+    expect(w.transactions.first.label, 'Ride fare held');
+    expect(w.transactions.last.label, 'Wallet top-up');
+    expect(w.topups.single.status, 'pending_review');
+    expect(w.commission?.owed, 120);
+  });
 }

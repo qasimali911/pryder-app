@@ -9,6 +9,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'switch_mode.dart';
+import 'wallet_screen.dart';
 import '../keep_alive.dart' as app_keep_alive;
 
 class ProfileScreen extends StatefulWidget {
@@ -269,6 +270,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _info('Rating', user.ratingCount == 0 ? 'No ratings yet' : '${user.rating.toStringAsFixed(1)} (${user.ratingCount} rides)'),
         ],
         const SizedBox(height: 20),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.account_balance_wallet_outlined),
+          title: const Text('PRYDER wallet'),
+          subtitle: const Text('Balance, top up with JazzCash/Easypaisa, transaction history'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
+        ),
+        const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => switchAccountMode(context, toDriver: !user.isDriver),
           icon: Icon(user.isDriver ? Icons.hail_rounded : Icons.local_taxi_rounded),

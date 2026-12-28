@@ -8,6 +8,7 @@ import '../api.dart';
 import '../models.dart';
 import '../state.dart';
 import '../widgets.dart';
+import 'wallet_screen.dart';
 
 /// Shows what the driver owes PRYDER for cash rides and lets them report a payment.
 class CommissionScreen extends StatefulWidget {
@@ -143,6 +144,12 @@ class _CommissionScreenState extends State<CommissionScreen> {
                 onRefresh: _load,
                 child: ListView(padding: const EdgeInsets.all(18), children: [
                   _summary(d.commission),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
+                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                    label: const Text('Top up PRYDER wallet to pay commission'),
+                  ),
                   const SizedBox(height: 16),
                   if (d.commission.owed > 0) ..._payForm(d),
                   if (d.payments.isNotEmpty) ...[
