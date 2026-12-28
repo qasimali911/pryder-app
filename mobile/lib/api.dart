@@ -407,8 +407,14 @@ class Api {
   static Future<void> updateLocation(LatLng p) =>
       _request('POST', '/api/driver/location', body: {'lat': p.latitude, 'lng': p.longitude});
 
+  /// Latest low-supply zone hint from the server (null when none). Shown on
+  /// the driver home screen; moving is optional and never changes fares.
+  static String? supplyHint;
+
   static Future<List<RideRequest>> requests() async {
     final r = await _request('GET', '/api/driver/requests');
+    final hint = r['supplyHint'];
+    supplyHint = hint is Map && hint['message'] is String ? hint['message'] as String : null;
     return (r['requests'] as List).map((x) => RideRequest.fromJson(x as Map<String, dynamic>)).toList();
   }
 

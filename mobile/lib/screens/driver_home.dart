@@ -38,6 +38,7 @@ class DriverHome extends StatefulWidget {
 class _DriverHomeState extends State<DriverHome> {
   Ride? _ride;
   List<RideRequest> _requests = const [];
+  String? _supplyHint;
   Earnings? _earnings;
 
   // Location: GPS when available, otherwise an area the driver picks by hand.
@@ -170,6 +171,7 @@ class _DriverHomeState extends State<DriverHome> {
         _ride = ride;
         _requests = requests;
         _earnings = earnings;
+        _supplyHint = ride == null && _online ? Api.supplyHint : null;
       });
       if (newRequests.isNotEmpty) {
         _alertNewRequest(newRequests.first, newRequests.length);
@@ -789,9 +791,27 @@ class _DriverHomeState extends State<DriverHome> {
         ]))),
       ];
 
+  List<Widget> _supplyHintBanner() => _supplyHint == null
+      ? const []
+      : [
+          const SizedBox(height: 12),
+          Card(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(children: [
+                Icon(Icons.trending_up_rounded, color: Theme.of(context).colorScheme.onSecondaryContainer),
+                const SizedBox(width: 10),
+                Expanded(child: Text(_supplyHint!, style: TextStyle(color: Theme.of(context).colorScheme.onSecondaryContainer, fontWeight: FontWeight.w600))),
+              ]),
+            ),
+          ),
+        ];
+
   List<Widget> _requestList() {
     if (_requests.isEmpty) {
       return [
+        ..._supplyHintBanner(),
         const SizedBox(height: 16),
         const Center(child: CircularProgressIndicator()),
         const SizedBox(height: 16),
@@ -799,6 +819,7 @@ class _DriverHomeState extends State<DriverHome> {
       ];
     }
     return [
+      ..._supplyHintBanner(),
       _dashboardSection('AVAILABLE NOW', '${_requests.length} ride request${_requests.length == 1 ? '' : 's'} nearby'),
       const SizedBox(height: 8),
       for (final r in _requests) _requestCard(r),

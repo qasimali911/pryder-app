@@ -31,6 +31,19 @@ const config = {
   PAYMENT_AUTO_APPROVE: process.env.PAYMENT_AUTO_APPROVE !== 'false',
   PAYMENT_PROOF_MAX_AGE_DAYS: Number(process.env.PAYMENT_PROOF_MAX_AGE_DAYS) || 7,
 
+  // Anti-cancel: a driver cancelling later than the grace window after
+  // accepting earns a strike (no money charged). Repeated strikes inside the
+  // window put the driver offline for a cooldown. Cancelling after waiting
+  // at pickup at least the exempt wait (rider no-show) never earns a strike.
+  DRIVER_CANCEL_GRACE_MINUTES: Number(process.env.DRIVER_CANCEL_GRACE_MINUTES) || 2,
+  DRIVER_CANCEL_STRIKE_LIMIT: Number(process.env.DRIVER_CANCEL_STRIKE_LIMIT) || 3,
+  DRIVER_CANCEL_STRIKE_WINDOW_HOURS: Number(process.env.DRIVER_CANCEL_STRIKE_WINDOW_HOURS) || 24,
+  DRIVER_CANCEL_COOLDOWN_MINUTES: Number(process.env.DRIVER_CANCEL_COOLDOWN_MINUTES) || 60,
+  DRIVER_ARRIVED_WAIT_EXEMPT_MINUTES: Number(process.env.DRIVER_ARRIVED_WAIT_EXEMPT_MINUTES) || 5,
+  // Driver supply by zone: a zone is flagged low-supply when its available
+  // (online, not on a ride) drivers are below this count. Hint only, no surge.
+  ZONE_LOW_SUPPLY_THRESHOLD: Number(process.env.ZONE_LOW_SUPPLY_THRESHOLD) || 2,
+
   TOKEN_TTL_MS: 30 * 24 * 60 * 60 * 1000,
   REQUEST_TTL_MS: 10 * 60 * 1000, // unaccepted requests expire after 10 minutes
   DRIVER_RADIUS_KM: 15, // drivers with a known location only see requests this close
