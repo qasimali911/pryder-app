@@ -87,7 +87,7 @@ class _WalletScreenState extends State<WalletScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = AppState.instance.user;
+    final user = appState.user;
     final isDriver = user?.isDriver ?? false;
     final w = _wallet;
     return Scaffold(
