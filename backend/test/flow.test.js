@@ -203,7 +203,9 @@ test('full ride lifecycle with vehicle matching, PIN, rating and earnings', asyn
         const body = JSON.parse(init.body);
         assert.equal(body.privacy, 'private');
         assert.equal(body.properties.max_participants, 2);
-        assert.equal(body.properties.enable_video, false);
+        assert.equal(body.properties.start_video_off, true);
+        assert.ok(!('enable_video' in body.properties), 'Daily has no enable_video room property');
+        assert.ok(!('enable_recording' in body.properties), 'enable_recording is a mode string, not boolean');
         return { ok: true, json: async () => ({ name: body.name, url: `https://pryder.daily.co/${body.name}` }) };
       }
       if (String(url).endsWith('/meeting-tokens')) {
@@ -212,6 +214,7 @@ test('full ride lifecycle with vehicle matching, PIN, rating and earnings', asyn
         assert.equal(body.properties.start_video_off, true);
         return { ok: true, json: async () => ({ token: `meeting-token-${body.properties.user_id}` }) };
       }
+      if (init.method === 'GET') return { ok: true, json: async () => ({ name: String(url).split('/').pop(), url: 'https://pryder.daily.co/x' }) };
       if (init.method === 'DELETE') return { ok: true, json: async () => ({}) };
       throw new Error(`Unexpected Daily API request: ${url}`);
     };

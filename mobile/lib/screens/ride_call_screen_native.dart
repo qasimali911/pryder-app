@@ -19,6 +19,7 @@ class RideCallScreen extends StatefulWidget {
 class _RideCallScreenState extends State<RideCallScreen> {
   CallClient? _client;
   bool _connecting = true;
+  bool _otherJoined = false;
   bool _muted = false;
   bool _ending = false;
   String? _error;
@@ -37,9 +38,22 @@ class _RideCallScreenState extends State<RideCallScreen> {
       if (url == null || token == null) throw Exception('PRYDER could not prepare the secure call.');
       final client = await CallClient.create();
       _client = client;
+      // Listen BEFORE join: previously events were ignored, so the screen
+      // said "connected" even when alone in the room or after a Daily
+      // error. Now it shows waiting until the other participant joins and
+      // surfaces the SDK error text for a screenshot.
+      _events = client.events.listen((event) {
+        event.whenOrNull(
+          participantJoined: (_) { if (mounted) setState(() => _otherJoined = true); },
+          participantLeft: (_) { if (mounted) setState(() => _otherJoined = false); },
+          error: (message) {
+            if (mounted) setState(() { _error = 'Call error: $message'; _connecting = false; });
+          },
+        );
+      });
       await client.setInputsEnabled(camera: false, microphone: true);
       await client.join(url: Uri.parse(url), token: token);
-      _events = client.events.listen((event) {});
+      await client.setIsPublishing(camera: false, microphone: true);
       if (mounted) setState(() => _connecting = false);
     } catch (e) {
       if (mounted) setState(() { _error = e.toString().replaceFirst('Exception: ', ''); _connecting = false; });
@@ -89,7 +103,7 @@ class _RideCallScreenState extends State<RideCallScreen> {
         const SizedBox(height: 8),
         if (_connecting) const Text('Connecting securely…')
         else if (_error != null) Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error))
-        else const Text('Internet voice call connected'),
+        else Text(_otherJoined ? 'Internet voice call connected' : 'Waiting for the other person to answer…'),
         const SizedBox(height: 34),
         if (_error == null && !_connecting) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           FilledButton.tonalIcon(onPressed: _toggleMute, icon: Icon(_muted ? Icons.mic_off : Icons.mic), label: Text(_muted ? 'Unmute' : 'Mute')),

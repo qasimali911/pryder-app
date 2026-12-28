@@ -126,6 +126,7 @@ async function persistRide(ride) {
   const geo = opts.geo || createGeo();
   const geoHits = new Map(); // userId -> recent map-request timestamps
   const voiceCallAttempts = new Map(); // per-user masked-call rate limit
+  const voiceCallLocks = new Map(); // per-ride: both participants tapping at once share one room
 
   const emailTokenHash = (token) => crypto.createHash('sha256').update(token).digest('hex');
   async function sendTransactionalEmail(to, subject, html) {
@@ -970,7 +971,7 @@ async function expireStaleRequests() {
   // ---------- public routes ----------
 
   // push=false means FCM_SERVICE_ACCOUNT_JSON is missing or unreadable on this server (no secrets are exposed).
-  route('GET', '/api/health', () => ({ ok: true, time: nowIso(), push: !!push.enabled, voiceCalling: !!process.env.DAILY_API_KEY }));
+  route('GET', '/api/health', () => ({ ok: true, time: nowIso(), push: !!push.enabled, voiceCalling: !!(process.env.DAILY_API_KEY || '').trim() }));
 
   route('GET', '/api/meta', () => ({
     currency: 'PKR',
@@ -2352,7 +2353,10 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
   // Daily internet voice calling. The Daily API key stays on the backend;
   // mobile clients receive only short-lived, participant-scoped meeting tokens.
   async function dailyRequest(pathname, payload, method = 'POST') {
-    const apiKey = process.env.DAILY_API_KEY;
+    // Trim: a key pasted into Render with a trailing space/newline would
+    // otherwise be sent verbatim and rejected by Daily as unauthorised,
+    // while /api/health still reported voiceCalling:true.
+    const apiKey = (process.env.DAILY_API_KEY || '').trim();
     if (!apiKey) throw new HttpError(503, 'In-app calling is not set up yet. Please use ride chat for now.');
     let response;
     try {
@@ -2363,12 +2367,21 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
         signal: AbortSignal.timeout(15000),
       });
     } catch (_) {
-      throw new HttpError(502, 'PRYDER could not connect to the voice service. Please try again.');
+      throw new HttpError(502, 'PRYDER could not connect to the voice service. Please try again. (voice error DAILY_NETWORK)');
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error('Daily voice API failed:', response.status, data.error || data.info || 'unknown error');
-      throw new HttpError(502, 'The in-app call could not be prepared. Please try again or use ride chat.');
+      // Safe diagnostics only: Daily status + its error/info text (never the
+      // key). The short code in the message lets a phone screenshot identify
+      // the failing step: 401/403 = key rejected, 400 = bad room/token
+      // payload, 404 = room gone, 429 = Daily rate limit.
+      const stage = pathname.startsWith('/rooms') ? 'ROOMS' : pathname.startsWith('/meeting-tokens') ? 'TOKEN' : 'API';
+      console.error('Daily voice API failed:', method, pathname, response.status,
+        String(data.error || 'unknown error').slice(0, 200),
+        String(data.info || '').slice(0, 300));
+      const err = new HttpError(502, `The in-app call could not be prepared. Please try again or use ride chat. (voice error DAILY_${response.status}_${stage})`);
+      err.dailyStatus = response.status;
+      throw err;
     }
     return data;
   }
@@ -2400,8 +2413,23 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
     const recent = (voiceCallAttempts.get(user.id) || []).filter(t => now - t < 5 * 60 * 1000);
     if (recent.length >= 5) throw new HttpError(429, 'Please wait before starting or joining another call.');
 
+    // Serialize per ride: if rider and driver tap Private call at the same
+    // moment, both used to create separate Daily rooms and each joined
+    // alone (call "connected", nobody there). The second tap now waits and
+    // joins the first tap's room.
+    const runCall = async () => {
     const existing = ride.voiceCall;
-    const callExpired = !existing || existing.status === 'ended' || Date.parse(existing.expiresAt || '') <= now;
+    let callExpired = !existing || existing.status === 'ended' || Date.parse(existing.expiresAt || '') <= now;
+    if (!callExpired) {
+      // The stored room may be gone on Daily's side (deleted/expired) while
+      // our record still looks live; a token for a missing room joins
+      // nothing. Verify, and recreate only on a definite 404.
+      try {
+        await dailyRequest(`/rooms/${encodeURIComponent(existing.roomName)}`, null, 'GET');
+      } catch (e) {
+        if (e.dailyStatus === 404) callExpired = true; else throw e;
+      }
+    }
     if (callExpired) {
       const roomName = `pryder-${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`;
       const expiresAt = new Date(now + 60 * 60 * 1000).toISOString();
@@ -2412,10 +2440,17 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
           exp: Math.floor((now + 60 * 60 * 1000) / 1000),
           eject_at_room_exp: true,
           max_participants: 2,
-          enable_video: false,
+          // NOTE: Daily has no `enable_video` room property and
+          // `enable_recording` takes a mode string/array, not a boolean;
+          // sending those made room creation rejectable (400) even with a
+          // valid API key. Audio-only is start_video_off + the app joining
+          // with camera disabled; recording is off unless a mode is set.
+          start_video_off: true,
+          start_audio_off: false,
+          enable_knocking: false,
+          enable_prejoin_ui: false,
           enable_screenshare: false,
           enable_chat: false,
-          enable_recording: false,
         },
       });
       if (!room.url) throw new HttpError(502, 'The voice service did not return a call room.');
@@ -2442,6 +2477,11 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
     recent.push(now);
     voiceCallAttempts.set(user.id, recent);
     return { ...(await dailyMeetingToken(ride, user)), status: ride.voiceCall.status, startedByMe: ride.voiceCall.startedBy === user.id };
+    };
+    const task = (voiceCallLocks.get(ride.id) || Promise.resolve()).catch(() => {}).then(runCall);
+    voiceCallLocks.set(ride.id, task);
+    try { return await task; }
+    finally { if (voiceCallLocks.get(ride.id) === task) voiceCallLocks.delete(ride.id); }
   });
 
   route('POST', '/api/rides/:id/call/end', { auth: true }, async ({ user, params }) => {
