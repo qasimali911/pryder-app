@@ -570,3 +570,38 @@ build command or run the backend from a Docker image with
 `tesseract-ocr` to enable screenshot auto-approval. OCR reads a screenshot;
 it cannot prove the screenshot is genuine — a merchant API webhook remains
 the fraud-proof phase.
+
+## Anti-cancel + driver supply by zone
+
+Pricing, fares, surge and the 5% commission are unchanged by this feature.
+
+**Anti-cancel.** When a driver cancels an accepted ride, the ride is
+re-queued for other drivers with a fresh request clock and the rider is told
+a new driver is being found; a wallet fare hold stays exactly as it was
+(refunded only on rider cancel or request expiry, as before). Cancelling
+later than `DRIVER_CANCEL_GRACE_MINUTES` (default 2) after accepting earns a
+strike — no money is ever charged. Cancelling inside the grace window, or
+after waiting at pickup at least `DRIVER_ARRIVED_WAIT_EXEMPT_MINUTES`
+(default 5, rider no-show), is exempt. Each strike in the last
+`DRIVER_CANCEL_STRIKE_WINDOW_HOURS` (default 24) delays new requests
+reaching that driver by 30s (max 90s) and adds a matching-distance penalty,
+so reliable drivers get first pick. At `DRIVER_CANCEL_STRIKE_LIMIT`
+(default 3) strikes the driver is put offline for
+`DRIVER_CANCEL_COOLDOWN_MINUTES` (default 60) and cannot go online, see
+requests or accept rides until it ends. Strikes and cooldowns are visible to
+admin (Supply zones page, `GET /api/admin/supply-zones`, audit log actions
+`driver.cancel_strike` / `driver.cancel_cooldown`) and to the driver
+(`cancellation` in their profile and in the cancel response).
+
+**Driver supply by zone.** Eight approximate operational zones (Peshawar
+Saddar/Cantt, Hayatabad, University Town, Ring Road/East; Kohat KDA, City/
+Cantt, Lachi, Gumbat) are defined in `backend/src/supply.js` from built-in
+places coordinates — centre + radius, not official boundaries. Online
+drivers are classified by last location; the admin Supply zones board shows
+per-zone online/available/busy counts, open requests and a low-supply flag
+(available below `ZONE_LOW_SUPPLY_THRESHOLD`, default 2). Matching still
+ranks by distance first, with a small same-zone bonus. Idle drivers receive
+a `supplyHint` in `GET /api/driver/requests` (shown on the driver home
+screen) naming the nearest low-supply, high-demand zone — a hint only, with
+no surge pricing. The board is aggregate-only: exact driver locations are
+never exposed to riders beyond the existing ride flow.

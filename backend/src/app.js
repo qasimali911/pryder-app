@@ -15,6 +15,7 @@ const { createAdminAI } = require('./admin-ai');
 const v = require('./validate');
 const wallet = require('./wallet');
 const paymentVerify = require('./payment-verify');
+const supply = require('./supply');
 
 const PKT_OFFSET_MS = 5 * 60 * 60 * 1000; // Pakistan Standard Time, UTC+5, no DST
 const MAX_BODY_BYTES = 9 * 1024 * 1024; // allow compressed-size-limited driver document uploads
@@ -311,10 +312,13 @@ async function persistRide(ride) {
           (ride.preferredDriverGender !== 'female' || u.gender === 'female') &&
           driverEligibleForTier(u, ride) &&
           !ride.excludedDrivers.includes(u.id) &&
+          !supply.inCooldown(u, Date.now()) &&
           !driverActiveRide(u.id) &&
           (!u.location || haversineKm(u.location, ride.pickup) <= cfg.DRIVER_RADIUS_KM)
       )
-      .sort((a, b) => (a.location ? haversineKm(a.location, ride.pickup) : 1e9) - (b.location ? haversineKm(b.location, ride.pickup) : 1e9));
+      // Distance stays primary; same-zone drivers get a small 1 km bonus and
+      // recent late-cancel strikes add a matching penalty (anti-cancel).
+      .sort((a, b) => matchScore(a, ride) - matchScore(b, ride));
   }
 
   /** A ride is waiting for a driver: tell every matching driver right away. */
@@ -408,7 +412,7 @@ async function persistRide(ride) {
       ping(ride.riderId, 'ride_update', ride.id);
       notify(ride.riderId, {
         title: 'Your driver cancelled',
-        body: 'We are finding you another driver.',
+        body: 'Sorry — we are finding you a new driver now. Your fare and wallet hold stay the same.',
         data: { type: 'ride_update', rideId: ride.id },
       });
       announceRequest(ride);
@@ -484,6 +488,87 @@ async function persistRide(ride) {
     walletMinBalance: cfg.DRIVER_WALLET_MIN_BALANCE,
     lowBalance: wallet.balanceOf(u) < cfg.WALLET_LOW_BALANCE,
   });
+  // ---- anti-cancel + driver supply by zone (pricing unchanged) ----
+  const strikeWindowMs = () => cfg.DRIVER_CANCEL_STRIKE_WINDOW_HOURS * 60 * 60 * 1000;
+  const strikeCountOf = (u, nowMs = Date.now()) => supply.recentStrikes(u, nowMs, strikeWindowMs()).length;
+  const cancelSummary = (u) => ({
+    strikes: strikeCountOf(u),
+    strikeLimit: cfg.DRIVER_CANCEL_STRIKE_LIMIT,
+    strikeWindowHours: cfg.DRIVER_CANCEL_STRIKE_WINDOW_HOURS,
+    graceMinutes: cfg.DRIVER_CANCEL_GRACE_MINUTES,
+    cooldownUntil: supply.inCooldown(u, Date.now()) ? u.cancelCooldownUntil : null,
+    priorityDelaySeconds: supply.priorityDelaySeconds(strikeCountOf(u)),
+  });
+  function matchScore(driver, ride) {
+    if (!driver.location) return 1e9;
+    const pickupZone = supply.zoneFor(ride.pickup);
+    const driverZone = supply.zoneFor(driver.location);
+    const sameZoneBonus = pickupZone && driverZone && pickupZone.id === driverZone.id ? 1 : 0;
+    return supply.effectiveDistanceKm(haversineKm(driver.location, ride.pickup), strikeCountOf(driver)) - sameZoneBonus;
+  }
+  // Aggregate-only zone board for admin + driver hints. Exact driver
+  // locations are never included; riders never see this.
+  function supplyBoard() {
+    const nowMs = Date.now();
+    const zones = supply.ZONES.map((zone) => ({ ...zone, online: 0, available: 0, busy: 0, openRequests: 0 }));
+    const byId = new Map(zones.map((z) => [z.id, z]));
+    let outsideOnline = 0;
+    for (const u of db.users) {
+      if (u.role !== 'driver' || !u.online) continue;
+      const zone = supply.zoneFor(u.location);
+      if (!zone) { outsideOnline += 1; continue; }
+      const row = byId.get(zone.id);
+      row.online += 1;
+      if (driverActiveRide(u.id)) row.busy += 1; else row.available += 1;
+    }
+    for (const r of db.rides) {
+      if (r.status !== 'requested') continue;
+      const zone = supply.zoneFor(r.pickup);
+      if (zone) byId.get(zone.id).openRequests += 1;
+    }
+    for (const row of zones) {
+      row.lowSupply = row.available < cfg.ZONE_LOW_SUPPLY_THRESHOLD;
+      row.highDemand = row.openRequests > row.available;
+      delete row.lat; delete row.lng; delete row.radiusKm;
+    }
+    const recentCancellations = db.users
+      .filter((u) => u.role === 'driver')
+      .flatMap((u) => (u.cancelStrikes || []).map((st) => ({
+        driverId: u.id, driverName: u.name, rideId: st.rideId, at: st.at, reason: st.reason,
+        strikesInWindow: strikeCountOf(u, nowMs),
+        cooldownUntil: supply.inCooldown(u, nowMs) ? u.cancelCooldownUntil : null,
+      })))
+      .filter((c) => nowMs - Date.parse(c.at) < strikeWindowMs())
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+      .slice(0, 50);
+    return {
+      generatedAt: nowIso(),
+      lowSupplyThreshold: cfg.ZONE_LOW_SUPPLY_THRESHOLD,
+      zones, outsideOnline, recentCancellations,
+      cooldownDrivers: db.users.filter((u) => u.role === 'driver' && supply.inCooldown(u, nowMs))
+        .map((u) => ({ driverId: u.id, driverName: u.name, cooldownUntil: u.cancelCooldownUntil, strikes: strikeCountOf(u, nowMs) })),
+    };
+  }
+  // Hint for an idle online driver: nearest zone that is low on drivers and
+  // has more open requests than available drivers. No surge, no fare change.
+  function supplyHintFor(driver) {
+    if (!driver.location || driverActiveRide(driver.id)) return null;
+    const board = supplyBoard();
+    const myZone = supply.zoneFor(driver.location);
+    const candidates = board.zones
+      .filter((z) => z.lowSupply && z.highDemand && z.id !== myZone?.id)
+      .map((z) => ({ zone: z, distanceKm: haversineKm(driver.location, supply.ZONES.find((x) => x.id === z.id)) }))
+      .filter((c) => c.distanceKm <= 25)
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+    if (!candidates.length) return null;
+    const { zone, distanceKm } = candidates[0];
+    return {
+      zoneId: zone.id, zoneName: zone.name, city: zone.city,
+      distanceKm: Math.round(distanceKm * 10) / 10,
+      availableDrivers: zone.available, openRequests: zone.openRequests,
+      message: `Drivers needed in ${zone.name} — ${zone.openRequests} open request(s), ${zone.available} available driver(s). Moving closer may get you a ride sooner.`,
+    };
+  }
   const payToAccounts = () => ({
     jazzcash: process.env.JAZZCASH_RECEIVER || '',
     easypaisa: process.env.EASYPAISA_RECEIVER || '',
@@ -540,6 +625,8 @@ async function persistRide(ride) {
         verificationStatus: u.verificationStatus || 'pending',
         documentsSubmitted: hasAllDriverDocuments(u),
         commission: commissionSummary(u),
+        cancellation: cancelSummary(u),
+        zone: supply.zoneFor(u.location) ? { id: supply.zoneFor(u.location).id, name: supply.zoneFor(u.location).name, city: supply.zoneFor(u.location).city } : null,
       });
     }
     return out;
@@ -677,7 +764,7 @@ async function expireStaleRequests() {
 
   const walletSnapshots = [];
   for (const r of db.rides) {
-    if (r.status === 'requested' && Date.parse(r.createdAt) < cutoff) {
+    if (r.status === 'requested' && Date.parse(r.requestedAt || r.createdAt) < cutoff) {
       r.status = 'cancelled';
       r.cancelledBy = 'system';
       r.cancelledAt = nowIso();
@@ -1211,6 +1298,8 @@ async function expireStaleRequests() {
     };
   });
 
+  route('GET', '/api/admin/supply-zones', { role: 'admin' }, () => supplyBoard());
+
   route('GET', '/api/admin/monitoring', { role: 'admin' }, () => {
     const now = Date.now();
     const staleAfterMs = cfg.LOCATION_FRESH_MS;
@@ -1245,6 +1334,8 @@ async function expireStaleRequests() {
         locationAgeSeconds: ageMs === null ? null : Math.floor(ageMs / 1000),
         gpsState, rating: u.rating ?? null, ratingCount: u.ratingCount || 0,
         activeRide: activeRide ? { id: activeRide.id, status: activeRide.status } : null,
+        zone: supply.zoneFor(u.location)?.name || null,
+        cancellation: cancelSummary(u),
       };
     });
     const openSos = db.sosAlerts.filter((a) => a.status === 'open')
@@ -1347,6 +1438,8 @@ async function expireStaleRequests() {
     phoneVerified: !!u.phoneVerified, cnicNumber: u.cnicNumber || null, documentsSubmitted: hasAllDriverDocuments(u),
     verificationStatus: u.role === 'driver' ? (u.verificationStatus || 'pending') : null,
     commission: u.role === 'driver' ? { ...commissionSummary(u), pending: pendingCommissionPayments(u).map(publicCommissionPayment) } : null,
+    cancellation: u.role === 'driver' ? cancelSummary(u) : null,
+    zone: u.role === 'driver' ? (supply.zoneFor(u.location)?.name || null) : null,
   })) }));
 
   route('GET', '/api/admin/rides', { role: 'admin' }, () => ({ rides: [...db.rides].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map((r) => {
@@ -2020,7 +2113,9 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
       pin: String(crypto.randomInt(1000, 10000)),
       excludedDrivers: [],
       rating: null,
+      driverCancellations: [],
       createdAt: nowIso(),
+      requestedAt: nowIso(),
       acceptedAt: null,
       arrivedAt: null,
       startedAt: null,
@@ -2403,6 +2498,10 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
     const riderWallet = user.role === 'rider'
       ? { balance: wallet.balanceOf(user), ledger: (user.walletTransactions || []).length }
       : null;
+    let cancelOutcome = null;
+    const driverBefore = user.role === 'driver'
+      ? { strikes: [...(user.cancelStrikes || [])], cooldownUntil: user.cancelCooldownUntil || null, online: user.online }
+      : null;
     if (user.role === 'rider') {
       if (!['requested', 'accepted', 'arrived'].includes(ride.status)) {
         throw new HttpError(409, 'This ride can no longer be cancelled');
@@ -2418,18 +2517,48 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
       if (!['accepted', 'arrived'].includes(ride.status)) {
         throw new HttpError(409, 'This ride can no longer be cancelled');
       }
-      // Put the ride back in the queue for other drivers.
+      // Anti-cancel: late cancels earn a strike (priority penalty, then a
+      // cooldown after repeated strikes). No money is charged. Grace-window
+      // cancels and rider-no-show waits are exempt. The ride is re-queued
+      // for other drivers and the rider's wallet hold is left untouched.
+      const nowMs = Date.now();
+      const assessment = supply.assessDriverCancel(ride, nowMs, {
+        graceMs: cfg.DRIVER_CANCEL_GRACE_MINUTES * 60 * 1000,
+        arrivedWaitExemptMs: cfg.DRIVER_ARRIVED_WAIT_EXEMPT_MINUTES * 60 * 1000,
+      });
+      const reason = typeof body.reason === 'string' ? body.reason.trim().replace(/\s+/g, ' ').slice(0, 240) : '';
+      ride.driverCancellations ||= [];
+      ride.driverCancellations.push({ driverId: user.id, at: nowIso(), strike: assessment.strike, reason: reason || assessment.reason });
+      let cooldownStarted = false;
+      if (assessment.strike) {
+        user.cancelStrikes = [...(user.cancelStrikes || []), { rideId: ride.id, at: nowIso(), reason: assessment.reason }].slice(-50);
+        if (strikeCountOf(user, nowMs) >= cfg.DRIVER_CANCEL_STRIKE_LIMIT && !supply.inCooldown(user, nowMs)) {
+          user.cancelCooldownUntil = new Date(nowMs + cfg.DRIVER_CANCEL_COOLDOWN_MINUTES * 60 * 1000).toISOString();
+          user.online = false;
+          cooldownStarted = true;
+        }
+      }
+      cancelOutcome = { strike: assessment.strike, reason: assessment.reason, ...cancelSummary(user), cooldownStarted };
+      // Put the ride back in the queue for other drivers, with a fresh
+      // request clock so it does not expire while rematching.
       ride.excludedDrivers.push(user.id);
       ride.status = 'requested';
       ride.driverId = null;
       ride.acceptedAt = null;
       ride.arrivedAt = null;
+      ride.requestedAt = nowIso();
     }
     try {
       await persistRide(ride);
       if (riderWallet && ride.walletRefunded && coreRepository) await coreRepository.saveUser(user);
+      if (driverBefore && coreRepository) await coreRepository.saveUser(user);
     } catch (error) {
       Object.assign(ride, before);
+      if (driverBefore) {
+        user.cancelStrikes = driverBefore.strikes;
+        user.cancelCooldownUntil = driverBefore.cooldownUntil;
+        user.online = driverBefore.online;
+      }
       if (riderWallet) {
         user.walletBalance = riderWallet.balance;
         user.walletTransactions.length = riderWallet.ledger;
@@ -2437,12 +2566,33 @@ route('POST', '/api/rides/:id/cancel', { auth: true }, async ({ user, params, bo
       throw error;
     }
     // The ride is cancelled and saved. A failing notification must never turn that into an error for the user.
+    if (cancelOutcome?.strike) {
+      // Admin visibility: strike + cooldown land in the audit log.
+      persistAdminAudit({
+        id: crypto.randomUUID(), adminId: null, adminUsername: 'system',
+        action: cancelOutcome.cooldownStarted ? 'driver.cancel_cooldown' : 'driver.cancel_strike',
+        targetType: 'driver', targetId: user.id,
+        summary: cancelOutcome.cooldownStarted
+          ? `Driver put offline for ${cfg.DRIVER_CANCEL_COOLDOWN_MINUTES} min after ${cancelOutcome.strikes} late cancels in ${cfg.DRIVER_CANCEL_STRIKE_WINDOW_HOURS}h.`
+          : `Driver late-cancel strike ${cancelOutcome.strikes}/${cfg.DRIVER_CANCEL_STRIKE_LIMIT} (${cancelOutcome.reason}).`,
+        reason: null,
+        metadata: { rideId: ride.id, strikes: cancelOutcome.strikes, cooldownUntil: cancelOutcome.cooldownUntil },
+        createdAt: nowIso(),
+      }).then(() => store.save()).catch((e) => console.error('Cancel audit log failed:', e.message));
+      notify(user.id, {
+        title: cancelOutcome.cooldownStarted ? 'You are offline for a cooldown' : 'Late cancellation recorded',
+        body: cancelOutcome.cooldownStarted
+          ? `You cancelled ${cancelOutcome.strikes} accepted rides late. You can go online again after ${new Date(cancelOutcome.cooldownUntil).toLocaleTimeString()}.`
+          : `Cancelling after accepting affects your ride priority (${cancelOutcome.strikes}/${cfg.DRIVER_CANCEL_STRIKE_LIMIT} strikes). No fee was charged.`,
+        data: { type: 'cancel_strike', rideId: ride.id },
+      });
+    }
     try {
       onCancelled(ride, user.role);
     } catch (error) {
       console.error('Cancel notifications failed:', error.message);
     }
-    return { ok: true, status: ride.status, refunded: ride.walletRefunded === true, wallet: user.role === 'rider' ? walletView(user) : undefined };
+    return { ok: true, status: ride.status, refunded: ride.walletRefunded === true, wallet: user.role === 'rider' ? walletView(user) : undefined, cancellation: cancelOutcome || undefined };
   });
 
  route('POST', '/api/sos', { auth: true }, async ({ user, body }) => {
@@ -2620,6 +2770,9 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
       throw new HttpError(403, 'Upload all required KYC documents and wait for admin approval before going online.');
     }
     if (online && commissionBlocked(user)) throw commissionBlockedError(user);
+    if (online && supply.inCooldown(user, Date.now())) {
+      throw new HttpError(403, `You are in a cancellation cooldown until ${new Date(user.cancelCooldownUntil).toLocaleTimeString()} after repeated late cancels. You can go online again after that.`);
+    }
     if (!online && driverActiveRide(user.id)) {
       throw new HttpError(409, 'Finish your current ride before going offline');
     }
@@ -2649,11 +2802,17 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
   });
 
   route('GET', '/api/driver/requests', { role: 'driver' }, ({ user }) => {
-    if (!user.online || commissionBlocked(user) || driverActiveRide(user.id)) return { requests: [] };
+    if (!user.online || commissionBlocked(user) || driverActiveRide(user.id) || supply.inCooldown(user, Date.now())) {
+      return { requests: [], supplyHint: null, cancellation: cancelSummary(user) };
+    }
+    // Anti-cancel priority penalty: struck drivers see brand-new requests
+    // later (30s per strike, max 90s), so reliable drivers get first pick.
+    const delayMs = supply.priorityDelaySeconds(strikeCountOf(user)) * 1000;
     const requests = db.rides
       .filter(
         (r) =>
           r.status === 'requested' &&
+          Date.now() - Date.parse(r.requestedAt || r.createdAt) >= delayMs &&
           r.vehicleType === user.vehicleType &&
           (r.preferredDriverGender !== 'female' || user.gender === 'female') &&
           driverEligibleForTier(user, r) &&
@@ -2681,7 +2840,7 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
           : Date.parse(a.createdAt) - Date.parse(b.createdAt)
       )
       .slice(0, 20);
-    return { requests };
+    return { requests, supplyHint: supplyHintFor(user), cancellation: cancelSummary(user) };
   });
 
 
@@ -2843,6 +3002,7 @@ route('POST', '/api/driver/status', { role: 'driver' }, async ({ user, body }) =
     const ride = db.rides.find((r) => r.id === params.id);
     if (!ride) throw new HttpError(404, 'Ride not found');
     if (commissionBlocked(user)) throw commissionBlockedError(user);
+    if (supply.inCooldown(user, Date.now())) throw new HttpError(403, 'You are in a cancellation cooldown and cannot accept rides yet.');
     if (!user.online) throw new HttpError(409, 'Go online before accepting rides');
     if (driverActiveRide(user.id)) throw new HttpError(409, 'You already have an active ride');
     if (ride.status !== 'requested') throw new HttpError(409, 'This ride is no longer available');
