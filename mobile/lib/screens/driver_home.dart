@@ -444,11 +444,30 @@ class _DriverHomeState extends State<DriverHome> {
     }
   }
 
-  /// Opens turn-by-turn directions in the Google Maps app (or the browser).
-  Future<void> _navigate(Place destination) async {
+  /// Opens turn-by-turn directions in the Google Maps app (or the browser),
+  /// pinned to PRYDER's shortest road route via sampled waypoints — without
+  /// them Google Maps re-chooses its own fastest route, which can be a
+  /// longer detour for cars too. Applies to bike, rickshaw and car
+  /// (Normal/AC/VIP alike; tier does not change routing).
+  Future<void> _navigate(Place destination, List<LatLng> shortestRoute) async {
     final mode = appState.user?.vehicleType == 'bike' ? 'two-wheeler' : 'driving';
+    // Google Maps URLs accept up to 9 waypoints; sample the shortest-route
+    // polyline evenly, skipping the endpoints (origin/destination).
+    final interior = shortestRoute.length > 2
+        ? shortestRoute.sublist(1, shortestRoute.length - 1)
+        : const <LatLng>[];
+    final waypoints = <LatLng>[];
+    if (interior.isNotEmpty) {
+      final step = interior.length / 9;
+      for (var i = 0; i < 9 && (i * step).floor() < interior.length; i++) {
+        waypoints.add(interior[(i * step).floor()]);
+      }
+    }
+    final wp = waypoints.isEmpty
+        ? ''
+        : '&waypoints=${waypoints.map((p) => '${p.latitude},${p.longitude}').join('|')}';
     final uri = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=${destination.lat},${destination.lng}&travelmode=$mode',
+      'https://www.google.com/maps/dir/?api=1&destination=${destination.lat},${destination.lng}&travelmode=$mode$wp',
     );
     var opened = false;
     try {
@@ -545,7 +564,8 @@ class _DriverHomeState extends State<DriverHome> {
     if (ride != null) {
       markers.add(MapMarker(ride.pickup.latLng, Icons.location_on, Colors.green.shade700, pin: true));
       markers.add(MapMarker(ride.dropoff.latLng, Icons.location_on, Colors.red.shade700, pin: true));
-      route = ride.route;
+      // Accepted: shortest driver->pickup line. Started: shortest trip line.
+      route = ride.status == 'accepted' && ride.driverRoute.isNotEmpty ? ride.driverRoute : ride.route;
       // Show what matters now: you and the pickup, or you and the drop-off.
       fit.add(ride.status == 'started' ? ride.dropoff.latLng : ride.pickup.latLng);
       if (here != null && ride.status != 'arrived') fit.add(here);
@@ -906,7 +926,7 @@ class _DriverHomeState extends State<DriverHome> {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             icon: const Icon(Icons.directions),
-            onPressed: () => _navigate(ride.pickup),
+            onPressed: () => _navigate(ride.pickup, ride.driverRoute),
             label: const Text('Navigate to pickup'),
           ),
           const SizedBox(height: 8),
@@ -953,7 +973,7 @@ class _DriverHomeState extends State<DriverHome> {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             icon: const Icon(Icons.directions),
-            onPressed: () => _navigate(ride.dropoff),
+            onPressed: () => _navigate(ride.dropoff, ride.driverRoute.isNotEmpty ? ride.driverRoute : ride.route),
             label: const Text('Navigate to drop-off'),
           ),
           const SizedBox(height: 8),

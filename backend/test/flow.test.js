@@ -76,6 +76,7 @@ test('health and meta', async () => {
   const health = (await api('GET', '/api/health')).body;
   assert.equal(health.ok, true);
   assert.equal(typeof health.push, 'boolean');
+  assert.equal(typeof health.voiceCalling, 'boolean'); // Daily configured? (no secret exposed)
   const meta = (await api('GET', '/api/meta')).body;
   assert.deepEqual(meta.vehicleTypes.map((t) => t.id).sort(), ['bike', 'car', 'rickshaw']);
   assert.ok(meta.places.length > 5);
@@ -187,7 +188,9 @@ test('full ride lifecycle with vehicle matching, PIN, rating and earnings', asyn
   const stranger = await signupRider('Unrelated Rider');
   assert.equal((await api('GET', `/api/rides/${rideId}/messages`, undefined, stranger)).status, 404);
   assert.equal((await api('POST', `/api/rides/${rideId}/call`, {}, stranger)).status, 404);
-  assert.equal((await api('POST', `/api/rides/${rideId}/call`, {}, rider)).status, 503, 'in-app calling requires a Daily API key');
+  const unconfiguredCall = await api('POST', `/api/rides/${rideId}/call`, {}, rider);
+  assert.equal(unconfiguredCall.status, 503, 'in-app calling requires a Daily API key');
+  assert.match(unconfiguredCall.body.error, /use ride chat/i, 'clear fallback when calling is not set up');
   const savedDaily = process.env.DAILY_API_KEY;
   const savedFetch = global.fetch;
   try {

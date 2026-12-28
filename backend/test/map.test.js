@@ -451,3 +451,17 @@ test('routing: congestion annotation colours the route', async () => {
   assert.equal(r.congestion, 'heavy');
   assert.match(f.calls[0].url, /annotations=congestion/);
 });
+
+test('routing: car (Normal/AC/VIP tier rides) also gets shortest, not fastest', async () => {
+  const routes = [
+    { distance: 12000, duration: 600, geometry: { coordinates: [[71.57, 34.0], [71.70, 34.10], [71.62, 34.05]] } },
+    { distance: 8000, duration: 1000, geometry: { coordinates: [[71.57, 34.0], [71.59, 34.02], [71.62, 34.05]] } },
+  ];
+  const f = fakeFetch(() => ({ json: { code: 'Ok', routes } }));
+  const geo = createGeo({ fetch: f, minGapMs: 0, mapboxToken: 'pk.test-token' });
+  const r = await geo.route({ lat: 34.0, lng: 71.57 }, { lat: 34.05, lng: 71.62 }, { vehicleType: 'car' });
+  assert.equal(r.distanceKm, 8);
+  assert.match(f.calls[0].url, /driving-traffic/);
+  assert.match(f.calls[0].url, /alternatives=true/);
+  assert.doesNotMatch(f.calls[0].url, /exclude=/);
+});

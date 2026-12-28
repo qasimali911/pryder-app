@@ -322,7 +322,9 @@ DAILY_API_KEY=your_private_daily_api_key
 
 Keep the key secret. The backend creates rooms and participant tokens; the Flutter apps never receive the API key. The mobile app uses Daily's official Flutter SDK (`daily_flutter` 0.39.0; Dart 3.3+). Add the microphone permission entries from `mobile/DAILY_CALL_SETUP.md` to the generated Android/iOS platform folders, then run `flutter pub get`. Test with two separate phones/accounts on a real network.
 
-The previous Twilio voice-number settings are no longer used for ride calls. `TWILIO_VERIFY_SERVICE_SID` and the other Twilio Verify credentials remain separate and may still be needed for phone OTP. Ride chat remains available as a fallback.
+The previous Twilio voice-number settings are no longer used for ride calls. `TWILIO_VERIFY_SERVICE_SID` and the other Twilio Verify credentials remain separate and may still be needed for phone OTP. Ride chat remains available as a fallback: if `DAILY_API_KEY` is missing/invalid the call screen says calling is not set up yet and offers **Use ride chat instead** (numbers stay private; there is no dialer fallback). Check setup without exposing the key via `GET /api/health` → `voiceCalling: true/false`. Without this Render variable, Private call cannot work — that is the first thing to check.
+
+Shortest routes: rider quote, booking, driver ETA and the driver map all use the shortest alternative road route for bike, rickshaw and car (Normal/AC/VIP). The driver's Navigate button passes sampled waypoints from that shortest route to Google Maps so it does not re-choose a faster, longer detour.
 
 ### Driver documents and admin approval
 
