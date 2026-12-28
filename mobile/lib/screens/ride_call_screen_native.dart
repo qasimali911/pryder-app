@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../api.dart';
+import 'ride_chat_screen.dart';
 
 class RideCallScreen extends StatefulWidget {
   final String rideId;
@@ -94,7 +95,18 @@ class _RideCallScreenState extends State<RideCallScreen> {
           FilledButton.tonalIcon(onPressed: _toggleMute, icon: Icon(_muted ? Icons.mic_off : Icons.mic), label: Text(_muted ? 'Unmute' : 'Mute')),
           const SizedBox(width: 18),
           FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: Colors.red), onPressed: _ending ? null : _endCall, icon: const Icon(Icons.call_end), label: const Text('End call')),
-        ]) else if (_error != null) FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to ride')),
+        ]) else if (_error != null) Column(children: [
+          // Graceful fallback: calling needs the Daily voice service set up
+          // on the backend; chat always works and numbers stay private.
+          FilledButton.icon(
+            onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) =>
+              RideChatScreen(rideId: widget.rideId, otherName: widget.otherName))),
+            icon: const Icon(Icons.chat_bubble_outline),
+            label: const Text('Use ride chat instead'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Back to ride')),
+        ]),
         const SizedBox(height: 22),
         const Text('Your phone numbers are never shared. This call uses the internet and may use mobile data.', textAlign: TextAlign.center),
       ]),

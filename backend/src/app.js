@@ -673,6 +673,13 @@ async function persistRide(ride) {
       driverEtaRoutes.set(ride.id, {
         key,
         minutes: route.durationMin,
+        distanceKm: route.distanceKm,
+        // Shortest road route driver -> pickup/drop-off (same geo.route
+        // selection as rider quote, incl. cars). Points let the driver map
+        // and external navigation follow Pryder's shortest route instead of
+        // a maps app re-choosing its fastest route.
+        points: route.points || [],
+        congestion: route.congestion || 'unknown',
         approximate: route.approximate === true,
         updatedAt: Date.now(),
       });
@@ -701,6 +708,19 @@ async function persistRide(ride) {
     const { riderId, driverId, pin, excludedDrivers, route: routePoints, riderRating, ...rest } = ride;
     const out = { ...rest };
     if (withRoute) out.route = routePoints || [];
+    // Fresh shortest driver->target route for participants (driver map +
+    // navigation waypoints). Only while accepted/started and <60s old.
+    const etaRouted = driverEtaRoutes.get(ride.id);
+    const etaDriver = driverId ? findUser(driverId) : null;
+    if (withRoute && etaRouted && etaDriver?.location && ['accepted', 'started'].includes(ride.status) &&
+        etaRouted.key === etaRouteKey(ride, etaDriver, ride.status === 'accepted' ? ride.pickup : ride.dropoff) &&
+        Date.now() - etaRouted.updatedAt < 60000) {
+      out.driverRoute = etaRouted.points || [];
+      out.driverRouteDistanceKm = etaRouted.distanceKm ?? null;
+      out.driverRouteCongestion = etaRouted.congestion || 'unknown';
+    } else if (withRoute) {
+      out.driverRoute = [];
+    }
     if (viewer.role === 'rider') {
       out.locationShareActive = !!(ride.locationShare?.active && ride.status === 'started' && Date.parse(ride.locationShare.expiresAt) > Date.now());
       if (ride.status === 'accepted' || ride.status === 'arrived') out.pin = pin;
@@ -950,7 +970,7 @@ async function expireStaleRequests() {
   // ---------- public routes ----------
 
   // push=false means FCM_SERVICE_ACCOUNT_JSON is missing or unreadable on this server (no secrets are exposed).
-  route('GET', '/api/health', () => ({ ok: true, time: nowIso(), push: !!push.enabled }));
+  route('GET', '/api/health', () => ({ ok: true, time: nowIso(), push: !!push.enabled, voiceCalling: !!process.env.DAILY_API_KEY }));
 
   route('GET', '/api/meta', () => ({
     currency: 'PKR',
@@ -2333,7 +2353,7 @@ route('POST', '/api/rides/:id/payment-reference', { role: 'rider' }, async ({ us
   // mobile clients receive only short-lived, participant-scoped meeting tokens.
   async function dailyRequest(pathname, payload, method = 'POST') {
     const apiKey = process.env.DAILY_API_KEY;
-    if (!apiKey) throw new HttpError(503, 'PRYDER in-app calling is not configured. Add DAILY_API_KEY to the backend environment.');
+    if (!apiKey) throw new HttpError(503, 'In-app calling is not set up yet. Please use ride chat for now.');
     let response;
     try {
       response = await (opts.dailyFetch || fetch)(`https://api.daily.co/v1${pathname}`, {

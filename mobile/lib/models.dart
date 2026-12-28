@@ -287,7 +287,8 @@ class Ride {
   final String? cancelledBy;
   final String? cancellationReason;
   final DateTime? cancelledAt;
-  final List<LatLng> route; // road route from pickup to drop-off
+  final List<LatLng> route; // shortest road route from pickup to drop-off
+  final List<LatLng> driverRoute; // shortest road route driver -> pickup/drop-off
   final int? etaMin; // rider's view: minutes until the driver reaches the pickup / drop-off
   final String? routeCongestion;
   final bool locationShareActive; // rider's view: trusted-contact location sharing is active
@@ -321,6 +322,7 @@ class Ride {
     this.cancellationReason,
     this.cancelledAt,
     this.route = const [],
+    this.driverRoute = const [],
     this.etaMin,
     this.routeCongestion,
     this.locationShareActive = false,
@@ -357,6 +359,7 @@ class Ride {
         cancellationReason: j['cancellationReason'] as String?,
         cancelledAt: j['cancelledAt'] is String ? DateTime.tryParse(j['cancelledAt'] as String)?.toLocal() : null,
         route: _parseRoute(j['route']),
+        driverRoute: _parseRoute(j['driverRoute']),
         etaMin: (j['etaMin'] as num?)?.toInt(),
         routeCongestion: j['routeCongestion'] as String?,
         locationShareActive: j['locationShareActive'] == true,
