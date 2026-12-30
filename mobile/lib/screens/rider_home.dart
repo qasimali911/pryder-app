@@ -762,7 +762,7 @@ class _RiderHomeState extends State<RiderHome> {
       MapMarker(ride.pickup.latLng, Icons.location_on, Colors.green.shade700, pin: true),
       MapMarker(ride.dropoff.latLng, Icons.location_on, Colors.red.shade700, pin: true),
       if (driverPos != null)
-        MapMarker.driver(driverPos, vehicleColor(ride.vehicleType),
+        MapMarker.driver(driverPos, vehicleColor(ride.vehicleType), vehicleType: ride.vehicleType,
             bearing: bearingDegrees(driverPos, ride.status == 'started' ? ride.dropoff.latLng : ride.pickup.latLng)),
     ];
     return RideMap(

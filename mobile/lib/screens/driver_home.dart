@@ -591,7 +591,7 @@ class _DriverHomeState extends State<DriverHome> {
     }
     if (here != null) {
       final target = ride == null ? null : (ride.status == 'started' ? ride.dropoff.latLng : ride.pickup.latLng);
-      markers.add(MapMarker.driver(here, vehicleColor(vehicle.id),
+      markers.add(MapMarker.driver(here, vehicleColor(vehicle.id), vehicleType: vehicle.id,
           bearing: target == null ? 0 : bearingDegrees(here, target)));
     }
 

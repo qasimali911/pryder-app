@@ -23,14 +23,20 @@ class MapMarker {
   /// A pin has its tip on the point. Anything else is centred on it (vehicles, dots).
   final bool pin;
 
-  /// Moving-driver arrow (rotated by [bearing] degrees, 0 = north).
+  /// Moving driver vehicle (rotated by [bearing] degrees, 0 = north).
   final bool arrow;
   final double bearing;
+  final String? vehicleType;
 
-  const MapMarker(this.point, this.icon, this.color, {this.pin = false, this.arrow = false, this.bearing = 0});
+  const MapMarker(this.point, this.icon, this.color, {this.pin = false, this.arrow = false, this.bearing = 0, this.vehicleType});
 
-  const MapMarker.driver(this.point, this.color, {this.bearing = 0})
-      : icon = Icons.navigation,
+  /// Driver marker showing their actual vehicle: bike / rickshaw / car.
+  const MapMarker.driver(this.point, this.color, {this.bearing = 0, this.vehicleType})
+      : icon = vehicleType == 'bike'
+            ? Icons.two_wheeler
+            : vehicleType == 'rickshaw'
+                ? Icons.electric_rickshaw
+                : Icons.directions_car,
         pin = false,
         arrow = true;
 
@@ -40,7 +46,8 @@ class MapMarker {
         color = const Color(0xFF1A73E8),
         pin = false,
         arrow = false,
-        bearing = 0;
+        bearing = 0,
+        vehicleType = null;
 }
 
 /// Map (Mapbox light streets tiles when a public token is built in, else OpenStreetMap)
