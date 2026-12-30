@@ -49,6 +49,8 @@ function scorePlace(place, query, tokens) {
     else if (name.includes(` ${query}`)) best = Math.max(best, 70); // word boundary: 'saddar' must not match Charsadda
     else if (name.replace(/ /g, '').startsWith(query.replace(/ /g, ''))) best = Math.max(best, 65); // 'miankhel' -> 'Mian Khel'
     else if (tokens.length > 1 && tokens.every((t) => name.split(' ').some((w) => w.startsWith(t)))) best = Math.max(best, 60);
+    else if (name.includes(query)) best = Math.max(best, 55); // partial anywhere: 'versity' -> University Road
+    else if (tokens.every((t) => name.includes(t))) best = Math.max(best, 50);
   }
   return best;
 }
@@ -59,18 +61,19 @@ function searchLocalPlaces(q, near, limit = 6) {
   if (query.length < 2) return [];
   let cityBoost = null;
   for (const city of ['kohat', 'peshawar']) {
-    if (query === city) break;
+    if (query === city) { cityBoost = city; query = ''; break; }
     if (query.startsWith(`${city} `) || query.endsWith(` ${city}`)) {
       cityBoost = city;
       query = query.replace(city, '').trim();
       break;
     }
   }
-  if (!query) return [];
-  const tokens = query.split(' ');
+  const tokens0 = query ? query.split(' ') : [];
+  if (!query && !cityBoost) return [];
+  const tokens = tokens0;
   const scored = [];
   for (const place of LOCAL) {
-    let score = scorePlace(place, query, tokens);
+    let score = query ? scorePlace(place, query, tokens) : 40;
     if (!score) continue;
     // Areas/gates/sectors beat POIs on partial matches; exact name (100) always wins.
     if (score < 100) {
