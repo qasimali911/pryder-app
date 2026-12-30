@@ -88,12 +88,20 @@ function searchLocalPlaces(q, near, limit = 6) {
     scored.push({ place, score });
   }
   scored.sort((a, b) => b.score - a.score || a.place.name.localeCompare(b.place.name));
-  return scored.slice(0, limit).map(({ place }) => ({
+  const results = scored.slice(0, limit).map(({ place }) => ({
     name: place.name,
     address: `${place.name}, ${place.city}, Khyber Pakhtunkhwa, Pakistan${place.approx ? ' (approx. area)' : ''}`,
     lat: place.lat,
     lng: place.lng,
   }));
+  // Typing just the city name must return the city itself first.
+  if (!query && cityBoost) {
+    const city = cityBoost === 'kohat'
+      ? { name: 'Kohat', address: 'Kohat, Khyber Pakhtunkhwa, Pakistan', lat: 33.5869, lng: 71.4429 }
+      : { name: 'Peshawar', address: 'Peshawar, Khyber Pakhtunkhwa, Pakistan', lat: 34.0151, lng: 71.5249 };
+    return [city, ...results.filter((r) => r.name !== city.name)].slice(0, limit);
+  }
+  return results;
 }
 
 /** Nearest built-in place within maxKm, or null. For reverse-geocode fallback. */
