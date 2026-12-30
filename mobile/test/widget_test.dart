@@ -201,4 +201,10 @@ void main() {
     expect(w.topups.single.status, 'pending_review');
     expect(w.commission?.owed, 120);
   });
+
+  test('live GPS cadence: active ride polls 3s, driver pushes 2s', () {
+    expect(AppConfig.activeRidePollInterval, const Duration(seconds: 3));
+    expect(AppConfig.driverLocationPushInterval, const Duration(seconds: 2));
+    expect(AppConfig.activeRidePollInterval < AppConfig.safetyPollInterval, true);
+  });
 }

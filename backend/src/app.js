@@ -195,7 +195,7 @@ async function persistRide(ride) {
   };
   const lastRequestPush = new Map(); // driverId -> time of the last "new request" push
   const lastMoveNudge = new Map(); // rideId -> time of the last "driver moved" nudge
-  const moveNudgeMs = opts.moveNudgeMs ?? 3000; // min gap between "driver moved" nudges (tests shrink it)
+  const moveNudgeMs = opts.moveNudgeMs ?? 1000; // min gap between "driver moved" nudges (tests shrink it)
   const driverEtaRoutes = new Map(); // rideId -> latest road-route ETA from fresh driver GPS
   const lastEtaRouteRequest = new Map(); // rideId -> last route lookup time
   const approachingNotified = new Set(); // one rider proximity alert per accepted ride
@@ -432,7 +432,7 @@ async function persistRide(ride) {
     refreshDriverQueues(ride.vehicleType);
   }
 
-  /** While a ride is live, let the rider's app know the driver moved (at most every 3 seconds). */
+  /** While a ride is live, let the rider's app know the driver moved (at most every 1 second). */
   function onDriverMoved(driver) {
     const ride = driverActiveRide(driver.id);
     if (!ride || ride.status === 'requested') return;

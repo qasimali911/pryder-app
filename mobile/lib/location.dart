@@ -114,8 +114,8 @@ class LocationService {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       settings = AndroidSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: background ? 0 : 15,
-        intervalDuration: const Duration(seconds: 10),
+        distanceFilter: background ? 0 : 5,
+        intervalDuration: const Duration(seconds: 2),
         foregroundNotificationConfig: background
             ? const ForegroundNotificationConfig(
                 notificationTitle: 'PRYDER — You are online',
@@ -131,12 +131,12 @@ class LocationService {
       settings = AppleSettings(
         accuracy: LocationAccuracy.high,
         activityType: ActivityType.automotiveNavigation,
-        distanceFilter: background ? 0 : 15,
+        distanceFilter: background ? 0 : 5,
         pauseLocationUpdatesAutomatically: !background,
         showBackgroundLocationIndicator: background,
       );
     } else {
-      settings = const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 15);
+      settings = const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 5);
     }
     return Geolocator.getPositionStream(locationSettings: settings)
         .map((p) => LatLng(p.latitude, p.longitude));
