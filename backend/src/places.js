@@ -77,7 +77,7 @@ function searchLocalPlaces(q, near, limit = 6) {
     if (!score) continue;
     // Areas/gates/sectors beat POIs on partial matches; exact name (100) always wins.
     if (score < 100) {
-      const areaTypes = ['city','town','suburb','neighbourhood','quarter','borough','village','hamlet','locality','gate','sector','phase','road','residential','landmark'];
+      const areaTypes = ['city','town','suburb','neighbourhood','quarter','borough','village','hamlet','locality','gate','sector','phase','road','street','residential','landmark'];
       score += areaTypes.includes(place.type) ? 8 : -8;
     }
     if (cityBoost) score += normalize(place.city) === cityBoost ? 15 : -25;
@@ -109,4 +109,5 @@ function nearestLocalPlace(lat, lng, maxKm = 1.5) {
 }
 
 module.exports = { PLACES, LOCAL_PLACES: LOCAL, searchLocalPlaces, nearestLocalPlace, normalizePlaceName: normalize };
+
 
