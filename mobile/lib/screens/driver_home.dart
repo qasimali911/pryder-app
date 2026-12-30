@@ -51,6 +51,7 @@ class _DriverHomeState extends State<DriverHome> {
   bool _togglingOnline = false;
   bool _busy = false;
   Timer? _timer;
+  Timer? _locationTimer;
   StreamSubscription<RealtimeEvent>? _events;
   bool _polling = false;
   bool _pollAgain = false;
@@ -67,11 +68,17 @@ class _DriverHomeState extends State<DriverHome> {
     // New requests arrive the moment a rider asks, no waiting for the next poll.
     _events = Realtime.instance.events.listen((_) => _poll());
     _timer = Timer.periodic(AppConfig.pollInterval, (_) => _onTick());
+    // Push GPS every 2s while online so the rider marker moves smoothly;
+    // the old 20s heartbeat + 4s throttle made live GPS 10-22s stale.
+    _locationTimer = Timer.periodic(AppConfig.driverLocationPushInterval, (_) {
+      if (_online) _pushLocation(force: true);
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _locationTimer?.cancel();
     _events?.cancel();
     _gpsSub?.cancel();
     AlertSound.instance.stopRinging();
@@ -81,11 +88,13 @@ class _DriverHomeState extends State<DriverHome> {
 
   void _onTick() {
     // Heartbeat: riders only see drivers whose location was updated in the last 2 minutes.
-    if (_online && DateTime.now().difference(_lastPush) > const Duration(seconds: 20)) {
+    if (_online && DateTime.now().difference(_lastPush) > AppConfig.driverLocationPushInterval) {
       _pushLocation(force: true);
     }
     // With the live connection up, polling is only a slow safety net.
-    final every = Realtime.instance.connected.value ? AppConfig.safetyPollInterval : AppConfig.pollInterval;
+    final every = (_ride != null && _ride!.isActive)
+        ? AppConfig.activeRidePollInterval
+        : (Realtime.instance.connected.value ? AppConfig.safetyPollInterval : AppConfig.pollInterval);
     if (DateTime.now().difference(_lastPoll) >= every) _poll();
   }
 
@@ -129,7 +138,7 @@ class _DriverHomeState extends State<DriverHome> {
     final here = _here;
     if (here == null || !_online) return;
     final now = DateTime.now();
-    if (!force && now.difference(_lastPush) < const Duration(seconds: 4)) return;
+    if (!force && now.difference(_lastPush) < AppConfig.driverLocationPushInterval) return;
     _lastPush = now;
     try {
       await Api.updateLocation(here);

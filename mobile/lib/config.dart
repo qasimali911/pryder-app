@@ -26,6 +26,12 @@ class AppConfig {
   /// How often screens poll while the live connection is down. With it up, polling is only a slow safety net.
   static const Duration pollInterval = Duration(seconds: 3);
   static const Duration safetyPollInterval = Duration(seconds: 30);
+  /// During an active ride the rider polls this often even when realtime is up:
+  /// driver GPS is not guaranteed to arrive as a realtime event, and a 30s
+  /// safety poll made the marker/ETA look frozen (GPS 10-22s old in testing).
+  static const Duration activeRidePollInterval = Duration(seconds: 3);
+  /// Driver location push cadence while online / on an active ride.
+  static const Duration driverLocationPushInterval = Duration(seconds: 2);
 
   /// Identifies this app to OpenStreetMap's tile servers (required by their usage policy).
   static const String tileUserAgent = 'com.pryder.app';

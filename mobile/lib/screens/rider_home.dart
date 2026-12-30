@@ -66,6 +66,7 @@ class _RiderHomeState extends State<RiderHome> {
   Timer? _nearbyTimer;
   Timer? _etaCountdownTimer;
   DateTime? _etaArrivalAt;
+  DateTime? _etaGpsAt; // GPS timestamp the current ETA countdown is based on
   StreamSubscription<RealtimeEvent>? _events;
   StreamSubscription<LatLng>? _shareLocationSub;
   String? _sharingRideId;
@@ -108,7 +109,12 @@ class _RiderHomeState extends State<RiderHome> {
 
   /// With the live connection up, polling is only a slow safety net. Without it, poll every 3 seconds.
   void _onTick() {
-    final every = Realtime.instance.connected.value ? AppConfig.safetyPollInterval : AppConfig.pollInterval;
+    // Active ride: always poll fast. Realtime ride_update events do not carry
+    // every driver GPS move, so the 30s safety poll left the marker static.
+    final active = _ride != null && _ride!.isActive;
+    final every = active
+        ? AppConfig.activeRidePollInterval
+        : (Realtime.instance.connected.value ? AppConfig.safetyPollInterval : AppConfig.pollInterval);
     if (DateTime.now().difference(_lastPoll) >= every) _poll();
   }
 
@@ -221,9 +227,17 @@ class _RiderHomeState extends State<RiderHome> {
       setState(() {
         _ride = next;
         if (next?.status == 'accepted' && next?.etaMin != null) {
-          _etaArrivalAt = DateTime.now().add(Duration(minutes: next!.etaMin!));
+          // Only rebase the countdown on a NEW driver GPS fix. Rebasing on
+          // every poll reset the ETA upward (e.g. back to 02:59 repeatedly)
+          // even though the driver had not moved / no fresh GPS had arrived.
+          final gpsAt = next!.driver?.locationUpdatedAt;
+          if (_etaArrivalAt == null || gpsAt == null || _etaGpsAt == null || gpsAt.isAfter(_etaGpsAt!)) {
+            _etaArrivalAt = DateTime.now().add(Duration(minutes: next.etaMin!));
+            _etaGpsAt = gpsAt;
+          }
         } else {
           _etaArrivalAt = null;
+          _etaGpsAt = null;
         }
       });
       if (next != null && next.status == 'started' && next.locationShareActive) {
