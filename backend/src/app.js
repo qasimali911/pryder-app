@@ -2037,7 +2037,7 @@ route('POST', '/api/devices/remove', { auth: true }, async ({ user, body }) => {
   route('GET', '/api/geo/search', { auth: true }, async ({ user, query }) => {
     geoLimit(user);
     const q = String(query.q || '').trim();
-    if (q.length < 3 || q.length > 100) throw new HttpError(400, 'Type at least 3 characters to search');
+    if (q.length < 2 || q.length > 100) throw new HttpError(400, 'Type at least 2 characters to search');
     const near = query.lat !== undefined && query.lng !== undefined ? v.latLng(query, 'Location') : null;
     return { results: await geo.search(q, near) };
   });

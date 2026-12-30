@@ -71,7 +71,7 @@ class _PlaceSearchScreenState extends State<PlaceSearchScreen> {
     _debounce?.cancel();
     final q = text.trim();
     setState(() => _query = q);
-    if (q.length < 3) {
+    if (q.length < 2) {
       _seq++;
       setState(() {
         _results = const [];
@@ -81,7 +81,7 @@ class _PlaceSearchScreenState extends State<PlaceSearchScreen> {
       return;
     }
     // Wait for the user to pause typing: the free map service allows about one request per second.
-    _debounce = Timer(const Duration(milliseconds: 700), () => _search(q));
+    _debounce = Timer(const Duration(milliseconds: 300), () => _search(q));
   }
 
   Future<void> _search(String q) async {
@@ -155,7 +155,7 @@ class _PlaceSearchScreenState extends State<PlaceSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
-    final searchedAndEmpty = _query.length >= 3 && !_searching && _results.isEmpty && _error == null;
+    final searchedAndEmpty = _query.length >= 2 && !_searching && _results.isEmpty && _error == null;
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
@@ -203,7 +203,7 @@ class _PlaceSearchScreenState extends State<PlaceSearchScreen> {
                   ),
                   const Divider(height: 1),
                   if (_error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: ErrorText(_error)),
-                  if (_query.length < 3)
+                  if (_query.length < 2)
                     FutureBuilder<List<Place>>(
                       future: _popular,
                       builder: (context, snap) {
@@ -211,7 +211,7 @@ class _PlaceSearchScreenState extends State<PlaceSearchScreen> {
                         if (list == null || list.isEmpty) {
                           return const Padding(
                             padding: EdgeInsets.all(16),
-                            child: Text('Type at least 3 letters of an address, area or landmark.'),
+                            child: Text('Type at least 2 letters of an address, area or landmark.'),
                           );
                         }
                         return Column(
@@ -231,7 +231,7 @@ class _PlaceSearchScreenState extends State<PlaceSearchScreen> {
                     if (searchedAndEmpty)
                       const Padding(
                         padding: EdgeInsets.all(16),
-                        child: Text('No results. Try a nearby landmark, or choose the spot on the map.'),
+                        child: Text('No places found for this spelling. Try a shorter name (e.g. Kohat, Saddar, University), a nearby landmark, or choose the spot on the map.'),
                       ),
                   ],
                 ],
