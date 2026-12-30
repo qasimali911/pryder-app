@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
@@ -9,7 +11,7 @@ import 'map_live.dart';
 import 'map_widget.dart' show MapMarker;
 
 /// Native Mapbox SDK map (Android/iOS): smooth vector map, animated route
-/// reveal, driver arrow, demand/waiting zones. Token from dart-define only.
+/// reveal, driver vehicle marker, demand/waiting zones. Token from dart-define only.
 class SdkRideMap extends StatefulWidget {
   final List<MapMarker> markers;
   final List<LatLng> route;
@@ -81,6 +83,32 @@ class _SdkRideMapState extends State<SdkRideMap> {
     _fit();
   }
 
+
+  final _iconCache = <String, Uint8List>{};
+
+  /// Draws the Material vehicle icon (bike/rickshaw/car) into a PNG for Mapbox.
+  Future<Uint8List?> _vehicleImage(MapMarker m) async {
+    final key = '${m.vehicleType}-${m.color.toARGB32()}';
+    if (_iconCache.containsKey(key)) return _iconCache[key];
+    const size = 96.0;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final circle = Paint()..color = m.color;
+    canvas.drawCircle(const Offset(size / 2, size / 2), size / 2 - 4, circle);
+    canvas.drawCircle(const Offset(size / 2, size / 2), size / 2 - 4,
+        Paint()..color = Colors.white..style = PaintingStyle.stroke..strokeWidth = 6);
+    final tp = TextPainter(
+      text: TextSpan(text: String.fromCharCode(m.icon.codePoint),
+          style: TextStyle(fontSize: 56, fontFamily: m.icon.fontFamily, package: m.icon.fontPackage, color: Colors.white)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset((size - tp.width) / 2, (size - tp.height) / 2));
+    final img = await recorder.endRecording().toImage(size.toInt(), size.toInt());
+    final bytes = (await img.toByteData(format: ui.ImageByteFormat.png))?.buffer.asUint8List();
+    if (bytes != null) _iconCache[key] = bytes;
+    return bytes;
+  }
+
   Future<void> _draw({required bool animate}) async {
     final points = _points, lines = _lines, circles = _circles;
     if (points == null || lines == null || circles == null) return;
@@ -105,14 +133,15 @@ class _SdkRideMapState extends State<SdkRideMap> {
       for (final m in widget.markers)
         mb.PointAnnotationOptions(
           geometry: _pt(m.point),
-          // Arrow for the moving driver, pin/dot glyphs otherwise.
-          textField: m.arrow ? '➤' : (m.pin ? '📍' : '●'),
-          textSize: m.arrow ? 30 : 22,
+          // Actual vehicle icon for the moving driver, pin/dot glyphs otherwise.
+          image: m.arrow ? await _vehicleImage(m) : null,
+          iconSize: m.arrow ? 0.55 : null,
+          textField: m.arrow ? null : (m.pin ? '📍' : '●'),
+          textSize: 22,
           textColor: m.color.toARGB32(),
           textHaloColor: Colors.white.toARGB32(),
           textHaloWidth: 1.5,
-          iconRotate: m.arrow ? (m.bearing - 90) : 0,
-          textRotate: m.arrow ? (m.bearing - 90) : 0,
+          iconRotate: m.arrow ? m.bearing : 0,
         ),
       for (final z in widget.zones)
         if (z.label.isNotEmpty)
