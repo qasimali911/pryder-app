@@ -56,7 +56,8 @@ async function driver(vehicleType) {
 test('geo search and reverse need a login and validate input', async () => {
   assert.equal((await api('GET', '/api/geo/search?q=clifton')).status, 401);
   const t = await rider();
-  assert.equal((await api('GET', '/api/geo/search?q=cl', undefined, t)).status, 400); // too short
+  assert.equal((await api('GET', '/api/geo/search?q=c', undefined, t)).status, 400); // too short (<2 chars)
+  assert.equal((await api('GET', '/api/geo/search?q=cl', undefined, t)).status, 200); // 2 chars is valid
   const found = (await api('GET', '/api/geo/search?q=clifton', undefined, t)).body.results;
   assert.equal(found[0].name, 'Clifton (Do Talwar)');
   assert.ok(Number.isFinite(found[0].lat));
